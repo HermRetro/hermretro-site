@@ -1,18 +1,25 @@
 import { test, after, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { chromium, firefox, webkit } from 'playwright-core'
 import { fileURLToPath } from 'node:url'
 
 let browser
 before(async () => {
-  browser = await chromium.launch()
+  const engine = process.env.BROWSER ?? 'chromium'
+  const type = { chrome: chromium, chromium, firefox, webkit }[engine]
+  browser = await type.launch({ executablePath: process.env[engine.toUpperCase() + '_PATH'] })
 })
 after(async () => {
   await browser?.close()
 })
 
-async function openSite(t, width, height, dpr = 1, controlTime = false) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr })
+async function openSite(t, width, height, dpr = 1, controlTime = false, touch = false) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    deviceScaleFactor: dpr,
+    hasTouch: touch,
+    isMobile: touch && browser.browserType() !== firefox,
+  })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {
@@ -56,8 +63,13 @@ for (const [width, height, dpr] of [
   [390, 844, 3],
   [320, 568, 2],
   [844, 390, 2],
+  [568, 320, 2],
   [2560, 1080, 1],
   [768, 1024, 2],
+  [3840, 2160, 1],
+  [3440, 1440, 1],
+  [5120, 1440, 1],
+  [1080, 1920, 1],
 ]) {
   test('Layout ' + width + '×' + height, async (t) => {
     const page = await openSite(t, width, height, dpr)
@@ -68,6 +80,12 @@ for (const [width, height, dpr] of [
       avatar: document.querySelector('#avatar').getBoundingClientRect().toJSON(),
       size: document.querySelector('#avatar').width,
     }))
+    assert.ok(
+      await page.evaluate(() => {
+        const canvas = document.querySelector('#level')
+        return canvas.getBoundingClientRect().height < innerHeight * 1.25
+      }),
+    )
     assert.equal(bounds.width, width)
     assert.equal(bounds.ready, true)
     assert.equal(bounds.size % 104, 0)
@@ -93,6 +111,11 @@ for (const [width, height, dpr] of [
 }
 test('Studio, cartridge selection and playable demos', async (t) => {
   const page = await openSite(t, 1280, 800)
+  await page.locator('.studio-tabs button').last().click()
+  await page.locator('.zoom').click()
+  await page.waitForFunction(() => document.querySelector('#studio-image img').naturalWidth > 0)
+  assert.match(await page.locator('#studio-image img').getAttribute('alt'), /style review/)
+  await page.keyboard.press('Escape')
   await page.locator('.styles button').last().click()
   assert.equal(
     await page
@@ -101,14 +124,25 @@ test('Studio, cartridge selection and playable demos', async (t) => {
       .then((s) => s.trim()),
     'Night',
   )
+  await page.locator('.steps button').nth(1).click()
+  assert.equal(await page.locator('.build-result a').getAttribute('href'), '/roms/frog-post-night.gbc')
   await page.locator('.steps button').last().click()
   await page.locator('#try').click()
+  await page.waitForSelector('#player[data-state=playing]')
+  assert.equal(await page.locator('#download').getAttribute('href'), '/roms/frog-post-night.gbc')
+  await checkScreen(page)
   await page.locator('#action').click()
   await page.locator('#player .close').click()
   for (let i = 0; i < 3; i++) {
     await page.locator('.game').nth(i).click()
     const title = await page.locator('.game.active strong').textContent()
     await page.locator('.shelf .launch').click()
+    await page.waitForSelector('#player[data-state=playing]')
+    await checkScreen(page)
+    assert.equal(
+      await page.locator('#download').getAttribute('href'),
+      '/roms/' + (await page.locator('.game.active').getAttribute('data-rom')) + '.gbc',
+    )
     assert.equal((await page.locator('#game-title').textContent()).trim(), title)
     await page.keyboard.press('Escape')
   }
@@ -151,3 +185,151 @@ for (const [width, height] of [
     assert.ok(result.idle <= 4, JSON.stringify(result))
   })
 }
+
+async function checkScreen(page) {
+  const colors = await page.locator('#player canvas').evaluate((canvas) => {
+    const data = canvas.getContext('2d').getImageData(0, 0, 160, 144)
+    return new Set(new Uint32Array(data.data.buffer)).size
+  })
+  assert.ok(colors >= 10, 'Cartridge should display a complete frame on launch')
+}
+
+test('Install links and both clipboard paths', async (t) => {
+  const page = await openSite(t, 320, 568)
+  const repo = 'https://github.com/ThePickle31/hermretro'
+  await page.locator('.copy .install').click()
+  assert.equal(
+    await page.locator('#install a.action').getAttribute('href'),
+    'hermes://plugin/install?repo=ThePickle31/hermretro&enable=1',
+  )
+  assert.equal(await page.locator('#install a').last().getAttribute('href'), repo + '#install')
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.copied = text
+        },
+      },
+    }),
+  )
+  await page.locator('#copy').click()
+  assert.equal(await page.evaluate(() => window.copied), repo)
+  await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(Error('blocked'))))
+  await page.locator('#copy').click()
+  assert.equal(await page.evaluate(() => getSelection().toString()), repo)
+  assert.ok(await page.locator('#install').evaluate((el) => el.scrollWidth <= el.clientWidth))
+})
+
+test('Touch play, rotate, restart, mute, gamepad and keyboard', async (t) => {
+  const page = await openSite(t, 390, 844, 2, false, true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.device').tap()
+  await page.waitForSelector('#player[data-state=playing]')
+  await checkScreen(page)
+  const start = await page.locator('#player canvas').evaluate((c) => c.toDataURL())
+  const changed = () =>
+    page.waitForFunction(
+      (original) => document.querySelector('#player canvas').toDataURL() !== original,
+      start,
+    )
+  const reset = () =>
+    page.waitForFunction(
+      (original) => document.querySelector('#player canvas').toDataURL() === original,
+      start,
+    )
+  await page.locator('[data-key=right]').tap()
+  await changed()
+  await page.setViewportSize({ width: 568, height: 320 })
+  await page.waitForFunction(() => innerWidth > innerHeight)
+  assert.ok(
+    await page
+      .locator('#player')
+      .evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1),
+  )
+  await page.locator('[data-key=B]').tap()
+  await reset()
+  await page.locator('#sound').tap()
+  assert.equal(await page.locator('#sound').getAttribute('aria-pressed'), 'true')
+  await page.locator('#sound').tap()
+  assert.equal(await page.locator('#sound').getAttribute('aria-pressed'), 'false')
+  await page.evaluate(() => {
+    window.pad = { mapping: 'standard', buttons: [], axes: [1] }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [window.pad] })
+  })
+  await changed()
+  await page.evaluate(() => (window.pad.axes[0] = 0))
+  await page.keyboard.press('x')
+  await reset()
+  await page.keyboard.press('ArrowLeft')
+  await changed()
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#player', { state: 'hidden' })
+})
+
+test('Cartridge loading can be retried after a failed response', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.route(
+    '**/frog-post.gbc',
+    (r) => r.fulfill({ body: '<html></html>', contentType: 'text/html' }),
+    { times: 1 },
+  )
+  await page.locator('.device').click()
+  await page.locator('#retry').click()
+  await page.waitForSelector('#player[data-state=playing]')
+  await checkScreen(page)
+})
+
+test('Phone browser bar resize preserves the studio and the character landing', async (t) => {
+  const page = await openSite(t, 390, 844, 3, false, true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.copy .watch').tap()
+  await page.waitForFunction(() => scrollY > 0)
+  const studio = page.locator('#E .window')
+  const before = await studio.boundingBox()
+  await page.setViewportSize({ width: 390, height: 770 })
+  await page.waitForFunction(() => innerHeight === 770)
+  await page.waitForFunction(() => {
+    const rect = document.querySelector('#avatar').getBoundingClientRect()
+    const feet = rect.bottom - (rect.height * 10) / 104
+    return Math.abs(feet - document.querySelector('#E .window').getBoundingClientRect().top) < 2
+  })
+  const after = await studio.boundingBox()
+  assert.ok(Math.abs(before.y - after.y) < 2)
+  await page.locator('.studio-tabs button').last().tap()
+  await page.locator('.zoom').tap()
+  await page.waitForFunction(() => document.querySelector('#studio-image img').naturalWidth > 0)
+  assert.match(await page.locator('#studio-image img').getAttribute('src'), /plan-phone/)
+})
+
+test('The scene rests during dialogs and reduced motion', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.evaluate(() => {
+    const pen = document.querySelector('#level').getContext('2d')
+    const draw = pen.clearRect.bind(pen)
+    window.paints = 0
+    pen.clearRect = (...args) => {
+      window.paints++
+      draw(...args)
+    }
+  })
+  async function quiet() {
+    return page.evaluate(async () => {
+      const next = () => new Promise((resolve) => requestAnimationFrame(resolve))
+      await next()
+      await next()
+      const start = window.paints
+      for (let i = 0; i < 6; i++) await next()
+      return window.paints === start
+    })
+  }
+  await page.waitForFunction(() => window.paints >= 2)
+  await page.locator('.copy .install').click()
+  assert.ok(await quiet())
+  await page.keyboard.press('Escape')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  assert.ok(await quiet())
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const count = await page.evaluate(() => window.paints)
+  await page.waitForFunction((start) => window.paints > start, count)
+})

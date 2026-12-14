@@ -252,6 +252,7 @@ export function atmosphere(viewTop, tm, pen, { rise, sceneHeight, unit, pad }) {
       }
   if (B > end) {
     for (const [x, y, k] of waves) {
+      if (y < L || y > B) continue
       pen.globalAlpha = 0.52 + 0.37 * Math.sin(time * 2 + k)
       rect('#ffcd98', x + Math.cos(time + k) * 7, y, 6 + k * 4, unit)
     }

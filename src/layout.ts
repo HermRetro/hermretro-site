@@ -1,6 +1,6 @@
 // Map the two hand-drawn routes to the viewport without stretching their pixels.
 export function measure(width: number, height: number, dpr: number) {
-  const phone = width < 595 || width / height < 0.95
+  const phone = (width < 595 && width / height < 1.3) || width / height < 0.95
   const W = phone ? 390 : 1280,
     H = phone ? 4550 : 4770
   const unit = phone ? 2 : 2.5,

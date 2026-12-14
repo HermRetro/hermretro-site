@@ -63,65 +63,32 @@
           <section class="scene" id="E">
             <h2>Inside <em>the studio</em></h2>
             <div class="window">
-              <div class="wtitle">
-                <i></i><i></i><i></i><strong>Frog Post</strong><span class="wide">Hermes Desktop</span>
+              <div class="studio-tabs">
+                <button aria-pressed="true">New game</button>
+                <button aria-pressed="false">Style review</button>
               </div>
-              <div class="demoView build">
-                <div class="chat">
-                  <div class="ask">Make a game about a frog delivering mail across a pond.</div>
-                  <div class="reply">
-                    <span class="ico"><img alt="" src="/assets/hermes.png" /></span>Which style fits Frog
-                    Post?
-                  </div>
-                  <div class="styles">
-                    <button>
-                      <img class="pixel" alt="" src="/assets/morning.png" /><span
-                        >Morning<svg
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="m4 12 5 5L20 6" /></svg
-                      ></span></button
-                    ><button class="select">
-                      <img class="pixel" alt="" src="/assets/dusk.png" /><span
-                        >Dusk<svg
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="m4 12 5 5L20 6" /></svg
-                      ></span></button
-                    ><button>
-                      <img class="pixel" alt="" src="/assets/night.png" /><span
-                        >Night<svg
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="m4 12 5 5L20 6" /></svg
-                      ></span>
-                    </button>
-                  </div>
-                </div>
-                <div class="result">
-                  <div class="cart">
-                    <img alt="" src="/assets/cartridge.png" /><img alt="" src="/assets/frog-post.png" />
-                  </div>
-                </div>
-              </div>
+              <button class="zoom" aria-label="Enlarge studio view">
+                <picture>
+                  <source
+                    media="(max-width:594px) and (aspect-ratio < 13/10), (aspect-ratio < 19/20)"
+                    srcset="/assets/studio/idea-phone.png"
+                  />
+                  <img
+                    src="/assets/studio/idea.png"
+                    alt="HermRetro Build page with the Frog Post idea and Plan first selected"
+                  />
+                </picture>
+                <picture hidden>
+                  <source
+                    media="(max-width:594px) and (aspect-ratio < 13/10), (aspect-ratio < 19/20)"
+                    srcset="/assets/studio/plan-phone.png"
+                  />
+                  <img
+                    src="/assets/studio/plan.png"
+                    alt="HermRetro's style review for Frog Post with three pond palettes"
+                  />
+                </picture>
+              </button>
             </div>
           </section>
           <section id="create">
@@ -131,29 +98,57 @@
               ><button>03 &nbsp; Playtest</button>
             </div>
             <div id="work">
-              <canvas id="pond" width="160" height="144" class="pixel"></canvas
-              ><button id="try" class="smallBtn">▶ &nbsp; Play</button>
+              <div class="styles">
+                <button>
+                  <img class="pixel" alt="" src="/assets/screens/morning.png" /><span>Morning</span>
+                </button>
+                <button>
+                  <img class="pixel" alt="" src="/assets/screens/frog-post.png" /><span>Dusk</span>
+                </button>
+                <button>
+                  <img class="pixel" alt="" src="/assets/screens/night.png" /><span>Night</span>
+                </button>
+              </div>
+              <div class="build-result" hidden>
+                <div class="cart">
+                  <img alt="" src="/assets/cartridge.png" /><img
+                    alt=""
+                    src="/assets/screens/frog-post.png"
+                  />
+                </div>
+                <a class="smallBtn" href="/roms/frog-post.gbc" download>Download ROM</a>
+              </div>
+              <div class="playtest" hidden>
+                <img id="pond" class="pixel" alt="Frog Post" src="/assets/screens/frog-post.png" />
+                <button id="try" class="smallBtn">▶ &nbsp; Play</button>
+              </div>
             </div>
           </section>
           <section class="shelf">
             <h2>Game <em>shelf</em></h2>
             <div class="picks">
-              <button class="game">
-                <div class="cart">
-                  <img alt="" src="/assets/cartridge.png" /><img alt="" src="/assets/frog-post.png" />
-                </div>
-                <strong>Frog Post</strong></button
-              ><button class="game">
+              <button class="game" data-rom="frog-post">
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
                     alt=""
-                    src="/assets/dead-letter-lighthouse.png"
+                    src="/assets/screens/frog-post.png"
+                  />
+                </div>
+                <strong>Frog Post</strong></button
+              ><button class="game" data-rom="dead-letter-lighthouse">
+                <div class="cart">
+                  <img alt="" src="/assets/cartridge.png" /><img
+                    alt=""
+                    src="/assets/screens/dead-letter-lighthouse.png"
                   />
                 </div>
                 <strong>Dead Letter Lighthouse</strong></button
-              ><button class="game">
+              ><button class="game" data-rom="signal-lost">
                 <div class="cart">
-                  <img alt="" src="/assets/cartridge.png" /><img alt="" src="/assets/signal-lost.png" />
+                  <img alt="" src="/assets/cartridge.png" /><img
+                    alt=""
+                    src="/assets/screens/signal-lost.png"
+                  />
                 </div>
                 <strong>Signal Lost</strong>
               </button>
@@ -197,9 +192,9 @@
               <button class="action launch">▶ &nbsp; Play game</button>
             </div>
             <div class="hardware">
-              <div class="device">
-                <img alt="" src="/assets/white.webp" /><img alt="" src="/assets/frog-post.png" />
-              </div>
+              <button class="device" aria-label="Play on Chromatic">
+                <img alt="" src="/assets/white.webp" /><img alt="" src="/assets/screens/frog-post.png" />
+              </button>
               <div class="skins">
                 <button aria-label="White" class="skin" aria-pressed="true">
                   <i></i><img hidden alt="" src="/assets/white.webp" /></button
@@ -238,12 +233,6 @@
             </div>
             <button data-link="home" aria-label="Back to top" class="top">↑</button>
           </section>
-          <div hidden id="colors">
-            <img alt="" src="/assets/frog-morning.png" /><img alt="" src="/assets/frog-dusk.png" /><img
-              alt=""
-              src="/assets/frog-night.png"
-            />
-          </div>
         </article>
         <canvas id="avatar" aria-hidden="true"></canvas>
       </div>
@@ -257,13 +246,31 @@
           >Installation guide ↗</a
         >
       </dialog>
+      <dialog id="studio-image" aria-label="HermRetro studio">
+        <button class="close" aria-label="Close">×</button>
+      </dialog>
       <dialog id="player" aria-labelledby="game-title">
         <button class="close" aria-label="Close">×</button>
         <h3 id="game-title"></h3>
-        <canvas class="pixel" width="160" height="144"></canvas>
+        <div class="screen">
+          <canvas
+            class="pixel"
+            width="160"
+            height="144"
+            tabindex="0"
+            aria-labelledby="game-title"
+          ></canvas>
+          <button id="retry" class="smallBtn">Retry</button>
+        </div>
         <div class="controls">
-          <button aria-label="Move left">◀</button><button id="action">Jump</button
-          ><button aria-label="Move right">▶</button>
+          <button data-key="left" aria-label="Left">◀</button>
+          <button data-key="right" aria-label="Right">▶</button>
+          <button data-key="B" aria-label="B, restart">B</button>
+          <button id="action" data-key="A" aria-label="A">A</button>
+        </div>
+        <div class="player-options">
+          <button id="sound" aria-pressed="false">Sound</button>
+          <a id="download" download>Download ROM</a>
         </div>
       </dialog>
     </main>

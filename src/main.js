@@ -6,7 +6,8 @@ import { sunset } from './scene/sunset.js'
 import { scenery, atmosphere } from './scene/world.js'
 import { coinsArt } from './scene/coins.js'
 import { idleUpdate, drawGirl } from './character/girl.js'
-import { player, gameFrame, setupGames, drawPond } from './games/shelf.js'
+import { setupGames } from './games/shelf.js'
+import { player, gameFrame } from './games/player.js'
 
 const root = $('main'),
   layer = $('#level'),
@@ -26,6 +27,7 @@ let t = 0,
 function fit() {
   const saved = path?.pose(t),
     collected = path?.coins.filter((c) => c.got).length ?? 0
+  const previous = layout
   layout = measure(document.documentElement.clientWidth, innerHeight, devicePixelRatio || 1)
   const { W, H, phone, zoom, sceneHeight, rise, pad, unit, stageWidth: width } = layout
   root.classList.toggle('phone', phone)
@@ -40,21 +42,28 @@ function fit() {
   style.setProperty('--wing', pad * unit + 'px')
   style.setProperty('--rise', rise + 'px')
   layer.width = W / 2
-  layer.height = H / 2
-  pen.setTransform(0.5, 0, 0, 0.5, 0, 0)
+  // Keep the moving layer close to the viewport size, even on the long phone route.
+  layer.height = Math.ceil(sceneHeight / 2) + 64
+  layer.style.height = 2 * layer.height + 'px'
   pen.imageSmoothingEnabled = false
-  sunset(layout, theme)
-  scenery(layout)
+  const redraw = previous?.phone !== phone || previous.pad !== pad
+  if (redraw || previous.rise !== rise) sunset(layout, theme)
+  if (redraw) scenery(layout)
   path = makeRoute(layout)
   if (saved) {
     const { route, coins } = path
     const j = Math.min(route.length - 1, saved.b.i)
     t = lerp(route[j - 1].t, route[j].t, saved.u)
     coins.forEach((c, i) => (c.got = i < collected))
-    window.scrollTo(0, progress * (document.documentElement.scrollHeight - innerHeight))
+    const limit = document.documentElement.scrollHeight - innerHeight
+    // Mobile browser bars change height mid-scroll. Keep the same ground under the visitor.
+    if (previous.stageWidth === width && previous.zoom === zoom && progress < 1) {
+      if (scrollY > 0) window.scrollBy(0, (rise - previous.rise) * zoom)
+    } else window.scrollTo(0, progress * limit)
   }
   dust = []
-  paint()
+  if (motion.matches) tick(0)
+  else paint()
 }
 
 function burst(x, y, land = false) {
@@ -92,12 +101,15 @@ function burst(x, y, land = false) {
 }
 
 function paint() {
-  const { W, H, zoom, phone, rise, sceneHeight, S } = layout
+  const { W, zoom, phone, rise, sceneHeight, S } = layout
   const { coins, platforms, pose } = path
   const top = scrollY / zoom - rise,
     bottom = top + sceneHeight,
     p = pose(t)
-  pen.clearRect(0, 0, W, H)
+  const offset = Math.floor(top / 2) - 32
+  layer.style.top = offset * 2 + 'px'
+  pen.setTransform(0.5, 0, 0, 0.5, 0, -offset)
+  pen.clearRect(0, offset * 2, W, 2 * layer.height)
   atmosphere(top, tm, pen, layout)
   const rect = (color, x, y, w, h) => {
     pen.fillStyle = color
@@ -149,14 +161,12 @@ function paint() {
     rect(a.c, a.x, a.y, 2 * S, 2 * S)
   }
   pen.globalAlpha = 1
-  if (bottom > (phone ? 1580 : 1640) && top < (phone ? 2340 : 2440)) drawPond(tm)
 }
 function tick(dt) {
   if (player.open) {
     gameFrame(dt)
     return
   }
-  if ($('#install').open) return
   const { finish, zoom, rise } = layout
   const { route, coins, nearest, total, pose, followStep } = path
   const y = clamp(scrollY / zoom, 0, finish),
@@ -216,6 +226,7 @@ window.addEventListener(
   'scroll',
   () => {
     manual = null
+    schedule()
     progress = clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight), 0, 1)
   },
   { passive: true },
@@ -267,19 +278,37 @@ fit()
 window.addEventListener('resize', fit)
 motion.addEventListener('change', () => {
   dust = []
-  tick(0)
+  wake()
 })
+
+// No animation callbacks while hidden, reading a dialog or at rest with reduced motion.
 let last = null
 let lastScroll = -1
-function loop(ms) {
-  const dt = last === null ? 0 : Math.min(0.06, (ms - last) / 1000)
-  if (last === null || dt >= 0.014) {
-    last = ms
-    if (!document.hidden && (!motion.matches || player.open || lastScroll !== scrollY)) {
-      tick(dt)
-      lastScroll = scrollY
-    }
-  }
+let scheduled = false
+function schedule() {
+  if (scheduled || document.hidden) return
+  scheduled = true
   requestAnimationFrame(loop)
 }
-requestAnimationFrame(loop)
+function wake() {
+  last = null
+  schedule()
+}
+const dialogs = new MutationObserver(wake)
+for (const dialog of all('dialog')) dialogs.observe(dialog, { attributeFilter: ['open'] })
+document.addEventListener('visibilitychange', wake)
+
+function loop(ms) {
+  scheduled = false
+  if (document.hidden || $('#install').open || $('#studio-image').open) return
+  const dt = last === null ? 0 : Math.min(0.06, (ms - last) / 1000)
+  const scrolling = lastScroll !== scrollY
+  const interval = player.open || walk || scrolling ? 0.014 : 0.032
+  if (last === null || dt >= interval || (scrolling && motion.matches)) {
+    last = ms
+    lastScroll = scrollY
+    tick(dt)
+  }
+  if (!motion.matches || player.open) schedule()
+}
+schedule()
