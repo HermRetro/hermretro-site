@@ -1,4 +1,7 @@
 import { $, all, motion } from '../shared.js'
+import blue from '../../assets/nous-blue.webp'
+import black from '../../assets/nous-black.webp'
+import clear from '../../assets/clear-blue.webp'
 import { startGame } from './player.js'
 
 const stages = all('.game')
@@ -38,7 +41,9 @@ function pick(index) {
   })
   $('.device img+img').src = stages[gameId].querySelector('img+img').src
   $('.tray').replaceChildren(stages[gameId].querySelector('.cart').cloneNode(true))
-  $('.label b').textContent = stages[gameId].querySelector('strong').textContent
+  const title = stages[gameId].querySelector('strong').textContent
+  $('.label b').textContent = title
+  for (const button of all('.launch, .device')) button.setAttribute('aria-label', 'Play game – ' + title)
 }
 function art(i) {
   const slug = ['frog-post-morning', 'frog-post', 'frog-post-night'][i]
@@ -61,16 +66,48 @@ function setStep(i) {
   })
   all('#work > div').forEach((view, j) => (view.hidden = j !== i))
 }
+function setupFinishes() {
+  const device = $('.device img')
+  const choices = all('.skin')
+  const finishes = [device.src, blue, black, clear]
+  let requested
+  choices.forEach((button, index) => {
+    button.onclick = async () => {
+      const preview = new Image()
+      requested = preview
+      preview.src = finishes[index]
+      // Keep the current finish until the new one is usable, even on a slow connection.
+      try {
+        await preview.decode()
+      } catch {
+        button.disabled = true
+        return
+      }
+      if (requested !== preview) return
+      device.src = preview.src
+      choices.forEach((choice) => choice.setAttribute('aria-pressed', choice === button))
+    }
+  })
+}
+
 export function setupGames(onPick) {
+  // Include the cartridge copies inserted during a selection or animation.
+  const article = $('article')
+  for (const event of ['load', 'error']) {
+    article.addEventListener(
+      event,
+      ({ target }) => {
+        if (target instanceof HTMLImageElement) target.classList.toggle('missing', event === 'error')
+      },
+      true,
+    )
+  }
+  for (const image of all('article img')) {
+    if (image.complete && !image.naturalWidth) image.classList.add('missing')
+  }
   all('.steps button').forEach((b, i) => (b.onclick = () => setStep(i)))
   all('.styles button').forEach((b, i) => (b.onclick = () => art(i)))
-  all('.skin').forEach(
-    (b) =>
-      (b.onclick = () => {
-        all('.skin').forEach((k) => k.setAttribute('aria-pressed', b === k))
-        $('.device img').src = b.querySelector('img').src
-      }),
-  )
+  setupFinishes()
   stages.forEach(
     (b, i) =>
       (b.onclick = () => {

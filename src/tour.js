@@ -77,7 +77,7 @@ export function setupTour(takeOver) {
     if (next === source) return
     source = next
     panel.classList.toggle('portrait', phone)
-    video.poster = phone ? phonePoster : poster
+    if (video.hasAttribute('poster')) video.poster = phone ? phonePoster : poster
     // Carry the playhead across a change of aspect ratio, including mid-seek.
     pendingTime = position()
     if (video.hasAttribute('src')) {
@@ -163,6 +163,15 @@ export function setupTour(takeOver) {
     await collapse()
     takeOver(seconds, video.error ? null : video)
   }
+  const preview = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      video.poster = source === mobile ? phonePoster : poster
+      preview.disconnect()
+    },
+    { rootMargin: '100px' },
+  )
+  preview.observe(host)
   const observer = new IntersectionObserver(
     ([entry]) => {
       visible = entry.intersectionRatio >= 0.45

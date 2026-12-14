@@ -108,6 +108,8 @@ player.addEventListener('close', () => {
 function failed() {
   stop()
   player.dataset.state = 'error'
+  screen.canvas.removeAttribute('aria-busy')
+  if (player.open) $('#retry').focus()
 }
 
 export async function startGame(stage, demoTime = 0, video = null) {
@@ -118,6 +120,7 @@ export async function startGame(stage, demoTime = 0, video = null) {
   $('#game-title').textContent = stage.querySelector('strong').textContent
   $('#download').href = '/roms/' + slug + '.gbc'
   player.dataset.state = 'loading'
+  screen.canvas.setAttribute('aria-busy', 'true')
   screen.clearRect(0, 0, 160, 144)
   // Keep the paused game visible while the ROM and emulator load on the first visit.
   if (video && !video.seeking && video.readyState >= 2) {
@@ -137,6 +140,7 @@ export async function startGame(stage, demoTime = 0, video = null) {
     const pixels = demoTime ? resumeDemo(game, demoTime) : null
     screen.putImageData(new ImageData(pixels ?? opening, 160, 144), 0, 0)
     player.dataset.state = 'playing'
+    screen.canvas.removeAttribute('aria-busy')
   } catch (error) {
     if (!signal.aborted) failed()
   }

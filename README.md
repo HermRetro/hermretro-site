@@ -34,6 +34,10 @@ Record at 1432×828 or 512×828. Align the source clips’ Idea, Plan, Style, Bu
 
 After changing the captures, demo inputs or Frog Post ROM, run `npm run tour` with FFmpeg and its libx264 encoder installed. Commit both MP4s and their first-frame posters in `assets/studio` with the source changes. The regular Vite build uses these files directly.
 
+## Site artwork and metadata
+
+Run `npm run branding` with Playwright Chromium installed to regenerate the favicon, touch icon, social card and wide 404 landscape from the same pixel art as the homepage. Commit the PNGs in `public/` with any artwork changes. The build copies them and the standalone 404 page unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
+
 ## Verification
 
 ```sh

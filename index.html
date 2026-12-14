@@ -3,7 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>HermRetro</title>
+    <title>HermRetro – Make your own Game Boy game in Hermes</title>
+    <meta
+      name="description"
+      content="Make Game Boy and Game Boy Color games with HermRetro for Hermes. See the studio, play three games in your browser and download the ROMs."
+    />
+    <link rel="canonical" href="https://hermretro.com/" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#101939" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HermRetro" />
+    <meta property="og:url" content="https://hermretro.com/" />
+    <meta property="og:title" content="HermRetro – Make your own Game Boy game" />
+    <meta
+      property="og:description"
+      content="See HermRetro turn a game idea into a playable Game Boy Color ROM in Hermes. Take over the game and play in your browser."
+    />
+    <meta property="og:image" content="https://hermretro.com/hermretro.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Nous Girl and three gold coins above a lake at sunset. HermRetro – Make your own Game Boy game."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://hermretro.com/hermretro.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Nous Girl and three gold coins above a lake at sunset. HermRetro – Make your own Game Boy game."
+    />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -11,8 +40,8 @@
       <div id="spacer">
         <article>
           <section class="scene" id="F">
-            <canvas class="back pixel"></canvas>
-            <nav class="nav">
+            <canvas aria-hidden="true" class="back pixel"></canvas>
+            <nav class="nav" tabindex="-1" aria-label="HermRetro">
               <div class="brand">Herm<span>Retro</span></div>
               <div class="links">
                 <button class="wide" data-link="studio">Studio</button
@@ -33,7 +62,7 @@
             <div class="copy">
               <h1>Make your own<br /><em>Game Boy game</em></h1>
               <div class="row">
-                <button class="action install">
+                <a class="action install" href="https://github.com/ThePickle31/hermretro#install">
                   <svg
                     viewBox="0 0 24 24"
                     aria-hidden="true"
@@ -44,7 +73,7 @@
                     stroke-linejoin="round"
                   >
                     <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
-                  >Install<span class="wide"> in Hermes</span></button
+                  >Install<span class="wide"> in Hermes</span></a
                 ><button class="watch" data-link="studio">
                   <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
                     <path d="M6 4v16l13-8z" /></svg
@@ -52,16 +81,17 @@
                 </button>
               </div>
             </div>
-            <div class="pixels">
-              <button aria-label="Sunset" class="on"></button><button aria-label="Moonlight"></button
-              ><button aria-label="Rose"></button>
+            <div class="pixels" role="group" aria-label="Sky">
+              <button aria-label="Sunset" aria-pressed="true"></button
+              ><button aria-label="Moonlight" aria-pressed="false"></button
+              ><button aria-label="Rose" aria-pressed="false"></button>
             </div>
           </section>
-          <canvas id="sky" class="pixel"></canvas>
-          <canvas id="dawn" class="pixel"></canvas
+          <canvas aria-hidden="true" id="sky" class="pixel"></canvas>
+          <canvas aria-hidden="true" id="dawn" class="pixel"></canvas
           ><canvas id="level" aria-hidden="true" class="pixel"></canvas>
           <section class="scene" id="E">
-            <h2>Inside <em>the studio</em></h2>
+            <h2 tabindex="-1">Inside <em>the studio</em></h2>
             <div class="window">
               <div id="tour" role="group" aria-label="Making Frog Post">
                 <div class="tour-controls">
@@ -109,19 +139,19 @@
                     aria-label="Frog Post creation walkthrough"
                   ></video>
                   <button class="zoom" aria-label="Expand walkthrough"></button>
-                  <button id="take-over" hidden>Take over</button>
+                  <button id="take-over" aria-haspopup="dialog" hidden>Take over</button>
                 </div>
               </div>
             </div>
           </section>
           <section id="create">
             <h2>From idea<br />to <em>game</em></h2>
-            <div class="steps">
+            <div class="steps" role="group" aria-label="Game creation">
               <button>01 &nbsp; Plan</button><button>02 &nbsp; Build</button
               ><button>03 &nbsp; Playtest</button>
             </div>
             <div id="work">
-              <div class="styles">
+              <div class="styles" role="group" aria-label="Frog Post palette">
                 <button>
                   <img class="pixel" alt="" src="/assets/screens/morning.png" /><span>Morning</span>
                 </button>
@@ -143,13 +173,15 @@
               </div>
               <div class="playtest" hidden>
                 <img id="pond" class="pixel" alt="Frog Post" src="/assets/screens/frog-post.png" />
-                <button id="try" class="smallBtn">▶ &nbsp; Play</button>
+                <button id="try" aria-haspopup="dialog" aria-label="Play Frog Post" class="smallBtn">
+                  ▶ &nbsp; Play
+                </button>
               </div>
             </div>
           </section>
           <section class="shelf">
-            <h2>Game <em>shelf</em></h2>
-            <div class="picks">
+            <h2 tabindex="-1">Game <em>shelf</em></h2>
+            <div class="picks" role="group" aria-label="Cartridges">
               <button class="game" data-rom="frog-post">
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
@@ -190,7 +222,7 @@
                 >
                   <path d="M15 5l-7 7 7 7" />
                 </svg></button
-              ><b>Frog Post</b
+              ><b aria-live="polite">Frog Post</b
               ><button aria-label="Next cartridge">
                 <svg
                   width="22"
@@ -206,27 +238,30 @@
                 </svg>
               </button>
             </div>
-            <button class="action launch">▶ &nbsp; Play game</button>
+            <button aria-haspopup="dialog" class="action launch">▶ &nbsp; Play game</button>
           </section>
           <section id="chromatic">
             <h2>Play on<br /><em>Chromatic</em></h2>
             <div class="slot">
               <div class="tray"></div>
-              <button class="action launch">▶ &nbsp; Play game</button>
+              <button aria-haspopup="dialog" class="action launch">▶ &nbsp; Play game</button>
             </div>
             <div class="hardware">
-              <button class="device" aria-label="Play on Chromatic">
-                <img alt="" src="/assets/white.webp" /><img alt="" src="/assets/screens/frog-post.png" />
+              <button class="device" aria-haspopup="dialog" aria-label="Play on Chromatic">
+                <img loading="lazy" decoding="async" alt="" src="/assets/white.webp" /><img
+                  alt=""
+                  src="/assets/screens/frog-post.png"
+                />
               </button>
-              <div class="skins">
+              <div class="skins" role="group" aria-label="Chromatic finish">
                 <button aria-label="White" class="skin" aria-pressed="true">
-                  <i></i><img hidden alt="" src="/assets/white.webp" /></button
+                  <i></i></button
                 ><button aria-label="Nous Blue" class="skin" aria-pressed="false">
-                  <i></i><img hidden alt="" src="/assets/nous-blue.webp" /></button
+                  <i></i></button
                 ><button aria-label="Nous Black" class="skin" aria-pressed="false">
-                  <i></i><img hidden alt="" src="/assets/nous-black.webp" /></button
+                  <i></i></button
                 ><button aria-label="Clear Blue" class="skin" aria-pressed="false">
-                  <i></i><img hidden alt="" src="/assets/clear-blue.webp" />
+                  <i></i>
                 </button>
               </div>
             </div>
@@ -234,7 +269,7 @@
           <section class="end">
             <h2>Make your<br /><em>first game</em></h2>
             <div class="row">
-              <button class="action install">
+              <a class="action install" href="https://github.com/ThePickle31/hermretro#install">
                 <svg
                   viewBox="0 0 24 24"
                   aria-hidden="true"
@@ -245,7 +280,7 @@
                   stroke-linejoin="round"
                 >
                   <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
-                >Install<span class="wide"> in Hermes</span></button
+                >Install<span class="wide"> in Hermes</span></a
               ><a
                 class="watch"
                 href="https://github.com/ThePickle31/hermretro"
@@ -264,7 +299,7 @@
         <h3 id="install-title">Install in Hermes</h3>
         <a class="action" href="hermes://plugin/install?repo=ThePickle31/hermretro&amp;enable=1"
           >Open Hermes Desktop ↗</a
-        ><button id="copy">Copy repository URL</button
+        ><button id="copy" aria-live="polite">Copy repository URL</button
         ><a target="_blank" rel="noopener" href="https://github.com/ThePickle31/hermretro#install"
           >Installation guide ↗</a
         >
@@ -280,10 +315,11 @@
             height="144"
             tabindex="0"
             aria-labelledby="game-title"
+            role="img"
           ></canvas>
-          <button id="retry" class="smallBtn">Retry</button>
+          <button id="retry" aria-label="Retry loading game" class="smallBtn">Retry</button>
         </div>
-        <div class="controls">
+        <div class="controls" role="group" aria-label="Game controls">
           <button data-key="left" aria-label="Left">◀</button>
           <button data-key="right" aria-label="Right">▶</button>
           <button data-key="B" aria-label="B, restart">B</button>

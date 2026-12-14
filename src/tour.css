@@ -50,6 +50,10 @@
   outline: 2px solid white;
   outline-offset: -3px;
 }
+#tour button[aria-pressed='true']:focus-visible,
+#tour #take-over:focus-visible {
+  outline-color: #211a30;
+}
 .tour-controls svg {
   width: 20px;
   fill: currentColor;

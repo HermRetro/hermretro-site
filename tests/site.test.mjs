@@ -92,7 +92,9 @@ for (const [width, height, dpr] of [
     const page = await openSite(t, width, height, dpr)
     const bounds = await page.evaluate(() => ({
       width: document.documentElement.scrollWidth,
-      ready: [...document.images].every((img) => img.complete && img.naturalWidth > 0),
+      ready: [...document.images].every(
+        (img) => (img.loading === 'lazy' && !img.complete) || img.naturalWidth > 0,
+      ),
       hero: document.querySelector('h1').getBoundingClientRect().toJSON(),
       avatar: document.querySelector('#avatar').getBoundingClientRect().toJSON(),
       size: document.querySelector('#avatar').width,
@@ -159,6 +161,7 @@ test('Studio, cartridge selection and playable demos', async (t) => {
     await page.keyboard.press('Escape')
   }
   await page.locator('.skin').last().click()
+  await page.waitForSelector('.skin:last-child[aria-pressed="true"]')
   assert.match(await page.locator('.device img').first().getAttribute('src'), /clear-blue/)
 })
 for (const [width, height] of [
@@ -286,7 +289,8 @@ test('Cartridge loading can be retried after a failed response', async (t) => {
     { times: 1 },
   )
   await page.locator('.device').click()
-  await page.locator('#retry').click()
+  await page.waitForSelector('#retry:focus')
+  await page.keyboard.press('Enter')
   await page.waitForSelector('#player[data-state=playing]')
   await checkScreen(page)
 })
@@ -478,4 +482,140 @@ test('Take over a jump sequence from the expanded phone view without native full
   await page.locator('#player .close').tap()
   await page.waitForSelector('#E #tour')
   assert.equal(await page.locator('#tour video').evaluate((v) => v.paused), true)
+})
+
+test('The production page exposes crawlable metadata and full-size share art', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  const home = 'https://hermretro.com/'
+  assert.match(await page.title(), /HermRetro.*Game Boy/)
+  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), home)
+  assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), home)
+  for (const tag of ['meta[property="og:image"]', 'meta[name="twitter:image"]'])
+    assert.equal(await page.locator(tag).getAttribute('content'), home + 'hermretro.png')
+  const sizes = await page.evaluate(async () => {
+    const files = [
+      '/hermretro.png',
+      document.querySelector('link[rel=icon]').href,
+      document.querySelector('link[rel=apple-touch-icon]').href,
+    ]
+    return Promise.all(
+      files.map(async (src) => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        return [img.naturalWidth, img.naturalHeight]
+      }),
+    )
+  })
+  assert.deepEqual(sizes, [
+    [1200, 630],
+    [48, 48],
+    [180, 180],
+  ])
+  const robots = await readFile(new URL('../dist/robots.txt', import.meta.url), 'utf8')
+  const sitemap = await readFile(new URL('../dist/sitemap.xml', import.meta.url), 'utf8')
+  assert.ok(robots.includes('Sitemap: ' + home + 'sitemap.xml'))
+  assert.ok(sitemap.includes('<loc>' + home + '</loc>'))
+})
+
+test('The 404 and installation guide work without the application bundle', async (t) => {
+  const page = await openSite(t, 320, 568)
+  await page.route('**/*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }))
+  await page.goto('https://site.test/404.html')
+  assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex')
+  assert.ok(await page.locator('img').evaluate((img) => img.naturalWidth > 0))
+  await page.getByRole('link', { name: 'Back to HermRetro' }).click()
+  assert.equal(page.url(), 'https://site.test/')
+  assert.ok(await page.locator('h1').isVisible())
+  const guide = page.locator('.copy .install')
+  assert.equal(await guide.getAttribute('href'), 'https://github.com/ThePickle31/hermretro#install')
+  assert.ok(
+    await guide.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
+    }),
+  )
+  assert.equal(await page.getByRole('button').count(), 0)
+})
+
+test('Keyboard navigation follows the destination and phone cartridges keep their names', async (t) => {
+  const page = await openSite(t, 390, 844)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const focused = (selector) => page.locator(selector).evaluate((el) => el === document.activeElement)
+  await page.locator('.copy .install').press('Enter')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#install', { state: 'hidden' })
+  assert.ok(await focused('.copy .install'))
+  await page.locator('.copy .watch').press('Enter')
+  assert.ok(await focused('#E h2'))
+  await page.keyboard.press('Tab')
+  assert.ok(await focused('#tour-toggle'))
+  await page.locator('[data-link=games]').press('Enter')
+  assert.ok(await focused('.shelf h2'))
+  for (const title of ['Frog Post', 'Dead Letter Lighthouse', 'Signal Lost'])
+    assert.equal(
+      await page.locator('.picks').getByRole('button', { name: title, exact: true }).count(),
+      1,
+    )
+  await page.locator('.game').nth(1).press('Enter')
+  assert.equal(
+    await page.locator('.shelf .launch').getAttribute('aria-label'),
+    'Play game – Dead Letter Lighthouse',
+  )
+  await page.locator('.top').press('Enter')
+  assert.ok(await focused('.nav'))
+  await page.getByRole('button', { name: 'Moonlight' }).press('Enter')
+  assert.equal(await page.locator('.pixels [aria-pressed=true]').getAttribute('aria-label'), 'Moonlight')
+})
+
+test('Alternate finishes load on demand and a damaged image leaves the working finish in place', async (t) => {
+  const page = await openSite(t, 390, 844)
+  const early = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
+  assert.ok(!early.some((url) => /nous-(blue|black)|clear-blue|\.mp4|idea-phone/.test(url)))
+  await page.route('**/nous-blue*.webp', (r) =>
+    r.fulfill({ contentType: 'image/webp', body: 'invalid' }),
+  )
+  await page.locator('.device').scrollIntoViewIfNeeded()
+  await page.waitForFunction(() => document.querySelector('.device img').naturalWidth > 0)
+  await page.getByRole('button', { name: 'Nous Blue' }).click()
+  await page.waitForSelector('.skin:disabled')
+  assert.match(await page.locator('.device img').first().getAttribute('src'), /white/)
+  assert.equal(await page.locator('.skin[aria-pressed=true]').getAttribute('aria-label'), 'White')
+  await page.getByRole('button', { name: 'Nous Black' }).click()
+  await page.waitForSelector('.skin[aria-label="Nous Black"][aria-pressed=true]')
+  assert.match(await page.locator('.device img').first().getAttribute('src'), /nous-black/)
+})
+
+test('A damaged walkthrough still offers the cartridge and can be retried', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/*.mp4', (r) => r.fulfill({ contentType: 'video/mp4', body: 'damaged' }))
+  await page.locator('.copy .watch').click()
+  await page.waitForSelector('#tour-toggle[data-icon=retry]')
+  await page.getByRole('button', { name: 'Play Frog Post' }).click()
+  await page.waitForSelector('#player[data-state=playing]')
+  await checkScreen(page)
+  await page.keyboard.press('Escape')
+  await page.unroute('**/*.mp4')
+  await page.getByRole('button', { name: 'Retry walkthrough' }).click()
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
+})
+
+test('Missing device and cartridge art leave the game and other finishes usable', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.route(/\/(white-.*\.webp|cartridge-.*\.png)$/, (r) =>
+    r.fulfill({ contentType: 'image/png', body: 'damaged' }),
+  )
+  await page.reload()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForSelector('.game .cart > .missing', { state: 'attached' })
+  await page.locator('.device').scrollIntoViewIfNeeded()
+  await page.waitForSelector('.device img.missing', { state: 'attached' })
+  assert.ok(await page.locator('.device img+img').isVisible())
+  await page.locator('.device').click()
+  await page.waitForSelector('#player[data-state=playing]')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Clear Blue' }).click()
+  await page.waitForSelector('.device img:first-child:not(.missing)')
+  assert.match(await page.locator('.device img').first().getAttribute('src'), /clear-blue/)
 })

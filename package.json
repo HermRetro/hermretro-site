@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "branding": "node tools/branding.mjs",
     "tour": "node tools/tour.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

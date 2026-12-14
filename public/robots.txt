@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hermretro.com/sitemap.xml

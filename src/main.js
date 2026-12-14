@@ -234,7 +234,14 @@ window.addEventListener(
   },
   { passive: true },
 )
-all('.install').forEach((b) => (b.onclick = () => $('#install').showModal()))
+all('.install').forEach((link) => {
+  link.setAttribute('aria-haspopup', 'dialog')
+  link.onclick = (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    $('#install').showModal()
+    event.preventDefault()
+  }
+})
 all('.close').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
 all('dialog').forEach(
   (d) =>
@@ -259,7 +266,7 @@ $('#copy').onclick = async (e) => {
 all('.pixels button').forEach(
   (b, i) =>
     (b.onclick = () => {
-      all('.pixels button').forEach((k) => k.classList.toggle('on', b === k))
+      all('.pixels button').forEach((k) => k.setAttribute('aria-pressed', b === k))
       theme = i
       sunset(layout, theme)
       paint()
@@ -269,7 +276,10 @@ all('[data-link]').forEach(
   (b) =>
     (b.onclick = () => {
       manual = null
-      const n = { home: 0, studio: 5, games: 19 }[b.dataset.link]
+      const [n, target] = { home: [0, '.nav'], studio: [5, '#E h2'], games: [19, '.shelf h2'] }[
+        b.dataset.link
+      ]
+      $(target).focus({ preventScroll: true })
       window.scrollTo({
         top: path.route[n].scroll * layout.zoom,
         behavior: motion.matches ? 'instant' : 'smooth',
@@ -278,6 +288,7 @@ all('[data-link]').forEach(
 )
 
 fit()
+root.classList.add('ready')
 window.addEventListener('resize', fit)
 motion.addEventListener('change', () => {
   dust = []

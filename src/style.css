@@ -22,9 +22,17 @@ button {
 button:hover {
   filter: brightness(1.12);
 }
-button:focus-visible {
+button:focus-visible,
+a:focus-visible,
+#player canvas:focus-visible {
   outline: 3px solid #f5b53f;
   outline-offset: 5px;
+}
+#F .action:focus-visible,
+.end .action:focus-visible,
+.steps button.on:focus-visible {
+  outline: 3px solid #241d36;
+  outline-offset: -5px;
 }
 .scene {
   position: relative;
@@ -298,7 +306,10 @@ button:focus-visible {
   height: 14px;
   background: #8183a3;
 }
-#F .pixels button.on {
+#F .pixels button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #13162e,
+    0 0 0 3px #fff4dc;
   background: #ffd38c;
 }
 .phone #F .nav {
@@ -731,8 +742,25 @@ article #dawn {
 .skin:nth-child(4) i {
   background: repeating-linear-gradient(45deg, #213c88 0 3px, #7589bd 3px 5px);
 }
-.skin img {
-  display: none;
+.skin:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+img.missing {
+  visibility: hidden;
+}
+.cart:has(> img.missing:first-child) {
+  background: #333652;
+  border-radius: 5%;
+}
+.device:has(> img.missing:first-child) > img + img {
+  width: 50%;
+  height: 45%;
+  top: 27.5%;
+  left: 25%;
+  box-shadow:
+    0 0 0 12px #101226,
+    0 0 0 15px #716d8f;
 }
 #chromatic h2 {
   left: 132px;
@@ -937,7 +965,11 @@ article #dawn {
   filter: brightness(0.68);
 }
 .phone .game strong {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .phone .label {
   display: flex;
@@ -1025,6 +1057,13 @@ dialog #copy {
   display: block;
   margin: 16px auto 0;
 }
+#install .action {
+  display: flex;
+  white-space: normal;
+  height: auto;
+  min-height: 58px;
+  padding: 10px 12px;
+}
 dialog #copy {
   overflow-wrap: anywhere;
   user-select: text;
@@ -1109,10 +1148,7 @@ html {
 body:has(dialog[open]) {
   overflow: hidden;
 }
-a:focus-visible {
-  outline: 3px solid #f5b53f;
-  outline-offset: 5px;
-}
+
 /* Real studio views and the cartridge workflow */
 [hidden] {
   display: none !important;
@@ -1144,6 +1180,7 @@ a:focus-visible {
 }
 .styles img {
   width: 100%;
+  aspect-ratio: 10 / 9;
 }
 .styles span {
   padding: 12px 0;
@@ -1349,4 +1386,33 @@ a:focus-visible {
     justify-content: center;
     font-size: 14px;
   }
+}
+
+/* The installation guide and project link work even if the script fails to load. */
+main:not(.ready) #spacer {
+  min-height: 100svh;
+}
+main:not(.ready) article,
+main:not(.ready) #F {
+  position: relative;
+  width: 100%;
+  height: auto;
+  min-height: 100svh;
+}
+main:not(.ready) article > :not(#F),
+main:not(.ready) #F :is(button, canvas, .pixels) {
+  display: none;
+}
+main:not(.ready) #F {
+  background: linear-gradient(#151938, #473657 72%, #9f606f);
+}
+main:not(.ready) #F .nav {
+  margin: 0 6vw;
+}
+main:not(.ready) #F .copy {
+  position: static;
+  margin: 12svh 6vw;
+}
+main:not(.ready) #F h1 {
+  font-size: clamp(30px, 10vw, 82px);
 }
