@@ -1,5 +1,5 @@
 // The film and the live handoff share the same cartridge inputs and clock.
-export const playAt = 25
+export const playAt = 40
 export const frameSeconds = 70224 / 4194304
 /** @type {[number, string][]} */
 const jumps = [

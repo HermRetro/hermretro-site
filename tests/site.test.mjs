@@ -322,7 +322,7 @@ test('Phone browser bar resize preserves the studio and the character landing', 
       v.readyState >= 2 &&
       !v.seeking &&
       v.paused &&
-      Math.abs(v.currentTime - 13) < 0.1
+      Math.abs(v.currentTime - 23) < 0.1
     )
   })
 })
@@ -379,12 +379,15 @@ test('Studio only plays in view, preserves pause, and replays', async (t) => {
     () => document.querySelector('#tour').getBoundingClientRect().top > innerHeight,
   )
   await enter()
-  for (const [i, time] of [0, 5.5, 13, 19.5, 25].entries()) {
+  assert.equal(await video.evaluate((v) => v.duration), 45)
+  assert.equal(await page.locator('#tour-seek').getAttribute('max'), '45')
+  for (const [i, time] of [0, 7, 23, 31, 40].entries()) {
     await page.locator('.chapters button').nth(i).click()
     await page.waitForFunction((time) => {
       const v = document.querySelector('video')
       return !v.seeking && v.paused && Math.abs(v.currentTime - time) < 0.1
     }, time)
+    assert.equal(await page.locator('#take-over').isVisible(), time === 40)
   }
   await page.locator('#tour-seek').focus()
   await page.keyboard.press('End')
@@ -407,7 +410,7 @@ test('Take over keeps the pond on screen while the cartridge loads', async (t) =
   await page.locator('.chapters button').last().click()
   await page.waitForFunction(() => {
     const video = document.querySelector('video')
-    return video.currentTime === 25 && video.readyState >= 2 && !video.seeking
+    return video.currentTime === 40 && video.readyState >= 2 && !video.seeking
   })
   await page.locator('#take-over').click()
   try {
@@ -458,7 +461,8 @@ test('Take over a jump sequence from the expanded phone view without native full
   await page.locator('.zoom').tap()
   await page.waitForSelector('#studio-view[open]')
   await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
-  await page.locator('#tour-seek').fill('26.2')
+  assert.equal(await page.locator('#tour video').evaluate((v) => v.duration), 45)
+  await page.locator('#tour-seek').fill('41.2')
   await page.locator('#take-over').tap()
   await page.waitForSelector('#player[data-state=playing]')
   assert.ok(await page.locator('#studio-view').isHidden())
