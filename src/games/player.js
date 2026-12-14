@@ -1,5 +1,5 @@
 import { $, all } from '../shared.js'
-import { frameSeconds, resumeDemo } from './demo.js'
+import { demoScreen, frameSeconds, resumeDemo } from './demo.js'
 import { loadGame, sound } from './emulator.js'
 
 export const player = $('#player')
@@ -110,7 +110,7 @@ function failed() {
   player.dataset.state = 'error'
 }
 
-export async function startGame(stage, demoTime = 0) {
+export async function startGame(stage, demoTime = 0, video = null) {
   stop()
   session = new AbortController()
   const { signal } = session
@@ -119,6 +119,12 @@ export async function startGame(stage, demoTime = 0) {
   $('#download').href = '/roms/' + slug + '.gbc'
   player.dataset.state = 'loading'
   screen.clearRect(0, 0, 160, 144)
+  // Keep the paused game visible while the ROM and emulator load on the first visit.
+  if (video && !video.seeking && video.readyState >= 2) {
+    const { x, y, width, height } = demoScreen(video.videoWidth === 512)
+    screen.drawImage(video, x, y, width, height, 0, 0, 160, 144)
+    player.dataset.state = 'handoff'
+  }
   if (!player.open) player.showModal()
   screen.canvas.focus({ preventScroll: true })
   $('#retry').onclick = () => startGame(stage, demoTime)
@@ -127,10 +133,10 @@ export async function startGame(stage, demoTime = 0) {
     if (signal.aborted) return next.close()
     game = next
     // Frog Post streams its pond tiles with the LCD off for the first half second.
-    game.advance(60 * frameSeconds)
-    if (demoTime) resumeDemo(game, demoTime)
+    const opening = game.advance(60 * frameSeconds)
+    const pixels = demoTime ? resumeDemo(game, demoTime) : null
+    screen.putImageData(new ImageData(pixels ?? opening, 160, 144), 0, 0)
     player.dataset.state = 'playing'
-    gameFrame(0.04)
   } catch (error) {
     if (!signal.aborted) failed()
   }

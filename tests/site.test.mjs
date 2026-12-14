@@ -395,6 +395,31 @@ test('Studio only plays in view, preserves pause, and replays', async (t) => {
   })
 })
 
+test('Take over keeps the pond on screen while the cartridge loads', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const cartridge = Promise.withResolvers()
+  await page.route('**/frog-post.gbc', async (route) => {
+    await cartridge.promise
+    await route.fallback()
+  })
+  await page.locator('.copy .watch').click()
+  await page.locator('.chapters button').last().click()
+  await page.waitForFunction(() => {
+    const video = document.querySelector('video')
+    return video.currentTime === 25 && video.readyState >= 2 && !video.seeking
+  })
+  await page.locator('#take-over').click()
+  try {
+    await page.waitForSelector('#player[data-state=handoff]')
+    await checkScreen(page)
+  } finally {
+    cartridge.resolve()
+  }
+  await page.waitForSelector('#player[data-state=playing]')
+  await checkScreen(page)
+})
+
 test('Take over the recorded game in round two and keep playing', async (t) => {
   const page = await openSite(t, 1280, 800)
   await page.emulateMedia({ reducedMotion: 'reduce' })

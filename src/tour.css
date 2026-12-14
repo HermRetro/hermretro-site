@@ -196,3 +196,20 @@
     bottom: 5%;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #take-over {
+    animation: takeover-in 200ms ease-out;
+  }
+  .chapters button {
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
+}
+@keyframes takeover-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}

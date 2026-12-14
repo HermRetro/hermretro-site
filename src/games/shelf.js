@@ -106,7 +106,7 @@ export function setupGames(onPick) {
 }
 
 // Match the cartridge in the walkthrough, even if a different palette was tried earlier.
-export function takeOver(seconds) {
+export function takeOver(seconds, video) {
   art(1)
-  startGame(stages[0], seconds)
+  startGame(stages[0], seconds, video)
 }

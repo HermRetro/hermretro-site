@@ -26,6 +26,12 @@ export function setupTour(takeOver) {
   const position = () => pendingTime ?? video.currentTime
   const duration = Number(seek.max)
 
+  function progress() {
+    const t = position()
+    seek.value = t
+    seek.style.setProperty('--elapsed', (t / duration) * 100 + '%')
+  }
+
   function update() {
     const t = position()
     const current = chapters.find((b) => t >= Number(b.dataset.time))
@@ -33,8 +39,7 @@ export function setupTour(takeOver) {
     const action = video.error ? 'Retry' : t >= duration ? 'Replay' : video.paused ? 'Play' : 'Pause'
     toggle.dataset.icon = action.toLowerCase()
     toggle.setAttribute('aria-label', action + ' walkthrough')
-    seek.value = t
-    seek.style.setProperty('--elapsed', (t / duration) * 100 + '%')
+    progress()
     seek.setAttribute('aria-valuetext', Math.floor(t) + ' seconds, ' + current.textContent)
     play.hidden = !video.error && t < playAt
     const label = video.error ? 'Play Frog Post' : 'Take over'
@@ -80,6 +85,21 @@ export function setupTour(takeOver) {
       video.load()
       sync()
     }
+  }
+
+  // Native timeupdate is too coarse for the moving thumb. Keep labels on the slower event.
+  let callback
+  function stopTracking() {
+    if (callback !== undefined) video.cancelVideoFrameCallback(callback)
+    callback = undefined
+  }
+  function track() {
+    progress()
+    callback = video.requestVideoFrameCallback(track)
+  }
+  if (video.requestVideoFrameCallback) {
+    video.onplay = track
+    video.onpause = video.onemptied = stopTracking
   }
 
   video.muted = true
@@ -141,7 +161,7 @@ export function setupTour(takeOver) {
     video.pause()
     const seconds = video.error ? 0 : Math.max(0, position() - playAt)
     await collapse()
-    takeOver(seconds)
+    takeOver(seconds, video.error ? null : video)
   }
   const observer = new IntersectionObserver(
     ([entry]) => {
