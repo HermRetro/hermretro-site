@@ -620,88 +620,39 @@ test('Missing device and cartridge art leave the game and other finishes usable'
   assert.match(await page.locator('.device img').first().getAttribute('src'), /clear-blue/)
 })
 
-test('World 4-04 runs from the opening bank through all nine coins, victory, and replay', async (t) => {
+test('World 4-04 keeps coins, pauses for the elevation map and reloads at camp', async (t) => {
   const page = await openSite(t, 1280, 800, 1, true)
   await page.goto('https://site.test/404.html')
   const scene = page.locator('#scene')
-  await page.evaluate(() => window.advance())
-  // Drive the browser at 50 ms per frame. Keep Space held across changes in direction.
-  const play = async (moves) =>
-    page.evaluate((sequence) => {
-      const held = new Set()
-      for (const [frames, keys] of [...sequence, [0, []]]) {
-        for (const code of held)
-          if (!keys.includes(code)) {
-            document.dispatchEvent(new KeyboardEvent('keyup', { code }))
-            held.delete(code)
-          }
-        for (const code of keys)
-          if (!held.has(code)) {
-            document.dispatchEvent(new KeyboardEvent('keydown', { code }))
-            held.add(code)
-          }
-        for (let i = 0; i < frames; i++) window.advance()
-      }
-    }, moves)
-  const jump = ['KeyD', 'Space'],
-    right = ['KeyD'],
-    release = [],
-    up = ['Space'],
-    drop = ['KeyS']
-  await play([
-    [11, jump],
-    [6, release],
-  ])
-  assert.equal(await page.locator('#counter').textContent(), '1/3')
+  const steps = (n) =>
+    page.evaluate((n) => {
+      for (let i = 0; i < n; i++) window.advance()
+    }, n)
+  await steps(1)
+  await page.keyboard.down('d')
+  await page.keyboard.down('Space')
+  await steps(11)
+  await page.keyboard.up('Space')
+  await page.keyboard.up('d')
+  await steps(6)
+  assert.equal(await page.locator('#counter').textContent(), '1/100')
+  await page.keyboard.press('m')
+  assert.equal(await scene.getAttribute('data-phase'), 'map')
+  const time = await page.locator('#time').textContent()
+  await steps(20)
+  assert.equal(await page.locator('#time').textContent(), time)
   await page.keyboard.press('Escape')
-  await play([[10, right]])
-  assert.equal(await scene.getAttribute('data-phase'), 'paused')
-  await page.keyboard.press('Escape')
-  await page.evaluate(() => window.advance())
-  await play([
-    [11, jump],
-    [6, release],
-    [14, jump],
-    [7, right],
-    [16, release],
-  ])
-  assert.equal(await scene.getAttribute('data-room'), '2')
+  assert.equal(await scene.getAttribute('data-phase'), 'playing')
   await page.setViewportSize({ width: 390, height: 844 })
-  await play([
-    [14, jump],
-    [3, release],
-    [8, drop],
-  ])
-  assert.equal(await page.locator('#counter').textContent(), '2/3')
-  await play([
-    [10, jump],
-    [6, release],
-    [5, jump],
-    [10, up],
-    [15, jump],
-    [17, release],
-  ])
-  assert.equal(await scene.getAttribute('data-room'), '3')
-  await play([
-    [13, jump],
-    [3, release],
-    [8, jump],
-    [8, up],
-    [10, drop],
-    [3, right],
-    [9, jump],
-    [6, release],
-    [15, jump],
-    [8, release],
-  ])
-  assert.equal(await scene.getAttribute('data-phase'), 'won')
-  assert.equal(await page.locator('#counter').textContent(), '3/3')
-  assert.ok(await page.evaluate(() => Number(localStorage.getItem('hermretro.world404.best')) > 0))
+  await page.reload()
+  assert.equal(await page.locator('#counter').textContent(), '1/100')
+  await page.locator('#map').click()
   await page.locator('#again').click()
-  assert.equal(await scene.getAttribute('data-room'), '1')
-  assert.equal(await page.locator('#counter').textContent(), '0/3')
+  assert.equal(await scene.getAttribute('data-phase'), 'confirm')
+  await page.locator('#again').click()
+  assert.equal(await page.locator('#counter').textContent(), '0/100')
   await page.locator('#home').click()
-  assert.equal(page.url(), 'https://site.test/')
+  await page.waitForURL('https://site.test/')
 })
 
 test('World 4-04 can run and jump with two independent touches', async (t) => {
@@ -729,8 +680,8 @@ test('World 4-04 can run and jump with two independent touches', async (t) => {
     for (let i = 0; i < 6; i++) window.advance()
   })
   assert.equal(await page.locator('.down').count(), 0)
-  assert.equal(await page.locator('#counter').textContent(), '1/3')
+  assert.equal(await page.locator('#counter').textContent(), '1/100')
   await page.keyboard.press('r')
-  assert.equal(await page.locator('#counter').textContent(), '0/3')
-  assert.ok(await page.locator('#time').isHidden())
+  assert.equal(await page.locator('#counter').textContent(), '1/100')
+  assert.ok(await page.locator('#time').isVisible())
 })

@@ -36,9 +36,11 @@ After changing the captures, demo inputs or Frog Post ROM, run `npm run tour` wi
 
 ## World 4-04
 
-Open `/404.html` or a missing path to play. Collect three coins in each room and reach the flag. Falling returns you to the current room’s starting bank and keeps collected coins. The best time stays in this browser.
+Open `/404.html` or a missing path to play. Travel left into the pines or right toward the Observatory. Eight side routes connect the central trail to the canopy, caves, submerged wharf and sky islands. Waterfall passages link distant areas.
 
-Use A and D to move, hold Space for a higher jump, and press S to drop through floating platforms. Arrow keys and the touch controls work too. Esc pauses and R restarts the run.
+Move with A and D, hold Space for higher jumps, press S to drop, hold W to climb, and use W or E to enter a passage. E also rings bells and restores the Observatory. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
+
+Collect any three cartridges and interact at the summit to finish. Keep exploring for all 100 coins, five cartridges and 14 campfires, then return to the Observatory for the secret ending. The map, collectibles, best time and last lit camp are saved in this browser when local storage is available. New game in the map or pause menu resets the adventure after confirmation and keeps the best time.
 
 Vite builds `404.html` as a second entry point. The dev and preview servers return it with status 404 for missing page requests. The page includes a static landscape and home link if JavaScript is unavailable.
 
