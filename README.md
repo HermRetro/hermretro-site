@@ -34,9 +34,17 @@ Record at 1432×828 or 512×828. Align the source clips’ Idea, Plan, Style, Bu
 
 After changing the captures, demo inputs or Frog Post ROM, run `npm run tour` with FFmpeg and its libx264 encoder installed. Commit both MP4s and their first-frame posters in `assets/studio` with the source changes. The regular Vite build uses these files directly.
 
+## World 4-04
+
+Open `/404.html` or a missing path to play. Collect three coins in each room and reach the flag. Falling returns you to the current room’s starting bank and keeps collected coins. The best time stays in this browser.
+
+Use A and D to move, hold Space for a higher jump, and press S to drop through floating platforms. Arrow keys and the touch controls work too. Esc pauses and R restarts the run.
+
+Vite builds `404.html` as a second entry point. The dev and preview servers return it with status 404 for missing page requests. The page includes a static landscape and home link if JavaScript is unavailable.
+
 ## Site artwork and metadata
 
-Run `npm run branding` with Playwright Chromium installed to regenerate the favicon, touch icon, social card and wide 404 landscape from the same pixel art as the homepage. Commit the PNGs in `public/` with any artwork changes. The build copies them and the standalone 404 page unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
+Run `npm run branding` with Playwright Chromium installed to regenerate the favicon, touch icon, social card and wide 404 landscape from the same pixel art as the homepage. Commit the PNGs in `public/` with any artwork changes. The build copies the PNGs unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
 
 ## Verification
 
