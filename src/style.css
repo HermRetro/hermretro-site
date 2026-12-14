@@ -850,9 +850,9 @@ article #dawn {
   text-shadow: 0 3px #141638;
 }
 .phone #E .window {
-  left: 42px;
+  left: 56px;
   top: 161px;
-  width: 332px;
+  width: 304px;
   border-radius: 10px;
 }
 .phone #create {
@@ -1116,51 +1116,6 @@ a:focus-visible {
 /* Real studio views and the cartridge workflow */
 [hidden] {
   display: none !important;
-}
-#E .zoom {
-  display: block;
-  width: 100%;
-  cursor: zoom-in;
-}
-#E .window img {
-  width: 100%;
-  height: auto;
-}
-.studio-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  padding: 5px;
-  background: #101125;
-  border-bottom: 1px solid #595678;
-  font: 650 18px system-ui;
-  white-space: nowrap;
-}
-.studio-tabs button {
-  padding: 10px 18px;
-  border-radius: 4px;
-  color: #d5d5e8;
-}
-.studio-tabs [aria-pressed='true'] {
-  color: #211a30;
-  background: var(--gold);
-}
-.phone .studio-tabs {
-  font-size: 15px;
-}
-.phone #E .window {
-  width: 304px;
-  left: 56px;
-}
-#studio-image {
-  width: fit-content;
-  max-width: 97vw;
-  padding: 40px 8px 8px;
-}
-#studio-image img {
-  display: block;
-  max-width: 92vw;
-  max-height: 82dvh;
 }
 #work {
   width: 482px;

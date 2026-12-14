@@ -1,4 +1,5 @@
 import { $, all } from '../shared.js'
+import { frameSeconds, resumeDemo } from './demo.js'
 import { loadGame, sound } from './emulator.js'
 
 export const player = $('#player')
@@ -109,7 +110,7 @@ function failed() {
   player.dataset.state = 'error'
 }
 
-export async function startGame(stage) {
+export async function startGame(stage, demoTime = 0) {
   stop()
   session = new AbortController()
   const { signal } = session
@@ -120,13 +121,14 @@ export async function startGame(stage) {
   screen.clearRect(0, 0, 160, 144)
   if (!player.open) player.showModal()
   screen.canvas.focus({ preventScroll: true })
-  $('#retry').onclick = () => startGame(stage)
+  $('#retry').onclick = () => startGame(stage, demoTime)
   try {
     const next = await loadGame(slug, signal)
     if (signal.aborted) return next.close()
     game = next
     // Frog Post streams its pond tiles with the LCD off for the first half second.
-    game.advance(1)
+    game.advance(60 * frameSeconds)
+    if (demoTime) resumeDemo(game, demoTime)
     player.dataset.state = 'playing'
     gameFrame(0.04)
   } catch (error) {

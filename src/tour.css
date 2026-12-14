@@ -1,0 +1,198 @@
+#tour {
+  --shape: 1432 / 828;
+  --accent: #ffce8a;
+  background: #101125;
+  color: #fff6dd;
+  font: 650 17px system-ui;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  container-type: inline-size;
+}
+#tour.portrait {
+  --shape: 512 / 828;
+}
+.tour-controls,
+.chapters {
+  display: flex;
+  align-items: center;
+}
+.tour-controls {
+  width: 100%;
+  justify-content: space-between;
+  padding: 4px 9px;
+}
+.tour-controls button {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 5px;
+  color: #d5d5e8;
+}
+.chapters {
+  gap: 4px;
+}
+.chapters button {
+  padding-inline: clamp(8px, 2cqw, 24px);
+}
+.chapters button[aria-pressed='true'] {
+  color: #211a30;
+  background: var(--accent);
+}
+.tour-controls button:hover:not([aria-pressed='true']) {
+  background: #272842;
+  color: var(--accent);
+}
+#tour button:focus-visible,
+#tour input:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+.tour-controls svg {
+  width: 20px;
+  fill: currentColor;
+}
+#tour-toggle path,
+#expand .collapse,
+.expanded #expand .expand {
+  display: none;
+}
+#tour-toggle[data-icon='play'] .play,
+#tour-toggle[data-icon='pause'] .pause,
+#tour-toggle:is([data-icon='replay'], [data-icon='retry']) .replay,
+.expanded #expand .collapse {
+  display: block;
+}
+#tour-seek {
+  appearance: none;
+  border: none;
+  width: 100%;
+  height: 20px;
+  padding: 0;
+  margin: -6px 0 -8px;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(to right, var(--accent) var(--elapsed), #3d3958 var(--elapsed)) center/100%
+    4px no-repeat;
+}
+#tour-seek::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--accent);
+  width: 10px;
+  height: 10px;
+}
+#tour-seek::-moz-range-thumb {
+  border: none;
+  border-radius: 0;
+  background: var(--accent);
+  width: 10px;
+  height: 10px;
+}
+.tour-stage {
+  aspect-ratio: var(--shape);
+  width: 100%;
+  position: relative;
+  background: #141429;
+}
+.tour-stage video,
+.tour-stage .zoom {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.tour-stage .zoom {
+  cursor: zoom-in;
+}
+#take-over {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 24px;
+  white-space: nowrap;
+  background: var(--accent);
+  box-shadow:
+    0 4px #965e54,
+    0 7px #080820;
+  color: #211a30;
+  border-radius: 5px;
+  font-size: clamp(14px, 2.4cqw, 22px);
+}
+.portrait #take-over {
+  bottom: 12%;
+}
+#studio-view {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+#tour.expanded {
+  width: 100%;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+.expanded .zoom {
+  cursor: zoom-out;
+}
+.expanded .tour-stage {
+  width: auto;
+  height: calc(100% - 58px);
+  max-width: 100%;
+  margin: auto;
+}
+@container (max-width: 570px) {
+  .tour-controls {
+    padding: 2px 0;
+    font-size: clamp(12px, 4.3cqw, 15px);
+  }
+  .tour-controls button {
+    min-width: 12cqw;
+    height: 42px;
+  }
+  .chapters {
+    flex: 1;
+    gap: 0;
+  }
+  .chapters button {
+    flex: 1;
+    padding: 0;
+  }
+  .tour-controls svg {
+    width: 16px;
+  }
+}
+
+/* A short phone in landscape uses the desktop route at a smaller scale. */
+.compact #E h2 {
+  transform: translateY(-24px);
+}
+.compact #E #tour:not(.expanded) {
+  font-size: 26px;
+}
+.compact #E #tour:not(.expanded) .tour-controls button {
+  min-width: 68px;
+  height: 62px;
+}
+.compact #E #tour:not(.expanded) .tour-controls svg {
+  width: 32px;
+}
+.compact #E #tour:not(.expanded) #take-over {
+  bottom: 5%;
+  font-size: 26px;
+  padding: 9px 24px;
+}
+@media (max-height: 480px) {
+  .expanded #take-over {
+    padding-block: 7px;
+    bottom: 5%;
+  }
+}

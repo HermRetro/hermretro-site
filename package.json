@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "tour": "node tools/tour.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "playwright-core": "1.63.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",

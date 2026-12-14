@@ -94,23 +94,6 @@ export function setupGames(onPick) {
   art(1)
   setStep(0)
   $('.device').onclick = () => play(gameId)
-  all('.studio-tabs button').forEach((button, index) => {
-    button.onclick = () => {
-      all('.studio-tabs button').forEach((item, i) =>
-        item.setAttribute('aria-pressed', String(i === index)),
-      )
-      all('#E picture').forEach((item, i) => (item.hidden = i !== index))
-    }
-  })
-  $('.zoom').onclick = () => {
-    const source = $('#E picture:not([hidden]) img')
-    const enlarged = new Image()
-    enlarged.src = source.currentSrc
-    enlarged.alt = source.alt
-    $('#studio-image').append(enlarged)
-    $('#studio-image').showModal()
-    $('#studio-image').onclose = () => enlarged.remove()
-  }
   const arrival = new IntersectionObserver(
     ([entry]) => {
       if (!entry.isIntersecting) return
@@ -120,4 +103,10 @@ export function setupGames(onPick) {
     { threshold: 0.45 },
   )
   arrival.observe($('.device'))
+}
+
+// Match the cartridge in the walkthrough, even if a different palette was tried earlier.
+export function takeOver(seconds) {
+  art(1)
+  startGame(stages[0], seconds)
 }

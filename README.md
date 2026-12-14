@@ -26,6 +26,12 @@ node games/screens.mjs
 
 The builder creates temporary projects through HermRetro’s MCP engine and runs `rom_build`. The screenshot tool boots those games in the site’s emulator.
 
+## Studio walkthrough
+
+The desktop and phone edits use separate keyframes from the sandbox’s Frog Post session in `assets/tour`. The edit adds typing, focus changes, clicks and touch indicators. The final five seconds show the website’s Dusk ROM running in Binjgb. Both the recording and **Take over** use the inputs in `src/games/demo.js` so the player can resume partway through a delivery.
+
+After changing the captures, demo inputs or Frog Post ROM, run `npm run tour` with FFmpeg and its libx264 encoder installed. Commit both MP4s in `assets/studio` with the source changes. The regular Vite build uses these files directly.
+
 ## Verification
 
 ```sh

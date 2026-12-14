@@ -2,6 +2,8 @@ import { test, after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium, firefox, webkit } from 'playwright-core'
 import { fileURLToPath } from 'node:url'
+import { readFile } from 'node:fs/promises'
+import { boot } from '../games/harness.mjs'
 
 let browser
 before(async () => {
@@ -36,6 +38,21 @@ async function openSite(t, width, height, dpr = 1, controlTime = false, touch = 
     const file = pathname === '/' ? '/index.html' : pathname
     try {
       const asset = fileURLToPath(new URL('../dist' + file, import.meta.url))
+      const range = route.request().headers().range
+      if (file.endsWith('.mp4') && range) {
+        const bytes = await readFile(asset)
+        const [start, limit] = range.slice(6).split('-')
+        const end = Math.min(limit ? Number(limit) : bytes.length - 1, bytes.length - 1)
+        return await route.fulfill({
+          status: 206,
+          contentType: 'video/mp4',
+          headers: {
+            'accept-ranges': 'bytes',
+            'content-range': 'bytes ' + start + '-' + end + '/' + bytes.length,
+          },
+          body: bytes.subarray(Number(start), end + 1),
+        })
+      }
       await route.fulfill({ path: asset })
     } catch {
       errors.push(file)
@@ -111,11 +128,6 @@ for (const [width, height, dpr] of [
 }
 test('Studio, cartridge selection and playable demos', async (t) => {
   const page = await openSite(t, 1280, 800)
-  await page.locator('.studio-tabs button').last().click()
-  await page.locator('.zoom').click()
-  await page.waitForFunction(() => document.querySelector('#studio-image img').naturalWidth > 0)
-  assert.match(await page.locator('#studio-image img').getAttribute('alt'), /style review/)
-  await page.keyboard.press('Escape')
   await page.locator('.styles button').last().click()
   assert.equal(
     await page
@@ -295,10 +307,24 @@ test('Phone browser bar resize preserves the studio and the character landing', 
   })
   const after = await studio.boundingBox()
   assert.ok(Math.abs(before.y - after.y) < 2)
-  await page.locator('.studio-tabs button').last().tap()
+  await page.locator('.chapters button').nth(2).tap()
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
+  assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), 512)
   await page.locator('.zoom').tap()
-  await page.waitForFunction(() => document.querySelector('#studio-image img').naturalWidth > 0)
-  assert.match(await page.locator('#studio-image img').getAttribute('src'), /plan-phone/)
+  await page.waitForSelector('#tour.expanded')
+  await page.locator('#expand').tap()
+  await page.waitForSelector('#tour:not(.expanded)')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.waitForFunction(() => {
+    const v = document.querySelector('video')
+    return (
+      v.videoWidth === 1432 &&
+      v.readyState >= 2 &&
+      !v.seeking &&
+      v.paused &&
+      Math.abs(v.currentTime - 13) < 0.1
+    )
+  })
 })
 
 test('The scene rests during dialogs and reduced motion', async (t) => {
@@ -332,4 +358,95 @@ test('The scene rests during dialogs and reduced motion', async (t) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const count = await page.evaluate(() => window.paints)
   await page.waitForFunction((start) => window.paints > start, count)
+})
+
+test('Studio only plays in view, preserves pause, and replays', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  const video = page.locator('#tour video')
+  assert.equal(await video.getAttribute('src'), null)
+  const enter = () => page.locator('#tour').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await enter()
+  await page.waitForFunction(() => document.querySelector('video').currentTime > 0.12)
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.waitForFunction(() => document.querySelector('video').paused)
+  const stopped = await video.evaluate((v) => v.currentTime)
+  await enter()
+  await page.waitForFunction((time) => document.querySelector('video').currentTime > time + 0.1, stopped)
+  await page.locator('#tour-toggle').click()
+  await page.waitForFunction(() => document.querySelector('video').paused)
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.waitForFunction(
+    () => document.querySelector('#tour').getBoundingClientRect().top > innerHeight,
+  )
+  await enter()
+  for (const [i, time] of [0, 5.5, 13, 19.5, 25].entries()) {
+    await page.locator('.chapters button').nth(i).click()
+    await page.waitForFunction((time) => {
+      const v = document.querySelector('video')
+      return !v.seeking && v.paused && Math.abs(v.currentTime - time) < 0.1
+    }, time)
+  }
+  await page.locator('#tour-seek').focus()
+  await page.keyboard.press('End')
+  await page.locator('[aria-label="Replay walkthrough"]').click()
+  await page.waitForFunction(() => {
+    const v = document.querySelector('video')
+    return !v.paused && v.currentTime > 0 && v.currentTime < 2
+  })
+})
+
+test('Take over the recorded game in round two and keep playing', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.copy .watch').click()
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
+  await page.locator('#tour-seek').focus()
+  await page.keyboard.press('End')
+  await page.locator('#take-over').click()
+  await page.waitForSelector('#player[data-state=playing]')
+  const game = await boot('frog-post')
+  t.after(game.close)
+  for (const key of ['right', 'left', 'right', 'right']) {
+    game.step(4, key)
+    game.step(48)
+  }
+  const expected = game.step(80)
+  assert.match(game.row(0), /2\/3$/)
+  const canvas = page.locator('#player canvas')
+  const frame = await canvas.evaluate((c) =>
+    Array.from(c.getContext('2d').getImageData(0, 0, 160, 144).data),
+  )
+  assert.ok(expected.equals(Buffer.from(frame)))
+  const before = await canvas.evaluate((c) => c.toDataURL())
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForFunction(
+    (original) => document.querySelector('#player canvas').toDataURL() !== original,
+    before,
+  )
+})
+
+test('Take over a jump sequence from the expanded phone view without native fullscreen', async (t) => {
+  const page = await openSite(t, 390, 844, 2, false, true)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }))
+  await page.locator('.copy .watch').tap()
+  await page.locator('.zoom').tap()
+  await page.waitForSelector('#studio-view[open]')
+  await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
+  await page.locator('#tour-seek').fill('26.2')
+  await page.locator('#take-over').tap()
+  await page.waitForSelector('#player[data-state=playing]')
+  assert.ok(await page.locator('#studio-view').isHidden())
+  // One right jump has landed. The frog is on the second pad.
+  const game = await boot('frog-post')
+  t.after(game.close)
+  game.step(4, 'right')
+  const expected = game.step(30)
+  const frog = await page
+    .locator('#player canvas')
+    .evaluate((c) => Array.from(c.getContext('2d').getImageData(0, 0, 160, 128).data))
+  assert.ok(expected.subarray(0, 160 * 128 * 4).equals(Buffer.from(frog)))
+  await page.locator('#player .close').tap()
+  await page.waitForSelector('#E #tour')
+  assert.equal(await page.locator('#tour video').evaluate((v) => v.paused), true)
 })

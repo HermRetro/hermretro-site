@@ -6,7 +6,8 @@ import { sunset } from './scene/sunset.js'
 import { scenery, atmosphere } from './scene/world.js'
 import { coinsArt } from './scene/coins.js'
 import { idleUpdate, drawGirl } from './character/girl.js'
-import { setupGames } from './games/shelf.js'
+import { setupTour } from './tour.js'
+import { setupGames, takeOver } from './games/shelf.js'
 import { player, gameFrame } from './games/player.js'
 
 const root = $('main'),
@@ -30,6 +31,7 @@ function fit() {
   const previous = layout
   layout = measure(document.documentElement.clientWidth, innerHeight, devicePixelRatio || 1)
   const { W, H, phone, zoom, sceneHeight, rise, pad, unit, stageWidth: width } = layout
+  tour.layout(phone)
   root.classList.toggle('phone', phone)
   root.classList.toggle('compact', !phone && zoom < 0.73)
   root.classList.toggle('small', phone && sceneHeight < 688)
@@ -204,7 +206,7 @@ function tick(dt) {
   }
   landing = Math.max(0, landing - dt)
   if (!reduce) tm += dt
-  idleUpdate(dt, walk, t >= total, tm)
+  idleUpdate(dt, walk, t >= total, tm, p.y === route[5].y && tour.playing())
   for (const a of dust) {
     a.age += dt
     a.dy += dt * 310
@@ -222,6 +224,7 @@ setupGames((i) => {
     tick(0)
   }
 })
+const tour = setupTour(takeOver)
 window.addEventListener(
   'scroll',
   () => {
@@ -297,10 +300,12 @@ function wake() {
 const dialogs = new MutationObserver(wake)
 for (const dialog of all('dialog')) dialogs.observe(dialog, { attributeFilter: ['open'] })
 document.addEventListener('visibilitychange', wake)
+document.addEventListener('fullscreenchange', wake)
 
 function loop(ms) {
   scheduled = false
-  if (document.hidden || $('#install').open || $('#studio-image').open) return
+  if (document.hidden || $('#install').open || $('#studio-view').open || document.fullscreenElement)
+    return
   const dt = last === null ? 0 : Math.min(0.06, (ms - last) / 1000)
   const scrolling = lastScroll !== scrollY
   const interval = player.open || walk || scrolling ? 0.014 : 0.032
