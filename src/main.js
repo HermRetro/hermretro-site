@@ -1,0 +1,285 @@
+import { $, all, motion } from './shared.js'
+import { clamp, lerp } from './math.js'
+import { measure } from './layout.ts'
+import { makeRoute } from './route.js'
+import { sunset } from './scene/sunset.js'
+import { scenery, atmosphere } from './scene/world.js'
+import { coinsArt } from './scene/coins.js'
+import { idleUpdate, drawGirl } from './character/girl.js'
+import { player, gameFrame, setupGames, drawPond } from './games/shelf.js'
+
+const root = $('main'),
+  layer = $('#level'),
+  pen = layer.getContext('2d')
+let layout,
+  path,
+  theme = 0,
+  manual = null,
+  progress = 0
+let t = 0,
+  tm = 0,
+  walk = 0,
+  dir = 0,
+  landing = 0,
+  dust = []
+
+function fit() {
+  const saved = path?.pose(t),
+    collected = path?.coins.filter((c) => c.got).length ?? 0
+  layout = measure(document.documentElement.clientWidth, innerHeight, devicePixelRatio || 1)
+  const { W, H, phone, zoom, sceneHeight, rise, pad, unit, stageWidth: width } = layout
+  root.classList.toggle('phone', phone)
+  root.classList.toggle('compact', !phone && zoom < 0.73)
+  root.classList.toggle('small', phone && sceneHeight < 688)
+  $('#spacer').style.height = Math.ceil((H + rise) * zoom) + 'px'
+  const style = $('article').style
+  style.height = H + 'px'
+  style.top = rise * zoom + 'px'
+  style.left = (width - W * zoom) / 2 + 'px'
+  style.transform = 'scale(' + zoom + ')'
+  style.setProperty('--wing', pad * unit + 'px')
+  style.setProperty('--rise', rise + 'px')
+  layer.width = W / 2
+  layer.height = H / 2
+  pen.setTransform(0.5, 0, 0, 0.5, 0, 0)
+  pen.imageSmoothingEnabled = false
+  sunset(layout, theme)
+  scenery(layout)
+  path = makeRoute(layout)
+  if (saved) {
+    const { route, coins } = path
+    const j = Math.min(route.length - 1, saved.b.i)
+    t = lerp(route[j - 1].t, route[j].t, saved.u)
+    coins.forEach((c, i) => (c.got = i < collected))
+    window.scrollTo(0, progress * (document.documentElement.scrollHeight - innerHeight))
+  }
+  dust = []
+  paint()
+}
+
+function burst(x, y, land = false) {
+  if (motion.matches) return
+  const { S } = layout
+  if (land) {
+    for (let i = 0; i < 6; i++) {
+      dust.push({
+        x: x + S * (i % 2 ? 3 : -3),
+        y,
+        dx: (i % 2 ? 1 : -1) * S * (14 + i * 4),
+        dy: -S * (17 + i * 3),
+        c: i % 3 ? '#e6aa86' : '#ffe1ad',
+        age: 0,
+        life: 0.14 + i * 0.023,
+      })
+    }
+    return
+  }
+
+  const colors = ['#fff9d7', '#ffd968', '#ff9851', '#fce59d']
+  for (let i = 0; i < 10; i++) {
+    const a = (Math.PI * 2 * i) / 10,
+      d = 43 * (1 + Math.random())
+    dust.push({
+      x,
+      y,
+      dx: d * Math.cos(a),
+      dy: d * Math.sin(a) - 30,
+      c: colors[i % 4],
+      age: 0,
+      life: 0.38,
+    })
+  }
+}
+
+function paint() {
+  const { W, H, zoom, phone, rise, sceneHeight, S } = layout
+  const { coins, platforms, pose } = path
+  const top = scrollY / zoom - rise,
+    bottom = top + sceneHeight,
+    p = pose(t)
+  pen.clearRect(0, 0, W, H)
+  atmosphere(top, tm, pen, layout)
+  const rect = (color, x, y, w, h) => {
+    pen.fillStyle = color
+    pen.fillRect(
+      Math.round(x / 2) * 2,
+      Math.round(y / 2) * 2,
+      Math.round(w / 2) * 2,
+      Math.round(h / 2) * 2,
+    )
+  }
+  for (const v of platforms) {
+    const x = v.x - v.pw / 2,
+      w = v.pw,
+      y = v.y,
+      k = phone ? 2 : 3
+    if (y < top - 36 || y > bottom) continue
+    rect('#10152c', x, y, w, 8 * k)
+    rect('#56527a', x + k, y + k, w - 2 * k, 5 * k)
+    rect('#ffd194', x, y, w, k)
+    rect('#ad7674', x + k, y + k, w - 2 * k, k)
+    for (let i = 3 * k; i < w - 4 * k; i += 7 * k) {
+      rect('#34304f', x + i, y + 3 * k, 2 * k, 2 * k)
+      rect('#afa0b3', x + i, y + 3 * k, k, k)
+    }
+    for (const a of [x + 2 * k, x + w - 5 * k]) {
+      rect('#383857', a, y + 7 * k, k * 3, k * 2)
+      rect('#282b49', a + k, y + 9 * k, k, k * 2)
+    }
+  }
+
+  for (const c of coins) {
+    if (c.got) continue
+    if (c.y < top - 24 || c.y > bottom + 24) continue
+    const im = coinsArt[[0, 0, 0, 1, 2, 3, 0, 0][Math.floor(tm * 8 + c.phase * 0.86) % 8]],
+      z = phone ? 1.5 : 2.5
+    pen.drawImage(
+      im,
+      Math.round(c.x - 6 * z),
+      Math.round(c.y - 8 * z + Math.sin(tm * 3 + c.phase) * 2),
+      12 * z,
+      16 * z,
+    )
+  }
+
+  if (!walk || !p.jump) rect('#090e2266', p.x - 8 * S, p.y - 2, S * 16, 4)
+  drawGirl(p, layout, walk, dir, landing, tm)
+  for (const a of dust) {
+    pen.globalAlpha = clamp(1 - a.age / a.life, 0, 1)
+    rect(a.c, a.x, a.y, 2 * S, 2 * S)
+  }
+  pen.globalAlpha = 1
+  if (bottom > (phone ? 1580 : 1640) && top < (phone ? 2340 : 2440)) drawPond(tm)
+}
+function tick(dt) {
+  if (player.open) {
+    gameFrame(dt)
+    return
+  }
+  if ($('#install').open) return
+  const { finish, zoom, rise } = layout
+  const { route, coins, nearest, total, pose, followStep } = path
+  const y = clamp(scrollY / zoom, 0, finish),
+    prev = t,
+    goal = manual ?? nearest(y)
+  const reduce = motion.matches
+  let target = route[goal].t
+  const here = pose(t)
+  // Finish an airborne jump before reversing direction.
+  if (!reduce && here.jump && here.u > 0.00001 && here.u < 0.99999 && walk * (target - t) < 0)
+    target = walk > 0 ? here.b.t : here.a.t
+  t = reduce ? target : t + followStep(dt, y - rise, target, t)
+  const p = pose(t)
+  walk = Math.abs(t - prev) > 1e-7 ? Math.sign(t - prev) : 0
+  if (walk) {
+    const dx = p.b.x - p.a.x
+    if (dx) dir = dx * walk < 0 ? 1 : 0
+    for (const c of coins)
+      if (!c.got && c.t >= Math.min(t, prev) && c.t <= Math.max(t, prev)) {
+        c.got = true
+        burst(c.x, c.y)
+      }
+    for (const v of route)
+      if ((walk > 0 && prev < v.t && t >= v.t) || (walk < 0 && prev > v.t && t <= v.t)) {
+        if (walk > 0 ? v.curve : route[v.i + 1]?.curve) {
+          landing = 0.09
+          burst(v.x, v.y - 3, true)
+        }
+      }
+    if (t >= total) dir = 0
+  }
+  if (reduce) {
+    walk = 0
+    landing = 0
+  }
+  landing = Math.max(0, landing - dt)
+  if (!reduce) tm += dt
+  idleUpdate(dt, walk, t >= total, tm)
+  for (const a of dust) {
+    a.age += dt
+    a.dy += dt * 310
+    a.x += a.dx * dt
+    a.y += a.dy * dt
+  }
+  dust = dust.filter((a) => a.age < a.life)
+
+  paint()
+}
+setupGames((i) => {
+  const top = scrollY / layout.zoom
+  if (!layout.phone && top > 1930 && top < 2860) {
+    manual = 20 - i
+    tick(0)
+  }
+})
+window.addEventListener(
+  'scroll',
+  () => {
+    manual = null
+    progress = clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight), 0, 1)
+  },
+  { passive: true },
+)
+all('.install').forEach((b) => (b.onclick = () => $('#install').showModal()))
+all('.close').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
+all('dialog').forEach(
+  (d) =>
+    (d.onclick = (e) => {
+      if (e.target === d && e.target !== player) d.close()
+    }),
+)
+$('#copy').onclick = async (e) => {
+  const button = e.currentTarget,
+    url = 'https://github.com/ThePickle31/hermretro'
+  try {
+    await navigator.clipboard.writeText(url)
+    button.textContent = 'Copied'
+  } catch {
+    button.textContent = url
+    const range = document.createRange()
+    range.selectNodeContents(button)
+    getSelection().removeAllRanges()
+    getSelection().addRange(range)
+  }
+}
+all('.pixels button').forEach(
+  (b, i) =>
+    (b.onclick = () => {
+      all('.pixels button').forEach((k) => k.classList.toggle('on', b === k))
+      theme = i
+      sunset(layout, theme)
+      paint()
+    }),
+)
+all('[data-link]').forEach(
+  (b) =>
+    (b.onclick = () => {
+      manual = null
+      const n = { home: 0, studio: 5, games: 19 }[b.dataset.link]
+      window.scrollTo({
+        top: path.route[n].scroll * layout.zoom,
+        behavior: motion.matches ? 'instant' : 'smooth',
+      })
+    }),
+)
+
+fit()
+window.addEventListener('resize', fit)
+motion.addEventListener('change', () => {
+  dust = []
+  tick(0)
+})
+let last = null
+let lastScroll = -1
+function loop(ms) {
+  const dt = last === null ? 0 : Math.min(0.06, (ms - last) / 1000)
+  if (last === null || dt >= 0.014) {
+    last = ms
+    if (!document.hidden && (!motion.matches || player.open || lastScroll !== scrollY)) {
+      tick(dt)
+      lastScroll = scrollY
+    }
+  }
+  requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop)

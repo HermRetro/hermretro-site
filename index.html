@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>HermRetro</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <div id="spacer">
+        <article>
+          <section class="scene" id="F">
+            <canvas class="back pixel"></canvas>
+            <nav class="nav">
+              <div class="brand">Herm<span>Retro</span></div>
+              <div class="links">
+                <button class="wide" data-link="studio">Studio</button
+                ><button data-link="games">Games</button
+                ><a
+                  aria-label="GitHub"
+                  href="https://github.com/ThePickle31/hermretro"
+                  target="_blank"
+                  rel="noopener"
+                  ><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                    <path
+                      d="M12 1.6a10.6 10.6 0 0 0-3.35 20.66c.53.1.72-.23.72-.51v-1.99c-2.95.64-3.57-1.25-3.57-1.25-.48-1.22-1.18-1.55-1.18-1.55-.96-.66.08-.65.08-.65 1.06.08 1.62 1.1 1.62 1.1.95 1.62 2.48 1.15 3.08.88.1-.68.38-1.15.67-1.42-2.35-.27-4.83-1.17-4.83-5.24 0-1.16.42-2.11 1.1-2.85-.11-.27-.47-1.35.11-2.81 0 0 .9-.29 2.92 1.09a10.3 10.3 0 0 1 5.32 0c2.02-1.38 2.91-1.09 2.91-1.09.59 1.46.23 2.54.12 2.81.69.74 1.1 1.69 1.1 2.85 0 4.08-2.48 4.96-4.84 5.23.38.33.72.98.72 1.97v2.92c0 .28.19.62.73.51A10.6 10.6 0 0 0 12 1.6Z"
+                    /></svg
+                  ><span class="wide">GitHub</span></a
+                >
+              </div>
+            </nav>
+            <div class="copy">
+              <h1>Make your own<br /><em>Game Boy game</em></h1>
+              <div class="row">
+                <button class="action install">
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+                  >Install<span class="wide"> in Hermes</span></button
+                ><button class="watch" data-link="studio">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                    <path d="M6 4v16l13-8z" /></svg
+                  >See the studio
+                </button>
+              </div>
+            </div>
+            <div class="pixels">
+              <button aria-label="Sunset" class="on"></button><button aria-label="Moonlight"></button
+              ><button aria-label="Rose"></button>
+            </div>
+          </section>
+          <canvas id="sky" class="pixel"></canvas>
+          <canvas id="dawn" class="pixel"></canvas
+          ><canvas id="level" aria-hidden="true" class="pixel"></canvas>
+          <section class="scene" id="E">
+            <h2>Inside <em>the studio</em></h2>
+            <div class="window">
+              <div class="wtitle">
+                <i></i><i></i><i></i><strong>Frog Post</strong><span class="wide">Hermes Desktop</span>
+              </div>
+              <div class="demoView build">
+                <div class="chat">
+                  <div class="ask">Make a game about a frog delivering mail across a pond.</div>
+                  <div class="reply">
+                    <span class="ico"><img alt="" src="/assets/hermes.png" /></span>Which style fits Frog
+                    Post?
+                  </div>
+                  <div class="styles">
+                    <button>
+                      <img class="pixel" alt="" src="/assets/morning.png" /><span
+                        >Morning<svg
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m4 12 5 5L20 6" /></svg
+                      ></span></button
+                    ><button class="select">
+                      <img class="pixel" alt="" src="/assets/dusk.png" /><span
+                        >Dusk<svg
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m4 12 5 5L20 6" /></svg
+                      ></span></button
+                    ><button>
+                      <img class="pixel" alt="" src="/assets/night.png" /><span
+                        >Night<svg
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m4 12 5 5L20 6" /></svg
+                      ></span>
+                    </button>
+                  </div>
+                </div>
+                <div class="result">
+                  <div class="cart">
+                    <img alt="" src="/assets/cartridge.png" /><img alt="" src="/assets/frog-post.png" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section id="create">
+            <h2>From idea<br />to <em>game</em></h2>
+            <div class="steps">
+              <button>01 &nbsp; Plan</button><button>02 &nbsp; Build</button
+              ><button>03 &nbsp; Playtest</button>
+            </div>
+            <div id="work">
+              <canvas id="pond" width="160" height="144" class="pixel"></canvas
+              ><button id="try" class="smallBtn">▶ &nbsp; Play</button>
+            </div>
+          </section>
+          <section class="shelf">
+            <h2>Game <em>shelf</em></h2>
+            <div class="picks">
+              <button class="game">
+                <div class="cart">
+                  <img alt="" src="/assets/cartridge.png" /><img alt="" src="/assets/frog-post.png" />
+                </div>
+                <strong>Frog Post</strong></button
+              ><button class="game">
+                <div class="cart">
+                  <img alt="" src="/assets/cartridge.png" /><img
+                    alt=""
+                    src="/assets/dead-letter-lighthouse.png"
+                  />
+                </div>
+                <strong>Dead Letter Lighthouse</strong></button
+              ><button class="game">
+                <div class="cart">
+                  <img alt="" src="/assets/cartridge.png" /><img alt="" src="/assets/signal-lost.png" />
+                </div>
+                <strong>Signal Lost</strong>
+              </button>
+            </div>
+            <div class="label">
+              <button aria-label="Previous cartridge">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M15 5l-7 7 7 7" />
+                </svg></button
+              ><b>Frog Post</b
+              ><button aria-label="Next cartridge">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+            <button class="action launch">▶ &nbsp; Play game</button>
+          </section>
+          <section id="chromatic">
+            <h2>Play on<br /><em>Chromatic</em></h2>
+            <div class="slot">
+              <div class="tray"></div>
+              <button class="action launch">▶ &nbsp; Play game</button>
+            </div>
+            <div class="hardware">
+              <div class="device">
+                <img alt="" src="/assets/white.webp" /><img alt="" src="/assets/frog-post.png" />
+              </div>
+              <div class="skins">
+                <button aria-label="White" class="skin" aria-pressed="true">
+                  <i></i><img hidden alt="" src="/assets/white.webp" /></button
+                ><button aria-label="Nous Blue" class="skin" aria-pressed="false">
+                  <i></i><img hidden alt="" src="/assets/nous-blue.webp" /></button
+                ><button aria-label="Nous Black" class="skin" aria-pressed="false">
+                  <i></i><img hidden alt="" src="/assets/nous-black.webp" /></button
+                ><button aria-label="Clear Blue" class="skin" aria-pressed="false">
+                  <i></i><img hidden alt="" src="/assets/clear-blue.webp" />
+                </button>
+              </div>
+            </div>
+          </section>
+          <section class="end">
+            <h2>Make your<br /><em>first game</em></h2>
+            <div class="row">
+              <button class="action install">
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+                >Install<span class="wide"> in Hermes</span></button
+              ><a
+                class="watch"
+                href="https://github.com/ThePickle31/hermretro"
+                target="_blank"
+                rel="noopener"
+                >GitHub ↗</a
+              >
+            </div>
+            <button data-link="home" aria-label="Back to top" class="top">↑</button>
+          </section>
+          <div hidden id="colors">
+            <img alt="" src="/assets/frog-morning.png" /><img alt="" src="/assets/frog-dusk.png" /><img
+              alt=""
+              src="/assets/frog-night.png"
+            />
+          </div>
+        </article>
+        <canvas id="avatar" aria-hidden="true"></canvas>
+      </div>
+      <dialog id="install" aria-labelledby="install-title">
+        <button class="close" aria-label="Close">×</button>
+        <h3 id="install-title">Install in Hermes</h3>
+        <a class="action" href="hermes://plugin/install?repo=ThePickle31/hermretro&amp;enable=1"
+          >Open Hermes Desktop ↗</a
+        ><button id="copy">Copy repository URL</button
+        ><a target="_blank" rel="noopener" href="https://github.com/ThePickle31/hermretro#install"
+          >Installation guide ↗</a
+        >
+      </dialog>
+      <dialog id="player" aria-labelledby="game-title">
+        <button class="close" aria-label="Close">×</button>
+        <h3 id="game-title"></h3>
+        <canvas class="pixel" width="160" height="144"></canvas>
+        <div class="controls">
+          <button aria-label="Move left">◀</button><button id="action">Jump</button
+          ><button aria-label="Move right">▶</button>
+        </div>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
