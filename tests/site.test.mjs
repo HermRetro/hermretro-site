@@ -1200,3 +1200,32 @@ test('WebGL2 renderer draws the lake and recovers from context loss without rest
   assert.ok(await check())
   assert.equal(await avatar.evaluate((el) => el.width), 104)
 })
+
+test('Moonstep Pool on touch keeps its exit at sunset and only persists at a camp', async (t) => {
+  const page = await openSite(t, 390, 844, 2, true, true)
+  const { move, tick } = await playRoom(page)
+  const tap = async (id) => {
+    await page.locator(id).tap()
+    await tick(550)
+  }
+  const use = '[data-key="use"]'
+  await tap('#night')
+  await move(183)
+  assert.equal(await page.locator(use).textContent(), 'Enter')
+  await tap(use)
+  assert.equal(await page.locator('#area').textContent(), 'Moonstep Pool')
+  await tap('#night')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+  await tap(use)
+  assert.equal(await page.locator(use).textContent(), 'Enter')
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem('hermretro.world404.camp.v2')))
+  assert.equal(await save(), null)
+  await move(-206)
+  assert.ok((await save()).discoveries.includes('nature:tide'))
+  await page.reload()
+  await tick()
+  await move(183)
+  assert.equal(await page.locator('#scene.night').count(), 0)
+  assert.equal(await page.locator(use).textContent(), 'Enter')
+})

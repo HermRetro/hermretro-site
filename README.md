@@ -46,6 +46,14 @@ Reaching any campfire, including a previously lit one, saves discoveries in this
 
 Vite builds `404.html` as a second entry point. The dev and preview servers return it with status 404 for missing page requests. The page includes a static landscape and home link if JavaScript is unavailable.
 
+### Living world
+
+The clock starts at 17:30 when play begins. A day takes 30 minutes of active play. A map, pause or hidden tab stops the simulation. The moon and sun button jumps to 23:30 or sunset, then time continues. Weather fronts move east, turning to snow at altitude. The current time, forecast and animal positions are local to this visit.
+
+Seven optional entrances respond to the time, weather or a celestial event. Entering one keeps it open even after conditions change. Climb to its upper floor to awaken a shrine. The map marks discovered entrances with a star, which brightens when the shrine is awake. These discoveries follow the existing campfire rules and leave the original completion requirements unchanged.
+
+The fixed-step loop updates nearby wildlife at 30 Hz and distant habitats at 1 Hz. `src/world/nature/` owns the clock, forecast sampling, habitats, sky, weather and optional rooms. Use `forecastAt` for location-specific conditions so a door, its artwork and the weather use the same front. Run `node --test tests/nature.test.mjs` to exercise the cycles and play through each optional route.
+
 ### Rendering World 4-04
 
 The landscape and interiors use Canvas pixel art. The character keeps a separate 104 × 104 sprite layer. `src/world/lighting/` draws lights, mist, reflections and particles on the game’s pixel grid. WebGL2 draws one batch per visible space. Canvas handles the editor map, devices without WebGL2 and graphics context loss. Inspect the `data-renderer` attribute of `#game` in the browser to see which renderer is active.
@@ -53,6 +61,8 @@ The landscape and interiors use Canvas pixel art. The character keeps a separate
 Call `emit` while painting a visible, active fixture. The light follows the current camera translation. Add a reflective surface in `water.js` using its left edge, right edge, waterline, depth and opacity in local pixels. Keep animated particles in world coordinates and use the scene clock so they pause with gameplay. The batch holds 12,288 primitives and culls offscreen work. Run `npm test` to check both renderers, locked rooms, water masks, reduced motion and the editor playtest.
 
 ### Visual world editor
+
+Open Living world in the inspector to preview a time, weather or event on the map and in Play. Preview choices stay out of the saved document. Regional cycle sets a preferred front for every second weather interval and an extra daily event for the selected zone. Auto restores the natural schedule. Use Place to add wildlife habitats on the main trail. Nocturnal animals, frogs and butterflies appear under their preferred conditions.
 
 Run `npm run dev` and open `/editor/` on the Vite development server. Only the checked-in map is part of the game build. The editor, playtest frame and save endpoint are development tools.
 
