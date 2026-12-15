@@ -36,9 +36,9 @@ After changing the captures, demo inputs or Frog Post ROM, run `npm run tour` wi
 
 ## World 4-04
 
-Open `/404.html` or a missing path to play. Travel left into the pines or right toward the Observatory. Eight side routes connect the central trail to the canopy, caves, submerged wharf and sky islands. Waterfall passages link distant areas.
+Open `/404.html` or a missing path to play. Travel left into the pines or right toward the Observatory. Follow the rope bridge into the woods or visit the cabin behind you. Eight side routes connect the central trail to the canopy, caves, submerged wharf and sky gardens. Waterfall passages link distant areas.
 
-Move with A and D, hold Space for higher jumps, press S to drop, hold W to climb, and use W or E to enter a passage. E also rings bells and restores the Observatory. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
+Walk with A and D or tap the scenery. Hold Space for higher jumps, use S to descend and W to climb. E activates the current action, including entering the cabin, ringing bells and restoring the Observatory. Explore takes a guided walk through the lake district. Move manually or choose Stop to take over. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
 
 Collect any three cartridges and interact at the summit to finish. Keep exploring for all 100 coins, five cartridges and 14 campfires, then return to the Observatory for the secret ending. The map, collectibles, best time and last lit camp are saved in this browser when local storage is available. New game in the map or pause menu resets the adventure after confirmation and keeps the best time.
 

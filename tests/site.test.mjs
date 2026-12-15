@@ -631,7 +631,7 @@ test('World 4-04 keeps coins, pauses for the elevation map and reloads at camp',
   await steps(1)
   await page.keyboard.down('d')
   await page.keyboard.down('Space')
-  await steps(11)
+  await steps(18)
   await page.keyboard.up('Space')
   await page.keyboard.up('d')
   await steps(6)
@@ -671,7 +671,7 @@ test('World 4-04 can run and jump with two independent touches', async (t) => {
   await touch('touchStart', right)
   await touch('touchStart', right, jump)
   await page.evaluate(() => {
-    for (let i = 0; i < 11; i++) window.advance()
+    for (let i = 0; i < 18; i++) window.advance()
   })
   await touch('touchEnd', jump)
   assert.equal(await page.locator('.down').getAttribute('data-key'), 'right')
@@ -684,4 +684,72 @@ test('World 4-04 can run and jump with two independent touches', async (t) => {
   await page.keyboard.press('r')
   assert.equal(await page.locator('#counter').textContent(), '1/100')
   assert.ok(await page.locator('#time').isVisible())
+})
+
+test('Dusk Trail responds to taps and the guided walk can be interrupted', async (t) => {
+  const page = await openSite(t, 1280, 800, 1, true)
+  await page.goto('https://site.test/404.html')
+  const tick = (n) =>
+    page.evaluate((n) => {
+      for (let i = 0; i < n; i++) window.advance()
+    }, n)
+  await tick(1)
+  const travel = page.locator('#travel')
+  await travel.click()
+  await tick(6)
+  assert.equal(await travel.textContent().then((s) => s.trim()), 'Stop')
+  await page.keyboard.press('a')
+  await tick(6)
+  assert.equal((await travel.textContent()).trim(), 'Explore')
+  const avatar = page.locator('#avatar')
+  const before = await avatar.boundingBox()
+  await page.keyboard.press('d')
+  await tick(6)
+  assert.ok((await avatar.boundingBox()).x > before.x)
+  for (const [width, height] of [
+    [390, 844],
+    [568, 320],
+    [3440, 1440],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+    const boxes = await page
+      .locator('#travel,.pad button:visible,#avatar')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))
+    for (const a of boxes) {
+      assert.ok(
+        a.left >= 0 && a.right <= width && a.top >= 0 && a.bottom <= height,
+        JSON.stringify({ width, height, a }),
+      )
+      for (const b of boxes)
+        if (a !== b)
+          assert.ok(
+            a.left >= b.right || a.right <= b.left || a.bottom <= b.top || a.top >= b.bottom,
+            JSON.stringify({ width, height, a, b }),
+          )
+    }
+  }
+})
+test('Every camp renders, including the high passes and the deep caverns', async (t) => {
+  const page = await openSite(t, 844, 390, 1, true)
+  const { camps } = await import('../src/world/atlas.js')
+  const { saveKey } = await import('../src/world/game.js')
+  for (const camp of camps) {
+    await page.evaluate(
+      ({ key, id }) =>
+        localStorage.setItem(
+          key,
+          JSON.stringify({ checkpoint: id, coins: [], carts: [], fires: [], seen: [], elapsed: 1 }),
+        ),
+      { key: saveKey, id: camp.id },
+    )
+    await page.goto('https://site.test/404.html')
+    await page.evaluate(() => {
+      window.advance()
+      window.advance()
+    })
+    assert.ok(await page.locator('#avatar').isVisible())
+    assert.equal(await page.locator('#scene').getAttribute('data-phase'), 'playing')
+  }
 })
