@@ -132,16 +132,23 @@ export function setupTour(takeOver) {
     update()
   }
 
+  // Fullscreen and rotation can report several intermediate viewports. Resize
+  // the panel immediately, but keep the current decoder until the cut settles.
+  let resizeTimer
   function layout(phone) {
     const next = phone ? mobile : desktop
-    if (next === source) return
-    source = next
     panel.classList.toggle('portrait', phone)
-    if (video.hasAttribute('poster')) video.poster = phone ? phonePoster : poster
-    // Carry the playhead across a change of aspect ratio, including mid-seek.
-    pendingTime = position()
-    releaseVideo()
-    sync()
+    clearTimeout(resizeTimer)
+    if (next === source) return
+    function switchCut() {
+      source = next
+      if (video.hasAttribute('poster')) video.poster = phone ? phonePoster : poster
+      pendingTime = position()
+      releaseVideo()
+      sync()
+    }
+    if (download || video.hasAttribute('src')) resizeTimer = setTimeout(switchCut, 180)
+    else switchCut()
   }
 
   // Native timeupdate is too coarse for the moving thumb. Keep labels on the slower event.

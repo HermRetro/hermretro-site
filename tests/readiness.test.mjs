@@ -124,3 +124,40 @@ test('Idle animations keep changing without growing the canvas pool', async (t) 
   assert.equal(result.allocations, 0)
   assert.ok(result.poses >= 6)
 })
+
+test('An intermediate fullscreen size keeps the selected chapter and avoids reloading the phone cut', async (t) => {
+  const page = await open(t, { ...devices['iPhone 13'], reducedMotion: 'reduce' })
+  const clips = []
+  page.on('request', (r) => {
+    if (r.url().endsWith('.mp4')) clips.push(r.url())
+  })
+  await page.clock.install()
+  await page.goto(origin)
+  await page.locator('.copy .watch').tap()
+  await page.locator('[data-time="23"]').tap()
+  const atChapter = (width) =>
+    page.waitForFunction((w) => {
+      const video = document.querySelector('video')
+      return (
+        video.videoWidth === w && video.readyState >= 2 && !video.seeking && video.currentTime === 23
+      )
+    }, width)
+  await atChapter(512)
+  const now = await page.evaluate(() => Date.now())
+  await page.clock.pauseAt(new Date(now + 1000))
+  for (const [width, height] of [
+    [1366, 768],
+    [390, 844],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => dispatchEvent(new Event('resize')))
+    await page.clock.runFor(40)
+    assert.equal(await page.locator('video').evaluate((v) => v.currentTime), 23)
+  }
+  await page.clock.resume()
+  await atChapter(1432)
+  assert.equal(clips.length, 2)
+  assert.match(clips[0], /tour-phone-/)
+  assert.doesNotMatch(clips[1], /tour-phone-/)
+})
