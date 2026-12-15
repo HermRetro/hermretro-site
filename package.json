@@ -12,7 +12,9 @@
     "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
     "import-game": "node tools/import-game.mjs",
     "test:browser": "node --test tests/site.test.mjs",
-    "test:safari": "node tools/safari.mjs"
+    "test:safari": "node tools/safari.mjs",
+    "check:access": "node tools/staging.mjs",
+    "test:staging": "node tests/launch.test.mjs --staging"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

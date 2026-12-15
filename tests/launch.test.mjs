@@ -1,23 +1,34 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { test, before, after } from 'node:test'
-import { chromium } from 'playwright-core'
+import { chromium, request } from 'playwright-core'
 import { preview } from 'vite'
 import { releaseHeaders } from '../tools/headers.mjs'
+import { checkAccess, signIn } from '../tools/staging.mjs'
+import { controlClock, checkArrival, checkTouchPlay, checkCampfires } from './journeys.mjs'
 
-let browser, server, origin
+const staging = process.argv[2] === '--staging'
+let browser, server, origin, storageState, client
 before(async () => {
-  server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
-  origin = 'http://127.0.0.1:' + server.httpServer.address().port
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
+  if (staging) {
+    origin = await checkAccess(process.argv[3])
+  } else {
+    server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+    origin = 'http://127.0.0.1:' + server.httpServer.address().port
+  }
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: !staging })
+  if (staging) storageState = await signIn(browser, origin)
+  client = await request.newContext({ storageState })
 })
 after(async () => {
+  await client?.dispose()
   await browser?.close()
   await server?.close()
 })
 
 async function open(t, width, height) {
   const page = await browser.newPage({
+    storageState,
     viewport: { width, height },
     hasTouch: width < 900,
     isMobile: width < 900,
@@ -55,22 +66,25 @@ test('Pages headers protect nested errors, allow byte ranges and cache only fing
   ]) {
     const video = path.endsWith('.mp4')
     const missing = path === '/missing/deep/trail' || path === '/assets/gone'
-    const response = await fetch(origin + path, {
+    const response = await client.get(origin + path, {
+      maxRedirects: 0,
       headers: video ? { Range: 'bytes=0-31' } : { Accept: 'text/html' },
     })
-    assert.equal(response.status, missing ? 404 : video ? 206 : 200, path)
+    const headers = new Headers(response.headers())
+    if (staging && path === '/') assert.match(headers.get('x-robots-tag'), /noindex/i)
+    assert.equal(response.status(), missing ? 404 : video ? 206 : 200, path)
     assert.equal(
-      response.headers.get('cache-control'),
+      headers.get('cache-control'),
       assets.includes(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
       path,
     )
-    assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
-    const csp = response.headers.get('content-security-policy')
+    assert.equal(headers.get('x-content-type-options'), 'nosniff')
+    const csp = headers.get('content-security-policy')
     assert.match(csp, /frame-ancestors 'none'/)
     assert.doesNotMatch(csp, /'unsafe-(inline|eval)'/)
-    if (video) assert.match(response.headers.get('content-range'), /^bytes 0-31\//)
-    if (path.endsWith('.wasm')) assert.match(response.headers.get('content-type'), /application\/wasm/)
-    const body = Buffer.from(await response.arrayBuffer())
+    if (video) assert.match(headers.get('content-range'), /^bytes 0-31\//)
+    if (path.endsWith('.wasm')) assert.match(headers.get('content-type'), /application\/wasm/)
+    const body = await response.body()
     if (missing) assert.deepEqual(body, readFileSync('dist/404.html'))
     if (video) assert.equal(body.length, 32)
   }
@@ -192,3 +206,23 @@ for (const [width, height, videoWidth] of [
     },
   )
 }
+
+test('Nous Girl catches up and dances on the served site', async (t) => {
+  const page = await open(t, 1280, 800)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await controlClock(page)
+  await page.goto(origin)
+  await checkArrival(page)
+})
+
+test('Phone controls, rotation and sound work on the served cartridge', async (t) => {
+  const page = await open(t, 390, 844)
+  await page.goto(origin)
+  await checkTouchPlay(page)
+})
+
+test('The nested missing page restores only discoveries saved at a campfire', async (t) => {
+  const page = await open(t, 390, 844)
+  await controlClock(page)
+  await checkCampfires(page, origin, '/missing/deep/trail')
+})

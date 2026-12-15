@@ -89,6 +89,25 @@ GitHub Actions runs Chrome, Firefox and WebKit on pushes and pull requests. The 
 
 Run `npm run build` and serve `dist/`. The build generates Cloudflare Pages rules for the exact fingerprinted files in this version. Those assets can be cached for a year. HTML, ROMs, player files and stable artwork URLs revalidate. The game fallback stylesheet is allowed by hash and the emulator needs WebAssembly compilation. Keep the site static and the top-level 404 file intact.
 
+## Private staging
+
+Cloudflare Pages builds `HermRetro/hermretro-site` directly from GitHub. Only `dev` triggers preview builds. The project uses Node.js 24, `npm run build` from the repository root and `dist` as output. Production builds from `main` are disabled. GitHub checks run separately. Keep the GitHub App restricted to this repository.
+
+Open [the dev preview](https://dev.hermretro-site.pages.dev/) and use the owner's email and one-time code. Cloudflare Access protects both `*.hermretro-site.pages.dev` and the bare project address with separate owner-only policies. Sessions last 24 hours. Keep both policies enabled when changing the build. The wildcard covers per-deployment URLs as well as the branch alias.
+
+For a candidate, match its Git SHA in Pages to the local checkout and copy the unique deployment URL from the preview details. The hostname uses the deployment ID, not the Git SHA. Run these commands after `npm ci`:
+
+```sh
+npm run build
+npm run check:access -- <deployment-url>
+npx playwright-core install chromium
+npm run test:staging -- <deployment-url>
+```
+
+Replace `<deployment-url>` with the complete HTTPS URL. The first check makes anonymous requests to the unique preview, dev alias and bare hostname. It checks redirects to Access, including for missing pages and game and video assets on previews. Check the actual allow list in Access separately. The staging suite repeats the anonymous checks, opens Chromium for sign-in and reuses only the preview cookies in memory. It checks delivery, accessibility, desktop and phone performance, animations, playback, controls and campfire saves. Run it in a desktop session. Use a physical phone over cellular for the final touch and audio check.
+
+For a broken preview, use the previous successful deployment URL while fixing or reverting the change on `dev`. Verify the replacement SHA and the dev alias after the new build. Preview deployments cannot be promoted with the production rollback control.
+
 ## Release and rollback
 
 1. Develop on `dev`. Record the candidate SHA and check all browser jobs, including a manual Safari run for that SHA. Confirm the imported game revisions in `vendor/world-404.json`.
