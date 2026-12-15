@@ -1099,3 +1099,104 @@ test('Lantern Hollow touch controls survive rotation, a dive, a map visit and a 
   const state = await page.evaluate(() => JSON.parse(localStorage.getItem('hermretro.world404.camp.v2')))
   assert.ok(state.discoveries.includes('hollow:pearl'))
 })
+
+test('Canvas renderer keeps water moving, cellar lights hidden and the ladder clear', async (t) => {
+  const page = await openSite(t, 960, 320, 1, true)
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, options) {
+      return type === 'webgl2' ? null : get.call(this, type, options)
+    }
+  })
+  const { move, press, tick } = await playRoom(page)
+  const layer = page.locator('.optics:visible')
+  assert.equal(await page.locator('#game').getAttribute('data-renderer'), 'canvas')
+  const pixels = (x, y, w, h) =>
+    layer.evaluate(
+      (el, [x, y, w, h]) => {
+        const data = el.getContext('2d').getImageData(x, y, w, h).data
+        return data.reduce((total, n) => total + n, 0)
+      },
+      [x, y, w, h],
+    )
+  const water = await pixels(435, 258, 143, 45)
+  assert.ok(water > 0)
+  await tick(500)
+  assert.notEqual(await pixels(435, 258, 143, 45), water)
+  await move(-178)
+  await press('e', 800)
+  assert.equal(await page.locator('#area').textContent(), 'Keeper’s Cabin')
+  // A locked room must not emit through the solid bricks underneath the shelves.
+  assert.equal(await pixels(350, 262, 30, 30), 0)
+  await move(-118)
+  await press('e', 500)
+  assert.ok((await pixels(350, 262, 30, 30)) > 0)
+  await move(118)
+  await press('e', 600)
+  await move(5160)
+  await press('e', 800)
+  assert.equal(await page.locator('#area').textContent(), 'Crystal Caverns')
+  // The lake spans both sides of the ladder. The rails and rungs are in front.
+  const x = await page
+    .locator('#avatar')
+    .evaluate((el) => Math.round(parseFloat(el.style.left) * 9.6) + 514 - 68)
+  assert.ok((await pixels(x - 40, 254, 20, 34)) > 0)
+  assert.equal(await pixels(x - 11, 254, 22, 34), 0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await tick(100)
+  const quiet = await pixels(0, 0, 960, 320)
+  await tick(1200)
+  assert.equal(await pixels(0, 0, 960, 320), quiet)
+})
+
+test('WebGL2 renderer draws the lake and recovers from context loss without restarting', async (t) => {
+  const page = await openSite(t, 800, 480, 1, true)
+  if (
+    !(await page.evaluate(
+      () => !!document.createElement('canvas').getContext('webgl2')?.getExtension('WEBGL_lose_context'),
+    ))
+  )
+    return t.skip('WebGL2 context loss is unavailable on this browser')
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, options) {
+      if (type === 'webgl2')
+        options = { ...options, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: false }
+      return get.call(this, type, options)
+    }
+  })
+  const { move, tick } = await playRoom(page)
+  const scene = page.locator('#game')
+  assert.equal(await scene.getAttribute('data-renderer'), 'webgl2')
+  const layer = page.locator('.optics:visible')
+  await move(170)
+  const check = () =>
+    layer.evaluate((el) => {
+      const gl = el.getContext('webgl2')
+      const data = new Uint8Array(el.width * el.height * 4)
+      gl.readPixels(0, 0, el.width, el.height, gl.RGBA, gl.UNSIGNED_BYTE, data)
+      return gl.getError() === gl.NO_ERROR && data.subarray(0, el.width * 4 * 55).some((v) => v)
+    })
+  assert.ok(await check())
+  const avatar = page.locator('#avatar')
+  const x = await avatar.evaluate((el) => el.style.left)
+  await layer.evaluate((el) => {
+    window.loss = el.getContext('webgl2').getExtension('WEBGL_lose_context')
+    window.loss.loseContext()
+  })
+  await page.locator('#game[data-renderer=canvas]').waitFor()
+  assert.ok(
+    await layer.evaluate((el) =>
+      el
+        .getContext('2d')
+        .getImageData(0, 0, el.width, el.height)
+        .data.some((v) => v),
+    ),
+  )
+  assert.equal(await avatar.evaluate((el) => el.style.left), x)
+  await page.evaluate(() => window.loss.restoreContext())
+  await page.locator('#game[data-renderer=webgl2]').waitFor()
+  await tick(50)
+  assert.ok(await check())
+  assert.equal(await avatar.evaluate((el) => el.width), 104)
+})
