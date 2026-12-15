@@ -2,13 +2,13 @@
   "format": 1,
   "id": "world-404",
   "entry": "404.html",
-  "revision": "788d487bd45efb05d667f8168859d1eef39f9891",
+  "revision": "a0526937b04c15bdf0a941b1689a44c696fa79c1",
   "engineRevision": "0de5a578d98210c4192e58a0fe95547e33bd6320",
   "files": {
     "assets/world-404/404-DCkxBkpr.js": "760fd7d64525bee8bf90f8007eef7b7aed8bce040363be4e03c3bdebb1a10857",
     "assets/world-404/404-E1reg1X4.css": "8345f62a3600c5f73283f2491f1f261e85762ed44272e4c98833680cd65316da",
     "assets/world-404/favicon-CVCuk7iM.png": "05933c568a7fec05807d7c941ce8147b6ee735b11ca1872020931db040606ef4",
     "assets/world-404/sunset-vMvr_xsY.png": "8f95973fc295156ec210536fb9b700e690b3bf54bb1121e0b157706b78917439",
-    "404.html": "1fe59faafdefc4aae001c8c6e4c5a7e28f58eea25a1b21a683dc51f6bd0b7550"
+    "404.html": "08e13185163f7e80e2db327e030a16cf30a8cb3ab2c713badd2e23640f6c883a"
   }
 }

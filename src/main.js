@@ -41,6 +41,8 @@ function fit() {
   style.top = rise * zoom + 'px'
   style.left = (width - W * zoom) / 2 + 'px'
   style.transform = 'scale(' + zoom + ')'
+  // Keep hit areas at least 24 CSS pixels after the artwork scales down.
+  style.setProperty('--target', Math.ceil(25 / zoom) + 'px')
   style.setProperty('--wing', pad * unit + 'px')
   style.setProperty('--rise', rise + 'px')
   layer.width = W / 2

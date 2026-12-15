@@ -295,18 +295,27 @@ a:focus-visible,
   border-radius: 3px;
 }
 #F .pixels {
+  --square: 14px;
+  --hit: max(var(--target), calc(var(--square) + 15px));
+  --offset: calc((var(--hit) - var(--square)) / 2);
   position: absolute;
-  bottom: 36px;
-  left: 74px;
+  bottom: calc(36px - var(--offset));
+  left: calc(74px - var(--offset));
   display: flex;
-  gap: 15px;
 }
 #F .pixels button {
-  width: 14px;
-  height: 14px;
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+}
+#F .pixels button::before {
+  content: '';
+  width: var(--square);
+  height: var(--square);
   background: #8183a3;
 }
-#F .pixels button[aria-pressed='true'] {
+#F .pixels button[aria-pressed='true']::before {
   box-shadow:
     0 0 0 2px #13162e,
     0 0 0 3px #fff4dc;
@@ -335,12 +344,9 @@ a:focus-visible,
   padding: 15px 13px;
 }
 .phone #F .pixels {
-  left: 25px;
-  bottom: 20px;
-}
-.phone #F .pixels button {
-  width: 11px;
-  height: 11px;
+  --square: 11px;
+  left: calc(25px - var(--offset));
+  bottom: calc(19px - var(--offset));
 }
 #F .copy {
   top: 205px;
@@ -533,14 +539,6 @@ article #dawn {
 .phone #dawn {
   top: 3890px;
 }
-#F .pixels button {
-  position: relative;
-}
-#F .pixels button:before {
-  position: absolute;
-  inset: -9px;
-  content: '';
-}
 #F .links > *:hover,
 .watch:hover,
 .steps button:hover {
@@ -716,6 +714,8 @@ article #dawn {
   margin-top: 0;
 }
 .skin {
+  min-width: var(--target);
+  min-height: var(--target);
   width: 43px;
   height: 43px;
   border: 2px solid transparent;
@@ -856,9 +856,6 @@ img.missing {
 .phone #F .watch {
   font-size: 15px;
   padding: 14px;
-}
-.phone #F .pixels {
-  bottom: 19px;
 }
 .phone #F .links a {
   padding: 10px 0;

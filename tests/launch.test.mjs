@@ -1,0 +1,194 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { test, before, after } from 'node:test'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+import { releaseHeaders } from '../tools/headers.mjs'
+
+let browser, server, origin
+before(async () => {
+  server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+  origin = 'http://127.0.0.1:' + server.httpServer.address().port
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
+})
+after(async () => {
+  await browser?.close()
+  await server?.close()
+})
+
+async function open(t, width, height) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    hasTouch: width < 900,
+    isMobile: width < 900,
+    reducedMotion: 'reduce',
+  })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().includes('404 (Not Found)'))
+      errors.push(message.text())
+  })
+  page.on('response', (response) => {
+    if (response.status() >= 400 && response.url() !== origin + '/missing/deep/trail')
+      errors.push(response.url())
+  })
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  return page
+}
+
+test('Pages headers protect nested errors, allow byte ranges and cache only fingerprinted assets', async () => {
+  const { assets, text } = releaseHeaders('dist')
+  assert.equal(readFileSync('dist/_headers', 'utf8'), text)
+  assert.ok(assets.length > 0)
+  for (const path of [
+    '/',
+    '/missing/deep/trail',
+    '/assets/gone',
+    '/roms/frog-post.gbc',
+    '/player/binjgb.wasm',
+    '/hermretro.png',
+    ...assets,
+  ]) {
+    const video = path.endsWith('.mp4')
+    const missing = path === '/missing/deep/trail' || path === '/assets/gone'
+    const response = await fetch(origin + path, {
+      headers: video ? { Range: 'bytes=0-31' } : { Accept: 'text/html' },
+    })
+    assert.equal(response.status, missing ? 404 : video ? 206 : 200, path)
+    assert.equal(
+      response.headers.get('cache-control'),
+      assets.includes(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
+      path,
+    )
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
+    const csp = response.headers.get('content-security-policy')
+    assert.match(csp, /frame-ancestors 'none'/)
+    assert.doesNotMatch(csp, /'unsafe-(inline|eval)'/)
+    if (video) assert.match(response.headers.get('content-range'), /^bytes 0-31\//)
+    if (path.endsWith('.wasm')) assert.match(response.headers.get('content-type'), /application\/wasm/)
+    const body = Buffer.from(await response.arrayBuffer())
+    if (missing) assert.deepEqual(body, readFileSync('dist/404.html'))
+    if (video) assert.equal(body.length, 32)
+  }
+})
+
+test('Both walkthroughs, game and site fit the release size budgets', () => {
+  const paths = readdirSync('dist', { recursive: true })
+  const bytes = paths
+    .map((path) => statSync('dist/' + path))
+    .filter((s) => s.isFile())
+    .reduce((sum, s) => sum + s.size, 0)
+  assert.ok(bytes < 6 * 1024 * 1024, 'Website size ' + bytes)
+  const videos = paths.filter((path) => path.endsWith('.mp4'))
+  assert.equal(videos.length, 2)
+  for (const path of videos)
+    assert.ok(statSync('dist/' + path).size < (path.includes('phone') ? 1.65 : 2.6) * 1024 * 1024, path)
+})
+
+async function audit(page, state) {
+  const violations = await page.evaluate(async () => {
+    const results = await axe.run({
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+      },
+    })
+    return results.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])
+  })
+  assert.deepEqual(violations, [], state + ': ' + JSON.stringify(violations))
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [390, 844],
+  [320, 568],
+  [568, 320],
+  [2560, 1080],
+]) {
+  test('Accessibility and navigation at ' + width + '×' + height, async (t) => {
+    const page = await open(t, width, height)
+    await page.addInitScript({ path: 'node_modules/axe-core/axe.min.js' })
+    await page.goto(origin)
+    assert.match(await page.title(), /HermRetro/)
+    await page.waitForSelector('main.ready h1')
+    assert.equal(await page.locator('vite-error-overlay').count(), 0)
+    await page.evaluate(() => document.fonts.ready)
+    await audit(page, 'home')
+    if (width === 1440 || width === 390) {
+      await page.locator('.copy .install').press('Enter')
+      await page.waitForSelector('#install[open]')
+      await audit(page, 'install')
+      await page.keyboard.press('Escape')
+      await page.locator('.shelf .launch').click()
+      await page.waitForSelector('#player[data-state=playing]')
+      await audit(page, 'player')
+    }
+    const response = await page.goto(origin + '/missing/deep/trail')
+    assert.equal(response.status(), 404)
+    await page.waitForSelector('#scene[data-region="Sunset Lake"]')
+    await audit(page, '404')
+    await page.keyboard.down('d')
+    await page.waitForSelector('#scene.playing')
+    await page.keyboard.up('d')
+  })
+}
+
+for (const [width, height, videoWidth] of [
+  [1280, 800, 1432],
+  [390, 844, 512],
+]) {
+  test(
+    'Cold start and playable video handoff at 1.6 Mbps on ' + width + '×' + height,
+    { timeout: 60000 },
+    async (t) => {
+      const page = await open(t, width, height)
+      const network = await page.context().newCDPSession(page)
+      await network.send('Network.enable')
+      await network.send('Network.setCacheDisabled', { cacheDisabled: true })
+      await network.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 150,
+        downloadThroughput: 200000,
+        uploadThroughput: 94000,
+      })
+      const requests = []
+      page.on('request', (r) => requests.push(r.url()))
+      await page.goto(origin)
+      await page.waitForSelector('main.ready h1')
+      const metrics = await page.evaluate(() => {
+        const entries = performance
+          .getEntriesByType('navigation')
+          .concat(performance.getEntriesByType('resource'))
+        return {
+          bytes: entries.reduce((sum, e) => sum + e.encodedBodySize, 0),
+          loadMs: Math.round(entries[0].loadEventEnd),
+        }
+      })
+      t.diagnostic(JSON.stringify(metrics))
+      assert.ok(metrics.bytes > 0 && metrics.bytes < 450 * 1024)
+      assert.ok(!requests.some((url) => /\.mp4|\/player\/|\/roms\/|world-404/.test(url)))
+      await page.locator('.copy .watch').click()
+      await page.locator('#tour-toggle').click()
+      await page.waitForFunction(() => document.querySelector('video').currentTime > 0.15)
+      assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), videoWidth)
+      await page.locator('#tour-toggle').click()
+      await page.locator('.chapters button').last().click()
+      await page.waitForFunction(() => {
+        const v = document.querySelector('video')
+        return v.paused && !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - 40) < 0.1
+      })
+      await page.locator('#take-over').click()
+      await page.waitForSelector('#player[data-state=playing]')
+      const frame = await page.locator('#player canvas').evaluate((c) => c.toDataURL())
+      await page.keyboard.press('ArrowRight')
+      await page.waitForFunction(
+        (before) => document.querySelector('#player canvas').toDataURL() !== before,
+        frame,
+      )
+    },
+  )
+}

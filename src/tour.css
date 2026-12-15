@@ -73,9 +73,10 @@
   appearance: none;
   border: none;
   width: 100%;
-  height: 20px;
+  --hit: max(26px, var(--target, 26px));
+  height: var(--hit);
   padding: 0;
-  margin: -6px 0 -8px;
+  margin: -2px 0 calc(8px - var(--hit));
   cursor: pointer;
   position: relative;
   z-index: 1;
@@ -143,6 +144,9 @@
   height: 100%;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
+}
+#tour.expanded {
+  --target: 26px;
 }
 .expanded .zoom {
   cursor: zoom-out;

@@ -9,12 +9,16 @@
     "tour": "node tools/tour.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "npm run build && node --test tests/*.test.mjs",
-    "import-game": "node tools/import-game.mjs"
+    "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
+    "import-game": "node tools/import-game.mjs",
+    "test:browser": "node --test tests/site.test.mjs",
+    "test:safari": "node tools/safari.mjs"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "playwright-core": "1.63.0",
     "prettier": "3.10.1",
+    "selenium-webdriver": "4.55.0",
     "typescript": "6.0.3",
     "vite": "8.3.4"
   }

@@ -62,22 +62,37 @@ Run `npm run branding` with Playwright Chromium installed to regenerate the favi
 
 ## Verification
 
+Use Node.js 24 for parity with CI.
+
 ```sh
+npm ci
 npx playwright-core install chromium --only-shell
 npm test
 ```
 
-The tests play all three games through wins, losses and restarts. Browser tests use the production bundle with external traffic blocked. They cover responsive layouts, continuous scrolling, reduced motion, installation fallback, input, rotation and failed downloads.
+The default suite builds the site, checks the cartridge and game exports, runs the browser scenarios and starts a temporary loopback preview. The preview uses the same policy as the Cloudflare Pages `_headers` file. The browser scenarios cover the desktop and phone routes, keyboard, touch, reduced motion, retries, saved discoveries and the video handoff.
 
-For additional browser coverage, install Firefox and WebKit with Playwright. Set `CHROME_PATH` to a Chrome executable for the Chrome run. Optional `FIREFOX_PATH` and `WEBKIT_PATH` select custom executables.
+The launch tests run automated axe checks at five viewport sizes. They simulate 150 ms latency and 1.6 Mbps downloads on desktop and phone, report initial encoded bytes and load time, and verify that playback reaches a controllable game. The tests limit the cold page to 450 KiB, desktop video to 2.6 MiB, phone video to 1.65 MiB and the full site to 6 MiB. Treat those as regression limits. Measure real delivery again on staging.
+
+For additional browsers, run after building. Optional `FIREFOX_PATH` and `WEBKIT_PATH` select custom executables.
 
 ```sh
 npx playwright-core install firefox webkit
-BROWSER=chrome node --test tests/site.test.mjs
-BROWSER=firefox node --test tests/site.test.mjs
-BROWSER=webkit node --test tests/site.test.mjs
+BROWSER=firefox npm run test:browser
+BROWSER=webkit npm run test:browser
+BROWSER=chrome CHROME_PATH=/path/to/google-chrome npm test
 ```
 
-## Releases
+GitHub Actions runs Chrome, Firefox and WebKit on pushes and pull requests. The Chrome job also tests two simultaneous touch inputs through the Chrome DevTools Protocol. Use **Actions → Website checks → Run workflow** on the candidate branch for the native Safari check. It uses a temporary Mac and also runs on pushes to `main`. On a Mac already configured for Safari WebDriver, run `npm run test:safari` after building.
 
-Work goes directly to `dev`. The owner approves each promotion from `dev` into `main`. The static build is produced by `npm run build` in `dist/`. Deployment is separate from the local build.
+## Hosting
+
+Run `npm run build` and serve `dist/`. The build generates Cloudflare Pages rules for the exact fingerprinted files in this version. Those assets can be cached for a year. HTML, ROMs, player files and stable artwork URLs revalidate. The game fallback stylesheet is allowed by hash and the emulator needs WebAssembly compilation. Keep the site static and the top-level 404 file intact.
+
+## Release and rollback
+
+1. Develop on `dev`. Record the candidate SHA and check all browser jobs, including a manual Safari run for that SHA. Confirm the imported game revisions in `vendor/world-404.json`.
+2. Review the hosted preview on desktop and physical phones. Check keyboard focus, reduced motion, rotation, video seeking, takeover, cartridge downloads, the Hermes install link, and a nested missing URL with a real 404 response. Confirm the preview has the expected access restrictions. Check the response headers on that host and test a video range request.
+3. Obtain explicit owner approval for production. Keep `dev` as the GitHub default and configure only `main` for production. On first launch, create `main` from the approved, tested commit with production deployment disabled until verified. For later releases, promote the reviewed candidate via a pull request into `main`. Record the previous successful deployment and commit before promoting.
+4. Verify the production domain, HTTPS, www redirect, installation, cartridge playback and missing-page game. Confirm HTML revalidates and the new fingerprinted files load. Record the deployment ID and version.
+5. If a launch fails, obtain approval to roll back. Restore the last known-good production deployment in Cloudflare Pages, verify those same checks and revert the offending change on `dev`. For the first deployment with no predecessor, keep the domain disconnected or restore the recorded prior configuration with approval. Promote a tested correction through the normal process. Never force-push either branch.

@@ -1,3 +1,4 @@
+import { pagesHeaders } from './tools/headers.mjs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
@@ -26,5 +27,8 @@ function missingPage(server) {
 }
 export default defineConfig({
   appType: 'mpa',
-  plugins: [{ name: 'missing-page', configureServer: missingPage, configurePreviewServer: missingPage }],
+  plugins: [
+    pagesHeaders(),
+    { name: 'missing-page', configureServer: missingPage, configurePreviewServer: missingPage },
+  ],
 })

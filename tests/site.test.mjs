@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import { chromium, firefox, webkit } from 'playwright-core'
 import { fileURLToPath } from 'node:url'
 import { readFile } from 'node:fs/promises'
+import { releaseHeaders } from '../tools/headers.mjs'
 import { boot } from '../games/harness.mjs'
 
+const { common } = releaseHeaders('dist')
 let browser
 before(async () => {
   const engine = process.env.BROWSER ?? 'chromium'
@@ -53,7 +55,7 @@ async function openSite(t, width, height, dpr = 1, controlTime = false, touch = 
           body: bytes.subarray(Number(start), end + 1),
         })
       }
-      await route.fulfill({ path: asset })
+      await route.fulfill({ path: asset, headers: common })
     } catch {
       errors.push(file)
       await route.abort()
@@ -312,7 +314,10 @@ test('Phone browser bar resize preserves the studio and the character landing', 
   const after = await studio.boundingBox()
   assert.ok(Math.abs(before.y - after.y) < 2)
   await page.locator('.chapters button').nth(2).tap()
-  await page.waitForFunction(() => document.querySelector('video').readyState >= 2)
+  await page.waitForFunction(() => {
+    const v = document.querySelector('video')
+    return v.readyState >= 2 && !v.seeking && Math.abs(v.currentTime - 23) < 0.1
+  })
   assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), 512)
   await page.locator('.zoom').tap()
   await page.waitForSelector('#tour.expanded')
@@ -526,8 +531,10 @@ test('The 404 and installation guide work without the application bundle', async
   await page.goto('https://site.test/404.html')
   assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex')
   assert.ok(await page.locator('img').evaluate((img) => img.naturalWidth > 0))
-  await page.getByRole('link', { name: 'Back to HermRetro' }).click()
-  await page.waitForURL('https://site.test/')
+  await Promise.all([
+    page.waitForURL('https://site.test/', { waitUntil: 'domcontentloaded' }),
+    page.getByRole('link', { name: 'Back to HermRetro' }).click(),
+  ])
   await page.locator('h1').waitFor({ state: 'visible' })
   const guide = page.locator('.copy .install')
   assert.equal(await guide.getAttribute('href'), 'https://github.com/HermRetro/hermretro#install')
