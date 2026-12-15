@@ -730,6 +730,8 @@ test('Revisiting the starting camp saves the cabin coin, while pausing and respa
   await page.keyboard.press('m')
   await page.keyboard.press('Escape')
   assert.equal(await page.evaluate(() => localStorage.length), 0)
+  await page.keyboard.press('e')
+  await page.evaluate(() => window.advance())
   await page.keyboard.down('d')
   await page.evaluate(() => {
     for (let i = 0; i < 37; i++) window.advance()
@@ -854,6 +856,8 @@ test('World 4-04 ignores scenery clicks and E only interacts in range', async (t
   await page.keyboard.press('e')
   await page.evaluate(() => window.advance())
   assert.equal(await page.locator('#counter').textContent(), '1/100')
+  await page.keyboard.press('e')
+  await page.evaluate(() => window.advance())
   // The camera tracks the player. The next coin marks the crossing back to the bridge.
   await page.keyboard.down('d')
   await page.evaluate(() => {
@@ -941,4 +945,88 @@ test('Every camp renders and lights in one uninterrupted walk across the world',
   assert.ok(
     (await page.locator('#stats').textContent()).endsWith(`${camps.length}/${camps.length} fires`),
   )
+})
+
+async function playRoom(page) {
+  const tick = (ms = 50) =>
+    page.evaluate((ms) => {
+      for (; ms > 250; ms -= 250) window.advance(250)
+      window.advance(ms)
+    }, ms)
+  const move = async (distance) => {
+    const key = distance > 0 ? 'd' : 'a'
+    await page.keyboard.down(key)
+    await tick((Math.abs(distance) * 1000) / 196)
+    await page.keyboard.up(key)
+    await tick(300)
+  }
+  const press = async (key = 'e', ms = 50) => {
+    await page.keyboard.press(key)
+    await tick(ms)
+  }
+  await page.goto('https://site.test/404.html')
+  await tick()
+  return { tick, move, press }
+}
+
+test('Touch interior controls open the bookcase, descend and return without a save', async (t) => {
+  const page = await openSite(t, 320, 568, 2, true, true)
+  const { tick, move } = await playRoom(page)
+  const tap = async (label, ms = 50) => {
+    await page.getByRole('button', { name: label, exact: true }).tap()
+    await tick(ms)
+  }
+  await reachCabin(page)
+  await tap('Enter')
+  assert.equal(await page.locator('#area').textContent(), 'Keeper’s Cabin')
+  await move(-118)
+  await tap('Pull')
+  await tap('Down', 1200)
+  assert.equal(await page.locator('#area').textContent(), 'Root Cellar')
+  await page.setViewportSize({ width: 568, height: 320 })
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+  await tap('Climb', 1200)
+  await move(118)
+  await tap('Leave')
+  assert.equal(await page.evaluate(() => localStorage.length), 0)
+  assert.equal(await page.locator('#area').textContent(), 'Sunset Lake')
+})
+
+test('All interiors render from the trail and the telescope pans, pauses and closes', async (t) => {
+  const page = await openSite(t, 1280, 720, 1, true)
+  const { move, press, tick } = await playRoom(page)
+  const { places } = await import('../src/world/interiors/places.js')
+  const { spawnX } = await import('../src/world/atlas.js')
+  const area = page.locator('#area')
+  let position = spawnX
+  for (const place of places.toSorted((a, b) => a.doors[0].outside - b.doors[0].outside)) {
+    const door = place.doors[0]
+    await move(door.outside - position)
+    await press()
+    assert.equal(await area.textContent(), door.floor.name)
+    assert.ok(await page.locator('#avatar').isVisible())
+    if (place.id === 'observatory') break
+    await press()
+    position = door.outside
+  }
+  await move(263)
+  await press('w', 1200)
+  assert.equal(await area.textContent(), 'Star Dome')
+  await move(-205)
+  await press()
+  assert.equal(await area.textContent(), 'Whispering Pines')
+  assert.ok(await page.locator('#avatar').isHidden())
+  await press('d', 900)
+  assert.equal(await area.textContent(), 'Keeper’s Cabin')
+  await page.keyboard.press('m')
+  assert.ok(await page.locator('#journal').isVisible())
+  await page.keyboard.press('Escape')
+  await tick()
+  await page.setViewportSize({ width: 3440, height: 1440 })
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+  await press()
+  assert.equal(await area.textContent(), 'Star Dome')
+  assert.ok(await page.locator('#avatar').isVisible())
+  await press('r')
+  assert.equal(await area.textContent(), 'Observatory')
 })
