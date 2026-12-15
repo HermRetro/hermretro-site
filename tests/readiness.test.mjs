@@ -143,6 +143,27 @@ test('An intermediate fullscreen size keeps the selected chapter and avoids relo
       )
     }, width)
   await atChapter(512)
+  // Reproduce Firefox dropping writes between metadata and the first frame.
+  await page.locator('video').evaluate((video) => {
+    const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime')
+    let decoded = true
+    video.addEventListener('emptied', () => {
+      decoded = false
+    })
+    video.addEventListener(
+      'loadeddata',
+      () => {
+        decoded = true
+      },
+      { capture: true },
+    )
+    Object.defineProperty(video, 'currentTime', {
+      get: time.get,
+      set(value) {
+        if (decoded) time.set.call(this, value)
+      },
+    })
+  })
   const now = await page.evaluate(() => Date.now())
   await page.clock.pauseAt(new Date(now + 1000))
   for (const [width, height] of [

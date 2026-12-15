@@ -33,6 +33,7 @@ export function setupTour(takeOver) {
   let source, download
   let failed = false
   let pendingTime = 0
+  let decoded = false
   const position = () => pendingTime ?? video.currentTime
   const duration = Number(seek.max)
 
@@ -58,6 +59,7 @@ export function setupTour(takeOver) {
   }
 
   function releaseVideo() {
+    decoded = false
     download?.abort()
     download = null
     video.removeAttribute('aria-busy')
@@ -125,7 +127,7 @@ export function setupTour(takeOver) {
 
   function jump(t) {
     requested = true
-    if (video.readyState >= 1) {
+    if (decoded) {
       pendingTime = null
       video.currentTime = t
     } else pendingTime = t
@@ -167,7 +169,10 @@ export function setupTour(takeOver) {
   }
 
   video.muted = true
-  video.onloadedmetadata = () => {
+  // Firefox can discard a seek on loadedmetadata when the new cut has no
+  // decoded frame yet. Retain the last requested chapter until loadeddata.
+  video.onloadeddata = () => {
+    decoded = true
     if (pendingTime !== null) jump(pendingTime)
     sync()
   }
