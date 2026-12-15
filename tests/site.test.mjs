@@ -727,26 +727,38 @@ test('World 4-04 can run and jump with two independent touches', async (t) => {
   assert.ok(await page.locator('#time').isVisible())
 })
 
-test('Dusk Trail responds to taps and the guided walk can be interrupted', async (t) => {
+async function reachCabin(page) {
+  await page.keyboard.down('a')
+  await page.evaluate(() => {
+    for (let i = 0; i < 18; i++) window.advance()
+  })
+  await page.keyboard.up('a')
+  await page.evaluate(() => window.advance())
+}
+
+test('World 4-04 ignores scenery clicks and E only interacts in range', async (t) => {
   const page = await openSite(t, 1280, 800, 1, true)
   await page.goto('https://site.test/404.html')
-  const tick = (n) =>
-    page.evaluate((n) => {
-      for (let i = 0; i < n; i++) window.advance()
-    }, n)
-  await tick(1)
-  const travel = page.locator('#travel')
-  await travel.click()
-  await tick(6)
-  assert.equal(await travel.textContent().then((s) => s.trim()), 'Stop')
-  await page.keyboard.press('a')
-  await tick(6)
-  assert.equal((await travel.textContent()).trim(), 'Explore')
-  const avatar = page.locator('#avatar')
-  const before = await avatar.boundingBox()
-  await page.keyboard.press('d')
-  await tick(6)
-  assert.ok((await avatar.boundingBox()).x > before.x)
+  await page.evaluate(() => window.advance())
+  assert.equal(await page.getByRole('button', { name: 'Explore' }).count(), 0)
+  await page.mouse.click(980, 470)
+  await page.keyboard.press('e')
+  await page.evaluate(() => {
+    for (let i = 0; i < 10; i++) window.advance()
+  })
+  assert.ok(await page.locator('#time').isHidden())
+  await reachCabin(page)
+  assert.ok(await page.locator('[data-key=use]').isHidden())
+  await page.keyboard.press('e')
+  await page.evaluate(() => window.advance())
+  assert.equal(await page.locator('#counter').textContent(), '1/100')
+  // The camera tracks the player. The next coin marks the crossing back to the bridge.
+  await page.keyboard.down('d')
+  await page.evaluate(() => {
+    for (let i = 0; i < 36; i++) window.advance()
+  })
+  await page.keyboard.up('d')
+  assert.equal(await page.locator('#counter').textContent(), '2/100')
   for (const [width, height] of [
     [390, 844],
     [568, 320],
@@ -756,7 +768,7 @@ test('Dusk Trail responds to taps and the guided walk can be interrupted', async
     await page.setViewportSize({ width, height })
     await page.evaluate(() => window.dispatchEvent(new Event('resize')))
     const boxes = await page
-      .locator('#travel,.pad button:visible,#avatar')
+      .locator('.pad button:visible,#avatar')
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))
     for (const a of boxes) {
       assert.ok(
@@ -772,6 +784,35 @@ test('Dusk Trail responds to taps and the guided walk can be interrupted', async
     }
   }
 })
+test('Touch actions replace the down arrow only beside an object and scenery taps do nothing', async (t) => {
+  const page = await openSite(t, 390, 844, 2, true, true)
+  await page.goto('https://site.test/404.html')
+  const use = page.locator('[data-key=use]')
+  const drop = page.locator('[data-key=drop]')
+  const jump = page.locator('[data-key=jump]')
+  const position = await jump.boundingBox()
+  assert.ok(await use.isHidden())
+  assert.ok(await drop.isVisible())
+  await page.evaluate(() => window.advance())
+  await page.touchscreen.tap(330, 530)
+  await page.evaluate(() => window.advance(250))
+  assert.ok(await page.locator('#time').isHidden())
+  await reachCabin(page)
+  assert.ok(await drop.isHidden())
+  assert.deepEqual(await jump.boundingBox(), position)
+  await page.getByRole('button', { name: 'Enter', exact: true }).tap()
+  await page.evaluate(() => window.advance())
+  assert.equal(await page.locator('#counter').textContent(), '1/100')
+  await page.setViewportSize({ width: 568, height: 320 })
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+  await page.getByRole('button', { name: 'Leave', exact: true }).tap()
+  await page.evaluate(() => window.advance())
+  assert.equal(await use.textContent(), 'Enter')
+  await page.keyboard.press('r')
+  assert.ok(await use.isHidden())
+  assert.ok(await drop.isVisible())
+})
+
 test('Every camp renders and lights in one uninterrupted walk across the world', async (t) => {
   const page = await openSite(t, 844, 390, 1, true)
   const { camps, left, right, start } = await import('../src/world/atlas.js')

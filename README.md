@@ -38,7 +38,7 @@ After changing the captures, demo inputs or Frog Post ROM, run `npm run tour` wi
 
 Open `/404.html` or a missing path to play. Travel left into the pines or right toward the Observatory. Follow the rope bridge into the woods or visit the cabin behind you. Eight side routes connect the central trail to the canopy, caves, submerged wharf and sky gardens. Waterfall passages link distant areas.
 
-Walk with A and D or tap the scenery. Hold Space for higher jumps, use S to descend and W to climb. E activates the current action, including entering the cabin, ringing bells and restoring the Observatory. Explore takes a guided walk through the lake district. Move manually or choose Stop to take over. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
+Walk with A and D or the on-screen arrows. Hold Space for higher jumps, use S to descend and W to climb. E activates the current action, including entering the cabin, ringing bells and restoring the Observatory. On touchscreens, nearby actions appear in place of the down arrow. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
 
 Collect any three cartridges and interact at the summit to finish. Keep exploring for all 100 coins, five cartridges and 14 campfires, then return to the Observatory for the secret ending. Campfires act as checkpoints for the current visit. Switching tabs pauses the game. Reloading, returning after leaving the page or confirming New game starts a fresh run at Sunset Lake.
 
