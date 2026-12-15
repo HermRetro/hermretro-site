@@ -6,11 +6,17 @@ import { preview } from 'vite'
 import { releaseHeaders } from '../tools/headers.mjs'
 import { checkAccess, signIn } from '../tools/staging.mjs'
 import { controlClock, checkArrival, checkTouchPlay, checkCampfires } from './journeys.mjs'
+import { canonical, checkRedirects } from '../tools/redirects.mjs'
 
+const live = process.argv[2] === '--live'
 const staging = process.argv[2] === '--staging'
+const hosted = staging || live
 let browser, server, origin, storageState, client
 before(async () => {
-  if (staging) {
+  if (live) {
+    await checkRedirects()
+    origin = canonical
+  } else if (staging) {
     origin = await checkAccess(process.argv[3])
   } else {
     server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
@@ -67,6 +73,10 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
     '/roms/frog-post.gbc',
     '/player/binjgb.wasm',
     '/hermretro.png',
+    '/robots.txt',
+    '/sitemap.xml',
+    '/favicon.png',
+    '/apple-touch-icon.png',
     ...assets,
   ]) {
     const video = path.endsWith('.mp4')
@@ -78,11 +88,12 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
     const headers = new Headers(response.headers())
     if (staging && path === '/') assert.match(headers.get('x-robots-tag'), /noindex/i)
     // Pages returns a full file for Range, while Vite serves partial content.
-    const partial = video && !staging
+    if (live && !missing) assert.doesNotMatch(headers.get('x-robots-tag') ?? '', /noindex|none/i)
+    const partial = video && !hosted
     assert.equal(response.status(), missing ? 404 : partial ? 206 : 200, path)
     assert.equal(
       headers.get('cache-control'),
-      missing && staging
+      missing && hosted
         ? 'no-store'
         : assets.includes(path)
           ? 'public, max-age=31536000, immutable'
@@ -97,7 +108,11 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
     if (video) assert.match(headers.get('content-type'), /^video\/mp4/)
     if (path.endsWith('.wasm')) assert.match(headers.get('content-type'), /application\/wasm/)
     const body = await response.body()
-    if (missing) assert.deepEqual(body, readFileSync('dist/404.html'))
+    if (missing) assert.ok(body.equals(readFileSync('dist/404.html')), path)
+    if (hosted && !video && !missing) {
+      const file = path === '/' ? '/index.html' : path
+      assert.ok(body.equals(readFileSync('dist' + file)), 'Deployment differs from build at ' + path)
+    }
     if (video) {
       const bytes = readFileSync('dist' + path)
       assert.ok(body.equals(partial ? bytes.subarray(0, 32) : bytes), path)
@@ -137,11 +152,13 @@ for (const [width, height] of [
   [320, 568],
   [568, 320],
   [2560, 1080],
+  [3840, 2160],
 ]) {
   test('Accessibility and navigation at ' + width + '×' + height, async (t) => {
     const page = await open(t, width, height)
     await page.addInitScript({ path: 'node_modules/axe-core/axe.min.js' })
     await page.goto(origin)
+    assert.equal(page.url(), origin + '/')
     assert.match(await page.title(), /HermRetro/)
     await page.waitForSelector('main.ready h1')
     assert.equal(await page.locator('vite-error-overlay').count(), 0)

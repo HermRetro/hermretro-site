@@ -22,6 +22,16 @@ try {
   assert.match(await link.getAttribute('href'), /^hermes:\/\/plugin\/install/)
   await click('#install .close')
   await click('.copy .watch')
+  await click('.chapters [data-time="23"]')
+  await driver.wait(
+    () =>
+      driver.executeScript(`
+    const video = document.querySelector('#tour video')
+    return video.readyState >= 2 && !video.seeking && video.currentTime >= 22.9 && video.currentTime < 31
+  `),
+    20000,
+    'Seek to Style',
+  )
   await click('.chapters [data-time="40"]')
   await driver.wait(
     () =>
@@ -34,6 +44,12 @@ try {
   )
   await click('#take-over')
   await find('#player[data-state=playing] canvas')
+  assert.match(await (await find('#download')).getAttribute('href'), /\/roms\/frog-post\.gbc$/)
+  await click('#player .close')
+  await click('.game[data-rom="signal-lost"]')
+  await click('.shelf .launch')
+  await find('#player[data-state=playing] canvas')
+  assert.match(await (await find('#download')).getAttribute('href'), /\/roms\/signal-lost\.gbc$/)
   await click('#player .close')
   await driver.get(origin + '/missing/deep/trail')
   await find('#scene[data-region="Sunset Lake"]')

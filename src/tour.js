@@ -20,7 +20,16 @@ export function setupTour(takeOver) {
   const expanded = () => document.fullscreenElement === panel || overlay.open
   let visible = false
   // Scrolling out of view pauses playback without changing the visitor's choice.
-  let wanted = !motion.matches
+  const { connection } = /** @type {Navigator & {connection?: {saveData: boolean}}} */ (navigator)
+  const autoplay = () => !motion.matches && !connection?.saveData
+  let wanted = autoplay()
+  let requested = false
+  for (const link of all('[data-link="studio"]')) {
+    link.addEventListener('click', () => {
+      requested = true
+      sync()
+    })
+  }
   let source, download
   let failed = false
   let pendingTime = 0
@@ -51,6 +60,7 @@ export function setupTour(takeOver) {
   function releaseVideo() {
     download?.abort()
     download = null
+    video.removeAttribute('aria-busy')
     failed = false
     if (video.hasAttribute('src')) {
       video.removeAttribute('src')
@@ -72,6 +82,7 @@ export function setupTour(takeOver) {
   async function loadVideo() {
     const controller = new AbortController()
     download = controller
+    video.setAttribute('aria-busy', 'true')
     try {
       const response = await fetch(source, { signal: controller.signal })
       if (!response.ok) throw Error('Walkthrough unavailable')
@@ -84,6 +95,7 @@ export function setupTour(takeOver) {
     } finally {
       if (download === controller) {
         download = null
+        video.removeAttribute('aria-busy')
         update()
       }
     }
@@ -92,7 +104,14 @@ export function setupTour(takeOver) {
   function sync() {
     const shown =
       (visible || expanded()) && !document.hidden && !$('#player').open && !$('#install').open
-    if (shown && !download && !video.hasAttribute('src') && !failed) loadVideo()
+    if (
+      shown &&
+      (wanted || requested || expanded()) &&
+      !download &&
+      !video.hasAttribute('src') &&
+      !failed
+    )
+      loadVideo()
     if (!shown || !wanted || !video.hasAttribute('src') || failed || position() >= duration) {
       video.pause()
     } else if (video.paused) {
@@ -105,6 +124,7 @@ export function setupTour(takeOver) {
   }
 
   function jump(t) {
+    requested = true
     if (video.readyState >= 1) {
       pendingTime = null
       video.currentTime = t
@@ -161,8 +181,10 @@ export function setupTour(takeOver) {
       jump(Number(button.dataset.time))
       sync()
     }
-  seek.oninput = () => jump(Number(seek.value))
-  seek.onchange = sync
+  seek.oninput = () => {
+    jump(Number(seek.value))
+    sync()
+  }
 
   function resize() {
     const active = expanded()
@@ -222,7 +244,7 @@ export function setupTour(takeOver) {
   observer.observe(host)
   document.addEventListener('visibilitychange', sync)
   motion.addEventListener('change', () => {
-    wanted = !motion.matches
+    wanted = autoplay()
     sync()
   })
   const dialogs = new MutationObserver(sync)

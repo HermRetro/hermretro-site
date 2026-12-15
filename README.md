@@ -72,7 +72,7 @@ npm test
 
 The default suite builds the site, checks the cartridge and game exports, runs the browser scenarios and starts a temporary loopback preview. The preview uses the same policy as the Cloudflare Pages `_headers` file. The browser scenarios cover the desktop and phone routes, keyboard, touch, reduced motion, retries, saved discoveries and the video handoff.
 
-The launch tests run automated axe checks at five viewport sizes. They simulate 150 ms latency and 1.6 Mbps downloads on desktop and phone, report initial encoded bytes and load time, and verify that playback reaches a controllable game. The tests limit the cold page to 450 KiB, desktop video to 2.6 MiB, phone video to 1.65 MiB and the full site to 6 MiB. Treat those as regression limits. Measure real delivery again on staging.
+The launch tests run automated axe checks at six viewport sizes through 4K. Phone profiles also cover an interrupted walkthrough and retry with reduced motion and data saving. Passive scrolling with either preference downloads only the poster until the visitor requests the studio or interacts with the video. They simulate 150 ms latency and 1.6 Mbps downloads on desktop and phone, report initial encoded bytes and load time, and verify that playback reaches a controllable game. The tests limit the cold page to 450 KiB, desktop video to 2.6 MiB, phone video to 1.65 MiB and the full site to 6 MiB. Treat those as regression limits. Measure real delivery again on staging.
 
 For additional browsers, run after building. Optional `FIREFOX_PATH` and `WEBKIT_PATH` select custom executables.
 
@@ -110,8 +110,21 @@ For a broken preview, use the previous successful deployment URL while fixing or
 
 ## Release and rollback
 
-1. Develop on `dev`. Record the candidate SHA and check all browser jobs, including a manual Safari run for that SHA. Confirm the imported game revisions in `vendor/world-404.json`.
-2. Review the hosted preview on desktop and physical phones. Check keyboard focus, reduced motion, rotation, video seeking, takeover, cartridge downloads, the Hermes install link, and a nested missing URL with a real 404 response. Confirm the preview has the expected access restrictions. Check the response headers on that host and test a video range request.
-3. Obtain explicit owner approval for production. Keep `dev` as the GitHub default and configure only `main` for production. On first launch, create `main` from the approved, tested commit with production deployment disabled until verified. For later releases, promote the reviewed candidate via a pull request into `main`. Record the previous successful deployment and commit before promoting.
-4. Verify the production domain, HTTPS, www redirect, installation, cartridge playback and missing-page game. Confirm HTML revalidates and the new fingerprinted files load. Record the deployment ID and version.
-5. If a launch fails, obtain approval to roll back. Restore the last known-good production deployment in Cloudflare Pages, verify those same checks and revert the offending change on `dev`. For the first deployment with no predecessor, keep the domain disconnected or restore the recorded prior configuration with approval. Promote a tested correction through the normal process. Never force-push either branch.
+### Rehearse on dev
+
+1. Record `git rev-parse origin/dev` and the two revisions in `vendor/world-404.json`. Confirm Chrome, Firefox and WebKit passed for that SHA. Run the native Safari workflow on that same SHA. Match the Pages preview's commit, run the private staging checks above and keep the deployment URL.
+2. Review the install link, touch, sound, rotation, seeking and a campfire reload on physical phones when available. Browser emulation and network throttling do not cover hardware or actual mobile networks.
+3. Check the canonical URL, icon and share image locally. Keep the preview private. Third-party crawlers cannot inspect the authenticated preview.
+4. Before changing anything, record the current apex and www records, redirects, certificate state, production deployment ID and SHA. Recheck that preview Access covers the wildcard and the bare Pages address. Record whether production has ever been deployed.
+
+### First launch, only with explicit owner approval
+
+1. Keep `dev` as the GitHub default. Create `main` at the approved SHA. Keep automatic production builds disabled during the first deploy. Trigger a Pages production build from `main` and verify its SHA, build log and protected Pages URL before attaching the domain. Leave the two Pages Access policies in place.
+2. Attach `hermretro.com` through [Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/) and verify the resulting DNS record, active certificate and HTTPS response. Stop on conflicting records or a pending certificate. Leave unrelated hosts and email records alone.
+3. For an unused `www`, use a proxied CNAME to the apex and a [permanent redirect](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/) matching only `http.host eq "www.hermretro.com"`. Target `concat("https://hermretro.com", http.request.uri.path)` with query preservation on. Redirect HTTP on the apex to the same HTTPS destination. Check both schemes and a nested path. Review TLS settings separately before changing any zone-wide defaults.
+4. From a clean build of the approved commit, run `npm run check:live` **only after launch**. This read-only suite targets the public domain, tests permanent redirects, compares served assets with the build, checks indexing headers, and repeats the browser and missing-page checks. Recheck private preview protection. Verify real search and sharing previews after the public URLs resolve.
+5. Record the released SHA and Pages deployment ID. For subsequent releases, promote the reviewed candidate through an approved pull request into `main`. Never enable production deployments from `dev`.
+
+### Recovery
+
+Obtain explicit rollback approval. With a previous good release, use [Pages rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/) for the recorded production deployment. Check its SHA, rebuild that revision and rerun `npm run check:live`. With no previous deployment, restore only the recorded changes to the two hosts and redirect rules and verify the prior DNS state. Keep the failing build off the public domain. Revert the faulty change on `dev`, check the replacement on staging and promote again with approval. Never force-push either branch.

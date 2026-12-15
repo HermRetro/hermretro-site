@@ -146,10 +146,14 @@ function fireflyGesture(tick, lift, block, ctx) {
   block(x, y, 2, 2, '#fffbd4')
   ctx.globalAlpha = 1
 }
-const cache = new Map(),
+// Alternate between two full-resolution frames. drawGirl compares canvas
+// identity, so a changed pose must not overwrite the frame it just displayed.
+const idleFrames = [canvas(104, 104), canvas(104, 104)],
   avatar = $('#avatar'),
   ink = avatar.getContext('2d')
-let prevFrame,
+let idleKey,
+  idleIndex = 0,
+  prevFrame,
   choice = motion.matches ? -1 : firefly,
   idleAge = 0,
   wait = 1.6,
@@ -192,10 +196,13 @@ export function idleUpdate(dt, walk, arrived, tm, atStudio) {
 }
 function frameFor(act, tick, blink) {
   const key = act + ':' + tick + ':' + blink
-  if (cache.has(key)) return cache.get(key)
-  const out = canvas(104, 104),
+  if (key === idleKey) return idleFrames[idleIndex]
+  idleKey = key
+  idleIndex = 1 - idleIndex
+  const out = idleFrames[idleIndex],
     c = out.getContext('2d'),
     g = faceRows.map((r) => [...r])
+  c.clearRect(0, 0, out.width, out.height)
   const pi = Math.PI,
     round = Math.round,
     sin = Math.sin
@@ -268,7 +275,18 @@ function frameFor(act, tick, blink) {
         name === 'Foot tap' && x < 22 && y > 65
           ? round((3 * Math.max(0, sin(u * 8 * pi)) * v * (y - 65)) / 10)
           : 0
-      block(x + move + flutter + (y < 44 ? tilt : 0), Y - tap, 1, 1, ch === 'W' ? 'white' : 'black')
+      // A run ends where the bangs, hair or tapping foot move independently.
+      const limit = y > 65 && x < 22 ? 22 : y > 30 && y < 46 && x < 32 ? 32 : 48
+      let end = x + 1
+      while (end < limit && g[y][end] === ch) end++
+      block(
+        x + move + flutter + (y < 44 ? tilt : 0),
+        Y - tap,
+        end - x,
+        1,
+        ch === 'W' ? 'white' : 'black',
+      )
+      x = end - 1
     }
   }
   if (nod < 0) block(13 + sway, 44 + nod, 16, -nod, 'black')
@@ -291,7 +309,6 @@ function frameFor(act, tick, blink) {
     block(x + 1, y, 4, 2, '#ffcf8b')
     block(x - 3, y + 6, 5, 3, '#ffcf8b')
   }
-  cache.set(key, out)
   return out
 }
 // The original Sunset poses face right. Mirror once into the idle sprite's

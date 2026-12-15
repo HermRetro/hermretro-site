@@ -14,7 +14,8 @@
     "test:browser": "node --test tests/site.test.mjs",
     "test:safari": "node tools/safari.mjs",
     "check:access": "node tools/staging.mjs",
-    "test:staging": "node tests/launch.test.mjs --staging"
+    "test:staging": "node tests/launch.test.mjs --staging",
+    "check:live": "node tests/launch.test.mjs --live"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

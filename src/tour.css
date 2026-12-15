@@ -112,6 +112,33 @@
 .tour-stage .zoom {
   cursor: zoom-in;
 }
+/* A delayed pixel indicator leaves fast cache hits and the controls untouched. */
+video[aria-busy='true'] + .zoom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  box-shadow:
+    -14px 0 var(--accent),
+    14px 0 var(--accent),
+    0 0 0 24px #101125e6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  video[aria-busy='true'] + .zoom::after {
+    animation: buffering 900ms steps(3) 350ms infinite alternate backwards;
+  }
+}
+@keyframes buffering {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
 #take-over {
   position: absolute;
   bottom: 6%;
