@@ -251,7 +251,7 @@ all('dialog').forEach(
 )
 $('#copy').onclick = async (e) => {
   const button = e.currentTarget,
-    url = 'https://github.com/ThePickle31/hermretro'
+    url = 'https://github.com/HermRetro/hermretro'
   try {
     await navigator.clipboard.writeText(url)
     button.textContent = 'Copied'

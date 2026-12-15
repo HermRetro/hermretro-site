@@ -211,11 +211,11 @@ async function checkScreen(page) {
 
 test('Install links and both clipboard paths', async (t) => {
   const page = await openSite(t, 320, 568)
-  const repo = 'https://github.com/ThePickle31/hermretro'
+  const repo = 'https://github.com/HermRetro/hermretro'
   await page.locator('.copy .install').click()
   assert.equal(
     await page.locator('#install a.action').getAttribute('href'),
-    'hermes://plugin/install?repo=ThePickle31/hermretro&enable=1',
+    'hermes://plugin/install?repo=HermRetro/hermretro&enable=1',
   )
   assert.equal(await page.locator('#install a').last().getAttribute('href'), repo + '#install')
   await page.evaluate(() =>
@@ -530,7 +530,7 @@ test('The 404 and installation guide work without the application bundle', async
   await page.waitForURL('https://site.test/')
   await page.locator('h1').waitFor({ state: 'visible' })
   const guide = page.locator('.copy .install')
-  assert.equal(await guide.getAttribute('href'), 'https://github.com/ThePickle31/hermretro#install')
+  assert.equal(await guide.getAttribute('href'), 'https://github.com/HermRetro/hermretro#install')
   assert.ok(
     await guide.evaluate((el) => {
       const box = el.getBoundingClientRect()
