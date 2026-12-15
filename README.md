@@ -93,7 +93,7 @@ Run `npm run build` and serve `dist/`. The build generates Cloudflare Pages rule
 
 Cloudflare Pages builds `HermRetro/hermretro-site` directly from GitHub. Only `dev` triggers preview builds. The project uses Node.js 24, `npm run build` from the repository root and `dist` as output. Production builds from `main` are disabled. GitHub checks run separately. Keep the GitHub App restricted to this repository.
 
-Open [the dev preview](https://dev.hermretro-site.pages.dev/) and use the owner's email and one-time code. Cloudflare Access protects both `*.hermretro-site.pages.dev` and the bare project address with separate owner-only policies. Sessions last 24 hours. Keep both policies enabled when changing the build. The wildcard covers per-deployment URLs as well as the branch alias.
+Open [the dev preview](https://dev.hermretro-site.pages.dev/) and use the owner's email and one-time code. Cloudflare Access protects both `*.hermretro-site.pages.dev` and the bare project address with separate owner-only policies. Preview sessions last 30 days. The unused bare address has a separate 24-hour session. Keep both policies enabled when changing the build. The wildcard covers per-deployment URLs as well as the branch alias.
 
 For a candidate, match its Git SHA in Pages to the local checkout and copy the unique deployment URL from the preview details. The hostname uses the deployment ID, not the Git SHA. Run these commands after `npm ci`:
 
