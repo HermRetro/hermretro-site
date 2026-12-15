@@ -44,26 +44,21 @@ Collect any three cartridges and interact at the summit to finish. Keep explorin
 
 Reaching any campfire, including a previously lit one, saves discoveries in this browser. Every visit starts at Sunset Lake with the coins, cartridges, map, lit fires, bells and Observatory progress from the last save. Leaving before reaching another fire loses discoveries made since that save. During a visit, R returns to the last checkpoint without saving. Confirming New game clears the save. If browser storage is unavailable, checkpoints still work for the current visit.
 
-Vite builds `404.html` as a second entry point. The dev and preview servers return it with status 404 for missing page requests. The page includes a static landscape and home link if JavaScript is unavailable.
+The site serves a finished [World 4-04](https://github.com/HermRetro/hermatic-world-404) web export. A missing URL returns the game with HTTP 404. Its fallback landscape and home link work without JavaScript. Keep the game off the homepage and sitemap.
 
-### Engine updates
+### Updating the game
 
-[Hermatic Engine](https://github.com/HermRetro/hermatic-engine) owns the engine, World 4-04, editor, map, saves and gameplay tests. Run `npm run dev` in that repository to work on the game at `http://localhost:5174/404.html` or use `http://localhost:5174/editor/`. The editor is a development tool. Keep the game off the homepage and sitemap.
+The Hermatic T3 project contains the engine and game. Edit the game in `hermatic-world-404` and run its local editor at `http://localhost:5174/editor/`. The site has no engine dependency. Vite copies the game unchanged from `public/` into the deployed site.
 
-The website uses a source archive pinned by full Git commit and npm integrity digest. Fresh builds need neither an engine checkout nor private GitHub credentials. The archive excludes the editor and tests. The site supplies its own font, favicon and fallback landscape.
+1. In the game checkout, test a clean game commit with `npm test`. This also creates the web export. For a build alone use `npm run export:web`.
+2. In this repository run `npm run import-game -- ../hermatic-world-404/dist`. The argument may point to any downloaded export directory. The importer verifies the game and engine revision IDs, asset paths and SHA-256 checksums before replacing files.
+3. Run `npm test`. Review and commit `public/404.html`, `public/assets/world-404/` and `vendor/world-404.json` together on `dev`. To roll back, import an older verified export or revert its website update.
 
-To update the pin after testing an engine commit on `dev`, run the following from a clean site checkout. The engine checkout defaults to `../hermatic-engine`. Pass another path after the commit ID if needed.
-
-```sh
-npm run pin-engine -- <full-engine-commit-id>
-npm test
-```
-
-Review the archive replacement, both package files and the synchronized `404.html` shell. Commit them together on the website’s `dev` branch. Engine and website releases are independent.
+Website builds work with this repository alone. Engine and game updates never deploy the website. The editor and game sources stay in Hermatic.
 
 ## Site artwork and metadata
 
-Run `npm run branding` with Playwright Chromium installed to regenerate the favicon, touch icon, social card and wide 404 landscape from the same pixel art as the homepage. Commit the PNGs in `public/` with any artwork changes. The build copies the PNGs unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
+Run `npm run branding` with Playwright Chromium installed to regenerate the favicon, touch icon, social card and wide sunset illustration from the same pixel art as the homepage. Commit the PNGs in `public/` with any artwork changes. The build copies the PNGs unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
 
 ## Verification
 

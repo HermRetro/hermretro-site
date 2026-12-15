@@ -1,0 +1,3 @@
+# Preserve the exact bytes covered by the game export's SHA-256 checksums.
+public/404.html -text linguist-generated=true
+public/assets/world-404/* -text linguist-generated=true

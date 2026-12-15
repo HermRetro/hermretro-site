@@ -14,10 +14,9 @@ function missingPage(server) {
       )
         return next()
       try {
-        const { root, build } = server.config
-        const dev = !!server.transformIndexHtml
-        const html = await readFile(resolve(root, dev ? '' : build.outDir, '404.html'), 'utf8')
-        const page = dev ? await server.transformIndexHtml('/404.html', html) : html
+        const { root, publicDir, build } = server.config
+        const directory = server.transformIndexHtml ? publicDir : resolve(root, build.outDir)
+        const page = await readFile(resolve(directory, '404.html'))
         res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
         res.end(page)
       } catch (error) {
@@ -27,7 +26,5 @@ function missingPage(server) {
 }
 export default defineConfig({
   appType: 'mpa',
-  optimizeDeps: { exclude: ['@hermretro/hermatic-engine'] },
-  build: { rolldownOptions: { input: ['index.html', '404.html'] } },
   plugins: [{ name: 'missing-page', configureServer: missingPage, configurePreviewServer: missingPage }],
 })

@@ -20,4 +20,5 @@ This repository owns hermretro.com. The HermRetro plugin and HermRetro Recorder 
 ## Development
 
 Run `npm ci` on a fresh checkout and `npm run dev` for local development. Run `npm test` before pushing.
-Keep all source assets in this repository. Do not commit build outputs.
+Keep all site source assets in this repository. Do not commit the website build directory.
+World 4-04 is a versioned game asset. Import it with `npm run import-game` and keep the verified export and manifest together. Edit game sources in the Hermatic project.
