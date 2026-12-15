@@ -38,7 +38,7 @@ After changing the captures, demo inputs or Frog Post ROM, run `npm run tour` wi
 
 Open `/404.html` or a missing path to play. Travel left into the pines or right toward the Observatory. Follow the rope bridge into the woods or visit the cabin behind you. Eight side routes connect the central trail to the canopy, caves, submerged wharf and sky gardens. Waterfall passages link distant areas.
 
-Walk with A and D or the on-screen arrows. Hold Space for higher jumps, use S to descend and W to climb. E activates the current action, including entering the cabin, ringing bells and restoring the Observatory. On touchscreens, nearby actions appear in place of the down arrow. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
+Walk with A and D or the on-screen arrows. Hold Space for higher jumps, use S to descend and W to climb. E activates the current action, including entering the cabin, ringing bells and restoring the Observatory. On touchscreens, nearby actions appear in place of the down arrow. In Lantern Hollow, hold S to dive and Space to swim up. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
 
 Collect any three cartridges and interact at the summit to finish. Keep exploring for all 100 coins, five cartridges and 14 campfires, then return to the Observatory for the secret ending. Switching tabs pauses the game.
 
@@ -54,8 +54,10 @@ Keep World 4-04 on the missing-page response. The homepage and sitemap omit it. 
 - Give each side trail a permanent lowercase ID, a display name, two unused main-trail columns (`from`, `to`), a signed `rise` and one elevation offset per interior column. Negative rises lead up. The optional `style` can reuse an existing trail's artwork, such as `pine-crown`. A pair of `stops` sets the number of discovery points on the two ladders. Passage destinations use a trail ID and a world column.
 - Preserve existing main-trail column numbers, trail IDs and point order. Save keys use main columns, offsets from the start of a side trail, and ladder side and stop numbers. Runtime array indices may change. The original save order is frozen in `legacy.js`. Loading is read-only until the next campfire.
 - `build-atlas.js` checks links, geometry and collectibles. `stream.js` indexes locations by strip and caches nearby scenery. Keep rendering in world coordinates so returning to a trail lines up with its neighbors.
+- For stacked paths, see `src/world/regions/lantern-hollow.js`. Define slopes, boxes, water and connections in world coordinates. Give each persistent discovery a permanent ID. Rebuild latched mechanisms from those IDs when loading a campfire save. Motion restarts on each visit.
+- The shared physics in `src/world/engine/` runs at 120 steps per second. `hollow/play.js` queries nearby terrain and actors. `hollow/stone.js` paints static scenery into 256 × 192 cells as the camera approaches, and `hollow/life.js` draws the moving parts each frame.
 
-Run `node --test tests/atlas.test.mjs tests/explore.test.mjs` for map editing checks, then `npm test` for the full site. The atlas tests include a temporary trail that never ships in the game.
+Run `node --test tests/atlas.test.mjs tests/explore.test.mjs tests/engine.test.mjs` for map editing checks, then `npm test` for the full site. The atlas tests include a temporary trail that never ships in the game.
 
 ## Site artwork and metadata
 
