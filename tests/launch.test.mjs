@@ -206,7 +206,7 @@ for (const [width, height, videoWidth] of [
       const downloads = requests.filter((url) => url.endsWith('.mp4'))
       assert.equal(downloads.length, 1)
       assert.equal(downloads[0].includes('tour-phone-'), videoWidth === 512)
-      assert.match(await page.locator('video').getAttribute('src'), /^blob:/)
+      assert.ok(await page.locator('video').evaluate((v) => v.src.startsWith('data:video/mp4;')))
       assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), videoWidth)
       await page.locator('#tour-toggle').click()
       await page.locator('.chapters button').last().click()

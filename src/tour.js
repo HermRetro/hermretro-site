@@ -21,7 +21,7 @@ export function setupTour(takeOver) {
   let visible = false
   // Scrolling out of view pauses playback without changing the visitor's choice.
   let wanted = !motion.matches
-  let source, download, videoURL
+  let source, download
   let failed = false
   let pendingTime = 0
   const position = () => pendingTime ?? video.currentTime
@@ -52,27 +52,33 @@ export function setupTour(takeOver) {
     download?.abort()
     download = null
     failed = false
-    if (videoURL) {
+    if (video.hasAttribute('src')) {
       video.removeAttribute('src')
       video.load()
-      URL.revokeObjectURL(videoURL)
-      videoURL = null
     }
   }
 
-  // Pages serves the complete MP4 even for a range request. A local blob lets
-  // the browser seek immediately to any chapter once the selected cut arrives.
+  // Pages serves whole MP4s for range requests. Use a local data URL so seeks
+  // work without network ranges or WebKit's intermittent blob decoding failures.
+  function videoData(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(blob)
+    })
+  }
+
   async function loadVideo() {
     const controller = new AbortController()
     download = controller
     try {
       const response = await fetch(source, { signal: controller.signal })
       if (!response.ok) throw Error('Walkthrough unavailable')
-      const blob = await response.blob()
+      const url = await videoData(await response.blob())
       if (controller.signal.aborted) return
-      videoURL = URL.createObjectURL(blob)
       video.preload = 'auto'
-      video.src = videoURL
+      video.src = url
     } catch {
       if (!controller.signal.aborted) failed = true
     } finally {
@@ -86,8 +92,8 @@ export function setupTour(takeOver) {
   function sync() {
     const shown =
       (visible || expanded()) && !document.hidden && !$('#player').open && !$('#install').open
-    if (shown && !download && !videoURL && !failed) loadVideo()
-    if (!shown || !wanted || !videoURL || failed || position() >= duration) {
+    if (shown && !download && !video.hasAttribute('src') && !failed) loadVideo()
+    if (!shown || !wanted || !video.hasAttribute('src') || failed || position() >= duration) {
       video.pause()
     } else if (video.paused) {
       video.play().catch((error) => {

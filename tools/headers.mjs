@@ -13,7 +13,7 @@ export function releaseHeaders(dist) {
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval'",
     ["style-src 'self'", ...styles].join(' '),
-    "media-src 'self' blob:",
+    "media-src 'self' data:",
     "img-src 'self' data:",
     "font-src 'self' data:",
     "object-src 'none'",
