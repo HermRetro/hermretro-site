@@ -21,7 +21,8 @@ export function setupTour(takeOver) {
   let visible = false
   // Scrolling out of view pauses playback without changing the visitor's choice.
   let wanted = !motion.matches
-  let source
+  let source, download, videoURL
+  let failed = false
   let pendingTime = 0
   const position = () => pendingTime ?? video.currentTime
   const duration = Number(seek.max)
@@ -36,24 +37,57 @@ export function setupTour(takeOver) {
     const t = position()
     const current = chapters.find((b) => t >= Number(b.dataset.time))
     for (const button of chapters) button.setAttribute('aria-pressed', String(current === button))
-    const action = video.error ? 'Retry' : t >= duration ? 'Replay' : video.paused ? 'Play' : 'Pause'
+    const paused = download ? !wanted : video.paused
+    const action = failed ? 'Retry' : t >= duration ? 'Replay' : paused ? 'Play' : 'Pause'
     toggle.dataset.icon = action.toLowerCase()
     toggle.setAttribute('aria-label', action + ' walkthrough')
     progress()
     seek.setAttribute('aria-valuetext', Math.floor(t) + ' seconds, ' + current.textContent)
-    play.hidden = !video.error && t < playAt
-    const label = video.error ? 'Play Frog Post' : 'Take over'
+    play.hidden = !failed && t < playAt
+    const label = failed ? 'Play Frog Post' : 'Take over'
     if (play.textContent !== label) play.textContent = label
+  }
+
+  function releaseVideo() {
+    download?.abort()
+    download = null
+    failed = false
+    if (videoURL) {
+      video.removeAttribute('src')
+      video.load()
+      URL.revokeObjectURL(videoURL)
+      videoURL = null
+    }
+  }
+
+  // Pages serves the complete MP4 even for a range request. A local blob lets
+  // the browser seek immediately to any chapter once the selected cut arrives.
+  async function loadVideo() {
+    const controller = new AbortController()
+    download = controller
+    try {
+      const response = await fetch(source, { signal: controller.signal })
+      if (!response.ok) throw Error('Walkthrough unavailable')
+      const blob = await response.blob()
+      if (controller.signal.aborted) return
+      videoURL = URL.createObjectURL(blob)
+      video.preload = 'auto'
+      video.src = videoURL
+    } catch {
+      if (!controller.signal.aborted) failed = true
+    } finally {
+      if (download === controller) {
+        download = null
+        update()
+      }
+    }
   }
 
   function sync() {
     const shown =
       (visible || expanded()) && !document.hidden && !$('#player').open && !$('#install').open
-    if (shown && !video.hasAttribute('src')) {
-      video.preload = 'auto'
-      video.src = source
-    }
-    if (!shown || !wanted || video.error || position() >= duration) {
+    if (shown && !download && !videoURL && !failed) loadVideo()
+    if (!shown || !wanted || !videoURL || failed || position() >= duration) {
       video.pause()
     } else if (video.paused) {
       video.play().catch((error) => {
@@ -80,11 +114,8 @@ export function setupTour(takeOver) {
     if (video.hasAttribute('poster')) video.poster = phone ? phonePoster : poster
     // Carry the playhead across a change of aspect ratio, including mid-seek.
     pendingTime = position()
-    if (video.hasAttribute('src')) {
-      video.removeAttribute('src')
-      video.load()
-      sync()
-    }
+    releaseVideo()
+    sync()
   }
 
   // Native timeupdate is too coarse for the moving thumb. Keep labels on the slower event.
@@ -107,12 +138,15 @@ export function setupTour(takeOver) {
     if (pendingTime !== null) jump(pendingTime)
     sync()
   }
-  for (const event of ['timeupdate', 'play', 'pause', 'ended', 'error'])
-    video.addEventListener(event, update)
+  video.onerror = () => {
+    failed = true
+    update()
+  }
+  for (const event of ['timeupdate', 'play', 'pause', 'ended']) video.addEventListener(event, update)
   toggle.onclick = () => {
-    wanted = video.paused || video.ended || !!video.error
+    wanted = download ? !wanted : video.paused || video.ended || failed
     if (wanted && !visible && !expanded()) host.scrollIntoView({ block: 'center' })
-    if (video.error) video.load()
+    if (failed) releaseVideo()
     if (position() >= duration) jump(0)
     sync()
   }
@@ -159,9 +193,9 @@ export function setupTour(takeOver) {
   play.onclick = async () => {
     wanted = false
     video.pause()
-    const seconds = video.error ? 0 : Math.max(0, position() - playAt)
+    const seconds = failed ? 0 : Math.max(0, position() - playAt)
     await collapse()
-    takeOver(seconds, video.error ? null : video)
+    takeOver(seconds, failed ? null : video)
   }
   const preview = new IntersectionObserver(
     ([entry]) => {

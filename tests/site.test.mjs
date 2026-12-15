@@ -41,21 +41,6 @@ async function openSite(t, width, height, dpr = 1, controlTime = false, touch = 
     const file = pathname === '/' ? '/index.html' : pathname
     try {
       const asset = fileURLToPath(new URL('../dist' + file, import.meta.url))
-      const range = route.request().headers().range
-      if (file.endsWith('.mp4') && range) {
-        const bytes = await readFile(asset)
-        const [start, limit] = range.slice(6).split('-')
-        const end = Math.min(limit ? Number(limit) : bytes.length - 1, bytes.length - 1)
-        return await route.fulfill({
-          status: 206,
-          contentType: 'video/mp4',
-          headers: {
-            'accept-ranges': 'bytes',
-            'content-range': 'bytes ' + start + '-' + end + '/' + bytes.length,
-          },
-          body: bytes.subarray(Number(start), end + 1),
-        })
-      }
       await route.fulfill({ path: asset, headers: common })
     } catch {
       errors.push(file)

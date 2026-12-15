@@ -37,8 +37,13 @@ async function open(t, width, height) {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (message) => {
-    if (message.type() === 'error' && !message.text().includes('404 (Not Found)'))
-      errors.push(message.text())
+    if (message.type() !== 'error') return
+    if (
+      message.location().url === origin + '/missing/deep/trail' &&
+      message.text().includes('status of 404')
+    )
+      return
+    errors.push(message.text())
   })
   page.on('response', (response) => {
     if (response.status() >= 400 && response.url() !== origin + '/missing/deep/trail')
@@ -51,7 +56,7 @@ async function open(t, width, height) {
   return page
 }
 
-test('Pages headers protect nested errors, allow byte ranges and cache only fingerprinted assets', async () => {
+test('Pages headers protect nested errors, deliver video and cache only fingerprinted assets', async () => {
   const { assets, text } = releaseHeaders('dist')
   assert.equal(readFileSync('dist/_headers', 'utf8'), text)
   assert.ok(assets.length > 0)
@@ -72,21 +77,31 @@ test('Pages headers protect nested errors, allow byte ranges and cache only fing
     })
     const headers = new Headers(response.headers())
     if (staging && path === '/') assert.match(headers.get('x-robots-tag'), /noindex/i)
-    assert.equal(response.status(), missing ? 404 : video ? 206 : 200, path)
+    // Pages returns a full file for Range, while Vite serves partial content.
+    const partial = video && !staging
+    assert.equal(response.status(), missing ? 404 : partial ? 206 : 200, path)
     assert.equal(
       headers.get('cache-control'),
-      assets.includes(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
+      missing && staging
+        ? 'no-store'
+        : assets.includes(path)
+          ? 'public, max-age=31536000, immutable'
+          : 'no-cache',
       path,
     )
     assert.equal(headers.get('x-content-type-options'), 'nosniff')
     const csp = headers.get('content-security-policy')
     assert.match(csp, /frame-ancestors 'none'/)
     assert.doesNotMatch(csp, /'unsafe-(inline|eval)'/)
-    if (video) assert.match(headers.get('content-range'), /^bytes 0-31\//)
+    if (partial) assert.match(headers.get('content-range'), /^bytes 0-31\//)
+    if (video) assert.match(headers.get('content-type'), /^video\/mp4/)
     if (path.endsWith('.wasm')) assert.match(headers.get('content-type'), /application\/wasm/)
     const body = await response.body()
     if (missing) assert.deepEqual(body, readFileSync('dist/404.html'))
-    if (video) assert.equal(body.length, 32)
+    if (video) {
+      const bytes = readFileSync('dist' + path)
+      assert.ok(body.equals(partial ? bytes.subarray(0, 32) : bytes), path)
+    }
   }
 })
 
@@ -188,6 +203,10 @@ for (const [width, height, videoWidth] of [
       await page.locator('.copy .watch').click()
       await page.locator('#tour-toggle').click()
       await page.waitForFunction(() => document.querySelector('video').currentTime > 0.15)
+      const downloads = requests.filter((url) => url.endsWith('.mp4'))
+      assert.equal(downloads.length, 1)
+      assert.equal(downloads[0].includes('tour-phone-'), videoWidth === 512)
+      assert.match(await page.locator('video').getAttribute('src'), /^blob:/)
       assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), videoWidth)
       await page.locator('#tour-toggle').click()
       await page.locator('.chapters button').last().click()
