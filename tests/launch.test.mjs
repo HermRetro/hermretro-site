@@ -4,27 +4,21 @@ import { test, before, after } from 'node:test'
 import { chromium, request } from 'playwright-core'
 import { preview } from 'vite'
 import { releaseHeaders } from '../tools/headers.mjs'
-import { checkAccess, signIn } from '../tools/staging.mjs'
 import { controlClock, checkArrival, checkTouchPlay, checkCampfires } from './journeys.mjs'
 import { canonical, checkRedirects } from '../tools/redirects.mjs'
 
 const live = process.argv[2] === '--live'
-const staging = process.argv[2] === '--staging'
-const hosted = staging || live
-let browser, server, origin, storageState, client
+let browser, server, origin, client
 before(async () => {
   if (live) {
     await checkRedirects()
     origin = canonical
-  } else if (staging) {
-    origin = await checkAccess(process.argv[3])
   } else {
     server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
     origin = 'http://127.0.0.1:' + server.httpServer.address().port
   }
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: !staging })
-  if (staging) storageState = await signIn(browser, origin)
-  client = await request.newContext({ storageState })
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
+  client = await request.newContext()
 })
 after(async () => {
   await client?.dispose()
@@ -34,7 +28,6 @@ after(async () => {
 
 async function open(t, width, height) {
   const page = await browser.newPage({
-    storageState,
     viewport: { width, height },
     hasTouch: width < 900,
     isMobile: width < 900,
@@ -86,14 +79,13 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
       headers: video ? { Range: 'bytes=0-31' } : { Accept: 'text/html' },
     })
     const headers = new Headers(response.headers())
-    if (staging && path === '/') assert.match(headers.get('x-robots-tag'), /noindex/i)
-    // Pages returns a full file for Range, while Vite serves partial content.
     if (live && !missing) assert.doesNotMatch(headers.get('x-robots-tag') ?? '', /noindex|none/i)
-    const partial = video && !hosted
+    // A cold Pages edge can send the full MP4. A warm edge can honor Range.
+    const partial = video && (!live || response.status() === 206)
     assert.equal(response.status(), missing ? 404 : partial ? 206 : 200, path)
     assert.equal(
       headers.get('cache-control'),
-      missing && hosted
+      missing && live
         ? 'no-store'
         : assets.includes(path)
           ? 'public, max-age=31536000, immutable'
@@ -104,18 +96,25 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
     const csp = headers.get('content-security-policy')
     assert.match(csp, /frame-ancestors 'none'/)
     assert.doesNotMatch(csp, /'unsafe-(inline|eval)'/)
-    if (partial) assert.match(headers.get('content-range'), /^bytes 0-31\//)
     if (video) assert.match(headers.get('content-type'), /^video\/mp4/)
     if (path.endsWith('.wasm')) assert.match(headers.get('content-type'), /application\/wasm/)
     const body = await response.body()
     if (missing) assert.ok(body.equals(readFileSync('dist/404.html')), path)
-    if (hosted && !video && !missing) {
+    if (live && !video && !missing) {
       const file = path === '/' ? '/index.html' : path
       assert.ok(body.equals(readFileSync('dist' + file)), 'Deployment differs from build at ' + path)
     }
     if (video) {
       const bytes = readFileSync('dist' + path)
-      assert.ok(body.equals(partial ? bytes.subarray(0, 32) : bytes), path)
+      if (partial) {
+        assert.equal(headers.get('content-range'), 'bytes 0-31/' + bytes.length, path)
+        assert.ok(body.equals(bytes.subarray(0, 32)), path)
+      }
+      if (!partial || live) {
+        const full = partial ? await client.get(origin + path, { maxRedirects: 0 }) : response
+        assert.equal(full.status(), 200, path)
+        assert.ok((await full.body()).equals(bytes), path)
+      }
     }
   }
 })
