@@ -741,6 +741,61 @@ test('Revisiting the starting camp saves the cabin coin, while pausing and respa
   assert.equal(await counter.textContent(), '1/100')
 })
 
+test('Campfire confirmation rises and expires, stays still with reduced motion and requires a save', async (t) => {
+  const page = await openSite(t, 390, 844, 2, true, true)
+  const sample = (ms) =>
+    page.evaluate((ms) => {
+      window.advance(ms)
+      const canvas = document.querySelector('#game')
+      const { width, height } = canvas
+      const { data } = canvas.getContext('2d').getImageData(0, 0, width, height)
+      // Read the checkmark and the bright core of the flare from the rendered pixels.
+      let checkY = null,
+        flare = false
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] !== 255 || data[i + 3] !== 255) continue
+        if (data[i + 1] === 218 && data[i + 2] === 86) checkY = Math.floor(i / (4 * width))
+        if (data[i + 1] === 248 && data[i + 2] === 188) flare = true
+      }
+      return { checkY, flare }
+    }, ms)
+  const arrive = async () => {
+    await page.keyboard.down('d')
+    await page.evaluate(() => {
+      for (let i = 0; i < 17; i++) window.advance(250)
+    })
+    await page.keyboard.up('d')
+    return sample(200)
+  }
+  const idle = { checkY: null, flare: false }
+  await page.goto('https://site.test/404.html')
+  assert.deepEqual(await sample(50), idle)
+  const lit = await arrive()
+  assert.ok(lit.flare && lit.checkY !== null)
+  await sample(250)
+  const rising = await sample(250)
+  assert.ok(!rising.flare && rising.checkY !== null && rising.checkY < lit.checkY)
+  await sample(250)
+  assert.deepEqual(await sample(250), idle)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  assert.deepEqual(await sample(50), idle)
+  const still = await arrive()
+  assert.ok(!still.flare && still.checkY !== null)
+  assert.deepEqual(await sample(250), still)
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.reload()
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    }
+    window.advance()
+  })
+  assert.deepEqual(await arrive(), idle)
+})
+
 test('World 4-04 can run and jump with two independent touches', async (t) => {
   if (browser.browserType() !== chromium) return t.skip('Multi-touch injection uses Chromium CDP')
   const page = await openSite(t, 390, 844, 2, true, true)
