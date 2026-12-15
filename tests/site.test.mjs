@@ -224,6 +224,9 @@ test('Phone browser bar resize preserves the studio and the character landing', 
   await page.waitForSelector('#tour.expanded')
   await page.locator('#expand').tap()
   await page.waitForSelector('#tour:not(.expanded)')
+  // Firefox can restore the portrait viewport after the fullscreenchange event.
+  // Wait for that restore before issuing the separate landscape rotation.
+  await page.waitForFunction(() => innerWidth === 390 && innerHeight === 770)
   await page.setViewportSize({ width: 844, height: 390 })
   await page.waitForFunction(() => {
     const v = document.querySelector('video')
