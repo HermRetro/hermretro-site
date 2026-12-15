@@ -5,17 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "apply-world": "node tools/apply-world.mjs",
     "branding": "node tools/branding.mjs",
     "tour": "node tools/tour.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "npm run build && node --test tests/*.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "pin-engine": "node tools/pin-engine.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.63.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "vite": "8.3.4"
+  },
+  "dependencies": {
+    "@hermretro/hermatic-engine": "file:vendor/hermatic-engine-ae5aee2ef6cd22b294f6998369a6b223a22f2cad.tgz"
   }
 }

@@ -46,46 +46,20 @@ Reaching any campfire, including a previously lit one, saves discoveries in this
 
 Vite builds `404.html` as a second entry point. The dev and preview servers return it with status 404 for missing page requests. The page includes a static landscape and home link if JavaScript is unavailable.
 
-### Living world
+### Engine updates
 
-The clock starts at 17:30 when play begins. A day takes 30 minutes of active play. A map, pause or hidden tab stops the simulation. The moon and sun button jumps to 23:30 or sunset, then time continues. Weather fronts move east, turning to snow at altitude. The current time, forecast and animal positions are local to this visit.
+[Hermatic Engine](https://github.com/HermRetro/hermatic-engine) owns the engine, World 4-04, editor, map, saves and gameplay tests. Run `npm run dev` in that repository to work on the game at `http://localhost:5174/404.html` or use `http://localhost:5174/editor/`. The editor is a development tool. Keep the game off the homepage and sitemap.
 
-Seven optional entrances respond to the time, weather or a celestial event. Entering one keeps it open even after conditions change. Climb to its upper floor to awaken a shrine. The map marks discovered entrances with a star, which brightens when the shrine is awake. These discoveries follow the existing campfire rules and leave the original completion requirements unchanged.
+The website uses a source archive pinned by full Git commit and npm integrity digest. Fresh builds need neither an engine checkout nor private GitHub credentials. The archive excludes the editor and tests. The site supplies its own font, favicon and fallback landscape.
 
-The fixed-step loop updates nearby wildlife at 30 Hz and distant habitats at 1 Hz. `src/world/nature/` owns the clock, forecast sampling, habitats, sky, weather and optional rooms. Use `forecastAt` for location-specific conditions so a door, its artwork and the weather use the same front. Run `node --test tests/nature.test.mjs` to exercise the cycles and play through each optional route.
+To update the pin after testing an engine commit on `dev`, run the following from a clean site checkout. The engine checkout defaults to `../hermatic-engine`. Pass another path after the commit ID if needed.
 
-### Rendering World 4-04
+```sh
+npm run pin-engine -- <full-engine-commit-id>
+npm test
+```
 
-The landscape and interiors use Canvas pixel art. The character keeps a separate 104 × 104 sprite layer. `src/world/lighting/` draws lights, mist, reflections and particles on the game’s pixel grid. WebGL2 draws one batch per visible space. Canvas handles the editor map, devices without WebGL2 and graphics context loss. Inspect the `data-renderer` attribute of `#game` in the browser to see which renderer is active.
-
-Call `emit` while painting a visible, active fixture. The light follows the current camera translation. Add a reflective surface in `water.js` using its left edge, right edge, waterline, depth and opacity in local pixels. Keep animated particles in world coordinates and use the scene clock so they pause with gameplay. The batch holds 12,288 primitives and culls offscreen work. Run `npm test` to check both renderers, locked rooms, water masks, reduced motion and the editor playtest.
-
-### Visual world editor
-
-Open Living world in the inspector to preview a time, weather or event on the map and in Play. Preview choices stay out of the saved document. Regional cycle sets a preferred front for every second weather interval and an extra daily event for the selected zone. Auto restores the natural schedule. Use Place to add wildlife habitats on the main trail. Nocturnal animals, frogs and butterflies appear under their preferred conditions.
-
-Run `npm run dev` and open `/editor/` on the Vite development server. Only the checked-in map is part of the game build. The editor, playtest frame and save endpoint are development tools.
-
-- Pick a location, a trail or a spot on the overview. Drag empty space to pan, use the wheel or zoom buttons to scale, and toggle the grid, geometry or moonlight. On narrow screens, the two panel buttons open Locations and Inspector.
-- Drag a round terrain point to reshape a slope. Square points follow the hand-painted shore, bridge joins or fixed puzzle floors. Select an object, vine or machine to adjust its position. Terrain mode also outlines the cavern collision boxes.
-- Choose Trail, set Above or Below and select two unused main path points. The inspector edits the new trail’s name, rise and artwork. Passage links a main point to an interior point of a side trail. Select either endpoint to jump to the other end. Deleting an added trail removes its dependent objects and passages in the same undo step.
-- Place scenery on a nearby path. Wildlife and campfires use the main trail. Coins and campfires snap to discovery points. Play from here starts on the selected path. Start sets a temporary marker for Play. Each playtest runs the game with a private in-memory save.
-- Use Ctrl/Cmd Z to undo, Ctrl/Cmd Shift Z to redo, Delete to remove a selected prop, G for grid, H for geometry and P to play. A browser draft survives reloads on the same origin. Import validates a JSON copy before replacing the draft.
-
-On localhost, Save validates and replaces only `src/world/design.json`. If the file has changed elsewhere, export the draft before reloading. On a network address, Save copy downloads the map. Import that file into the localhost editor and save, or run `npm run apply-world -- /path/to/design.json` from this repository. Review the diff, play the edited routes and run `npm test` before committing. The editor never pushes changes.
-
-### Expanding the hidden game
-
-Keep World 4-04 on the missing-page response. The homepage and sitemap omit it. The build needs no separate game route.
-
-- Edit a region in `src/world/regions/`. Register new regions west to east in `index.js`. Each profile row spans 440 world pixels with four elevation samples. Column `i` is centered at `110 * i + 55`. Regions must join without gaps. The original lake has a hand-drawn floor curve in `sunset-lake.js`.
-- Give each side trail a permanent lowercase ID, a display name, two unused main-trail columns (`from`, `to`), a signed `rise` and one elevation offset per interior column. Negative rises lead up. The optional `style` can reuse an existing trail's artwork, such as `pine-crown`. A pair of `stops` sets the number of discovery points on the two ladders. Passage destinations use a trail ID and a world column.
-- Preserve existing main-trail column numbers, trail IDs and point order. Save keys use main columns, offsets from the start of a side trail, and ladder side and stop numbers. Runtime array indices may change. The original save order is frozen in `legacy.js`. Loading is read-only until the next campfire.
-- `build-atlas.js` checks links, geometry and collectibles. `stream.js` indexes locations by strip and caches nearby scenery. Keep rendering in world coordinates so returning to a trail lines up with its neighbors.
-- For stacked paths, see `src/world/regions/lantern-hollow.js`. Define slopes, boxes, water and connections in world coordinates. Give each persistent discovery a permanent ID. Rebuild latched mechanisms from those IDs when loading a campfire save. Motion restarts on each visit.
-- The shared physics in `src/world/engine/` runs at 120 steps per second. `hollow/play.js` queries nearby terrain and actors. `hollow/stone.js` paints static scenery into 256 × 192 cells as the camera approaches, and `hollow/life.js` draws the moving parts each frame.
-
-Run `node --test tests/atlas.test.mjs tests/explore.test.mjs tests/engine.test.mjs` for map editing checks, then `npm test` for the full site. The atlas tests include a temporary trail that never ships in the game.
+Review the archive replacement, both package files and the synchronized `404.html` shell. Commit them together on the website’s `dev` branch. Engine and website releases are independent.
 
 ## Site artwork and metadata
 

@@ -1,4 +1,3 @@
-import { editorServer } from './tools/world-file.mjs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
@@ -9,8 +8,6 @@ function missingPage(server) {
   return () =>
     server.middlewares.use(async (req, res, next) => {
       if (
-        (server.transformIndexHtml &&
-          ['/editor/', '/editor/index.html', '/editor/frame.html'].includes(req.url.split('?')[0])) ||
         !req.headers.accept?.includes('text/html') ||
         !['GET', 'HEAD'].includes(req.method) ||
         ['/index.html', '/404.html'].includes(req.url.split('?')[0])
@@ -30,9 +27,7 @@ function missingPage(server) {
 }
 export default defineConfig({
   appType: 'mpa',
+  optimizeDeps: { exclude: ['@hermretro/hermatic-engine'] },
   build: { rolldownOptions: { input: ['index.html', '404.html'] } },
-  plugins: [
-    { name: 'world-editor', configureServer: editorServer },
-    { name: 'missing-page', configureServer: missingPage, configurePreviewServer: missingPage },
-  ],
+  plugins: [{ name: 'missing-page', configureServer: missingPage, configurePreviewServer: missingPage }],
 })
