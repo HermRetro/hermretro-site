@@ -40,7 +40,7 @@ Open `/404.html` or a missing path to play. Travel left into the pines or right 
 
 Walk with A and D or tap the scenery. Hold Space for higher jumps, use S to descend and W to climb. E activates the current action, including entering the cabin, ringing bells and restoring the Observatory. Explore takes a guided walk through the lake district. Move manually or choose Stop to take over. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
 
-Collect any three cartridges and interact at the summit to finish. Keep exploring for all 100 coins, five cartridges and 14 campfires, then return to the Observatory for the secret ending. The map, collectibles, best time and last lit camp are saved in this browser when local storage is available. New game in the map or pause menu resets the adventure after confirmation and keeps the best time.
+Collect any three cartridges and interact at the summit to finish. Keep exploring for all 100 coins, five cartridges and 14 campfires, then return to the Observatory for the secret ending. Campfires act as checkpoints for the current visit. Switching tabs pauses the game. Reloading, returning after leaving the page or confirming New game starts a fresh run at Sunset Lake.
 
 Vite builds `404.html` as a second entry point. The dev and preview servers return it with status 404 for missing page requests. The page includes a static landscape and home link if JavaScript is unavailable.
 

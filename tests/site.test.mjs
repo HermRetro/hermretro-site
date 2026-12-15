@@ -68,7 +68,7 @@ async function openSite(t, width, height, dpr = 1, controlTime = false, touch = 
         frame = callback
         return 1
       }
-      window.advance = () => frame((now += 50))
+      window.advance = (ms = 50) => frame((now += ms))
     })
   await page.goto('https://site.test/')
   await page.evaluate(() => document.fonts.ready)
@@ -620,7 +620,7 @@ test('Missing device and cartridge art leave the game and other finishes usable'
   assert.match(await page.locator('.device img').first().getAttribute('src'), /clear-blue/)
 })
 
-test('World 4-04 keeps coins, pauses for the elevation map and reloads at camp', async (t) => {
+test('World 4-04 keeps progress through map, focus and viewport changes until New game', async (t) => {
   const page = await openSite(t, 1280, 800, 1, true)
   await page.goto('https://site.test/404.html')
   const scene = page.locator('#scene')
@@ -643,16 +643,57 @@ test('World 4-04 keeps coins, pauses for the elevation map and reloads at camp',
   assert.equal(await page.locator('#time').textContent(), time)
   await page.keyboard.press('Escape')
   assert.equal(await scene.getAttribute('data-phase'), 'playing')
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  assert.equal(await scene.getAttribute('data-phase'), 'paused')
+  await steps(20)
+  assert.equal(await page.locator('#time').textContent(), time)
+  await page.locator('#resume').click()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.reload()
   assert.equal(await page.locator('#counter').textContent(), '1/100')
   await page.locator('#map').click()
   await page.locator('#again').click()
   assert.equal(await scene.getAttribute('data-phase'), 'confirm')
   await page.locator('#again').click()
   assert.equal(await page.locator('#counter').textContent(), '0/100')
+})
+
+test('World 4-04 starts fresh on reload, browser Back and cached page restoration', async (t) => {
+  const page = await openSite(t, 390, 844, 1, true)
+  const scene = page.locator('#scene')
+  async function checkStart() {
+    assert.equal(await scene.getAttribute('data-region'), 'Sunset Lake')
+    assert.equal(await scene.getAttribute('data-phase'), 'playing')
+    assert.equal(await page.locator('#counter').textContent(), '0/100')
+    assert.ok(await page.locator('#time').isHidden())
+    assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0])
+  }
+  async function walk() {
+    await page.evaluate(() => window.advance())
+    await page.keyboard.down('d')
+    await page.evaluate(() => {
+      for (let i = 0; i < 40; i++) window.advance(250)
+    })
+    await page.keyboard.up('d')
+    assert.equal(await scene.getAttribute('data-region'), 'Twilight Ruins')
+    assert.notEqual(await page.locator('#counter').textContent(), '0/100')
+  }
+  await page.goto('https://site.test/404.html')
+  await walk()
+  await page.reload()
+  await checkStart()
+  await walk()
   await page.locator('#home').click()
   await page.waitForURL('https://site.test/')
+  await page.goBack()
+  await checkStart()
+  // Browser automation may disable the back/forward cache. Exercise its event explicitly.
+  await walk()
+  await page.keyboard.press('m')
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+  )
+  await checkStart()
+  assert.ok(await page.locator('#journal').isHidden())
 })
 
 test('World 4-04 can run and jump with two independent touches', async (t) => {
@@ -731,25 +772,30 @@ test('Dusk Trail responds to taps and the guided walk can be interrupted', async
     }
   }
 })
-test('Every camp renders, including the high passes and the deep caverns', async (t) => {
+test('Every camp renders and lights in one uninterrupted walk across the world', async (t) => {
   const page = await openSite(t, 844, 390, 1, true)
-  const { camps } = await import('../src/world/atlas.js')
-  const { saveKey } = await import('../src/world/game.js')
-  for (const camp of camps) {
+  const { camps, left, right, start } = await import('../src/world/atlas.js')
+  const { speed } = await import('../src/world/game.js')
+  await page.goto('https://site.test/404.html')
+  await page.evaluate(() => window.advance())
+  for (const [key, distance] of [
+    ['a', start.x - left],
+    ['d', right - left],
+  ]) {
+    await page.keyboard.down(key)
     await page.evaluate(
-      ({ key, id }) =>
-        localStorage.setItem(
-          key,
-          JSON.stringify({ checkpoint: id, coins: [], carts: [], fires: [], seen: [], elapsed: 1 }),
-        ),
-      { key: saveKey, id: camp.id },
+      (frames) => {
+        for (let i = 0; i < frames; i++) window.advance(250)
+      },
+      Math.ceil((distance * 4) / speed) + 1,
     )
-    await page.goto('https://site.test/404.html')
-    await page.evaluate(() => {
-      window.advance()
-      window.advance()
-    })
+    await page.keyboard.up(key)
+    await page.keyboard.press('r')
     assert.ok(await page.locator('#avatar').isVisible())
     assert.equal(await page.locator('#scene').getAttribute('data-phase'), 'playing')
   }
+  await page.keyboard.press('m')
+  assert.ok(
+    (await page.locator('#stats').textContent()).endsWith(`${camps.length}/${camps.length} fires`),
+  )
 })
