@@ -46,6 +46,17 @@ Reaching any campfire, including a previously lit one, saves discoveries in this
 
 Vite builds `404.html` as a second entry point. The dev and preview servers return it with status 404 for missing page requests. The page includes a static landscape and home link if JavaScript is unavailable.
 
+### Expanding the hidden game
+
+Keep World 4-04 on the missing-page response. The homepage and sitemap omit it. The build needs no separate game route.
+
+- Edit a region in `src/world/regions/`. Register new regions west to east in `index.js`. Each profile row spans 440 world pixels with four elevation samples. Column `i` is centered at `110 * i + 55`. Regions must join without gaps. The original lake has a hand-drawn floor curve in `sunset-lake.js`.
+- Give each side trail a permanent lowercase ID, a display name, two unused main-trail columns (`from`, `to`), a signed `rise` and one elevation offset per interior column. Negative rises lead up. The optional `style` can reuse an existing trail's artwork, such as `pine-crown`. A pair of `stops` sets the number of discovery points on the two ladders. Passage destinations use a trail ID and a world column.
+- Preserve existing main-trail column numbers, trail IDs and point order. Save keys use main columns, offsets from the start of a side trail, and ladder side and stop numbers. Runtime array indices may change. The original save order is frozen in `legacy.js`. Loading is read-only until the next campfire.
+- `build-atlas.js` checks links, geometry and collectibles. `stream.js` indexes locations by strip and caches nearby scenery. Keep rendering in world coordinates so returning to a trail lines up with its neighbors.
+
+Run `node --test tests/atlas.test.mjs tests/explore.test.mjs` for map editing checks, then `npm test` for the full site. The atlas tests include a temporary trail that never ships in the game.
+
 ## Site artwork and metadata
 
 Run `npm run branding` with Playwright Chromium installed to regenerate the favicon, touch icon, social card and wide 404 landscape from the same pixel art as the homepage. Commit the PNGs in `public/` with any artwork changes. The build copies the PNGs unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.

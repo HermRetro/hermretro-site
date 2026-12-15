@@ -516,6 +516,8 @@ test('The production page exposes crawlable metadata and full-size share art', a
   const sitemap = await readFile(new URL('../dist/sitemap.xml', import.meta.url), 'utf8')
   assert.ok(robots.includes('Sitemap: ' + home + 'sitemap.xml'))
   assert.ok(sitemap.includes('<loc>' + home + '</loc>'))
+  assert.doesNotMatch(sitemap, /\/(404\.html|world\/)/)
+  assert.equal(await page.locator('a[href*="404.html"], a[href*="/world/"]').count(), 0)
 })
 
 test('The 404 and installation guide work without the application bundle', async (t) => {
