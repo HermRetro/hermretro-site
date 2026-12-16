@@ -1,3 +1,4 @@
+import './player.css'
 import { $, all } from '../shared.js'
 import { demoScreen, frameSeconds, resumeDemo } from './demo.js'
 import { loadGame, sound } from './emulator.js'
@@ -5,6 +6,10 @@ import { loadGame, sound } from './emulator.js'
 export const player = $('#player')
 const screen = $('#player canvas').getContext('2d', { alpha: false })
 const controls = all('#player [data-key]')
+const keycaps = all('#player kbd')
+const shell = new Image()
+shell.alt = ''
+shell.onload = () => $('#player .face').prepend(shell)
 const mute = $('#sound')
 const held = new Map()
 const taps = new Set()
@@ -30,7 +35,8 @@ function silence() {
   audio = null
   mute.setAttribute('aria-pressed', 'false')
 }
-mute.onclick = () => {
+mute.onclick = (event) => {
+  if (event.detail) screen.canvas.focus({ preventScroll: true })
   if (audio) return silence()
   audio = sound()
   mute.setAttribute('aria-pressed', 'true')
@@ -43,6 +49,9 @@ function press(source, key) {
 for (const button of controls) {
   button.onpointerdown = (event) => {
     if (event.button !== 0) return
+    // Keep Space and Enter mapped to the game after a mouse press.
+    event.preventDefault()
+    screen.canvas.focus({ preventScroll: true })
     button.setPointerCapture(event.pointerId)
     press(event.pointerId, button.dataset.key)
   }
@@ -91,6 +100,7 @@ function buttons() {
     if (pad.buttons[8]?.pressed) active.add('select')
   }
   for (const button of controls) button.classList.toggle('pressed', active.has(button.dataset.key))
+  for (const cap of keycaps) cap.classList.toggle('pressed', active.has(binding[cap.dataset.code]))
   return active
 }
 
@@ -100,7 +110,7 @@ function stop() {
   silence()
   game?.close()
   game = null
-  for (const button of controls) button.classList.remove('pressed')
+  for (const button of [...controls, ...keycaps]) button.classList.remove('pressed')
 }
 player.addEventListener('close', () => {
   if (!player.open) stop()
@@ -112,11 +122,16 @@ function failed() {
   if (player.open) $('#retry').focus()
 }
 
-export async function startGame(stage, demoTime = 0, video = null) {
+export async function startGame(stage, finish, demoTime = 0, video = null) {
   stop()
   session = new AbortController()
   const { signal } = session
   const slug = stage.dataset.rom
+  // Until the artwork loads, keep the plain, labelled controls available.
+  if (!shell.isConnected || shell.getAttribute('src') !== finish) {
+    shell.remove()
+    shell.src = finish
+  }
   $('#game-title').textContent = stage.querySelector('strong').textContent
   $('#download').href = '/roms/' + slug + '.gbc'
   player.dataset.state = 'loading'
@@ -130,7 +145,7 @@ export async function startGame(stage, demoTime = 0, video = null) {
   }
   if (!player.open) player.showModal()
   screen.canvas.focus({ preventScroll: true })
-  $('#retry').onclick = () => startGame(stage, demoTime)
+  $('#retry').onclick = () => startGame(stage, finish, demoTime)
   try {
     const next = await loadGame(slug, signal)
     if (signal.aborted) return next.close()

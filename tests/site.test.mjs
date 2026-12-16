@@ -124,6 +124,7 @@ test('Studio, cartridge selection and playable demos', async (t) => {
   await page.waitForSelector('#player[data-state=playing]')
   assert.equal(await page.locator('#download').getAttribute('href'), '/roms/frog-post-night.gbc')
   await checkScreen(page)
+  await page.waitForSelector('#player img[src*="nous-black"]')
   await page.locator('#action').click()
   await page.locator('#player .close').click()
   for (let i = 0; i < 3; i++) {
@@ -142,6 +143,9 @@ test('Studio, cartridge selection and playable demos', async (t) => {
   await page.locator('.skin').last().click()
   await page.waitForSelector('.skin:last-child[aria-pressed="true"]')
   assert.match(await page.locator('.device img').first().getAttribute('src'), /clear-blue/)
+  await page.locator('.shelf .launch').click()
+  await page.waitForSelector('#player[data-state=playing] img[src*="clear-blue"]')
+  await checkScreen(page)
 })
 for (const [width, height] of [
   [1280, 800],
@@ -195,6 +199,74 @@ test('Install links and both clipboard paths', async (t) => {
 test('Touch play, rotate, restart, mute, gamepad and keyboard', async (t) => {
   const page = await openSite(t, 390, 844, 2, false, true)
   await checkTouchPlay(page)
+})
+
+test('Portrait tablets keep the guide below the handheld and in view', async (t) => {
+  const page = await openSite(t, 768, 1024)
+  await page.locator('.shelf .launch').click()
+  await page.waitForSelector('#player[data-state=playing] img')
+  const device = await page.locator('.handheld').boundingBox()
+  const guide = await page.locator('.guide').boundingBox()
+  assert.ok(device.y >= 0 && device.y + device.height <= guide.y)
+  assert.ok(guide.y + guide.height <= 1024)
+})
+
+test('The Chromatic buttons and keyboard guide follow the same inputs', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.locator('.shelf .launch').click()
+  await page.waitForSelector('#player[data-state=playing] img[src*="nous-black"]')
+  assert.ok(await page.getByText('Click the device buttons').isVisible())
+  const canvas = page.locator('#player canvas')
+  const initial = await canvas.evaluate((el) => el.toDataURL())
+  const select = page.locator('[data-key=select]')
+  await select.hover()
+  await page.mouse.down()
+  await page.waitForSelector('[data-key=select].pressed')
+  assert.ok(await page.locator('kbd[data-code=ShiftRight].pressed').isVisible())
+  await page.waitForFunction(
+    (before) => document.querySelector('#player canvas').toDataURL() !== before,
+    initial,
+  )
+  await page.mouse.up()
+  await page.waitForSelector('.pressed', { state: 'detached' })
+  for (const [code, button] of [
+    ['Enter', 'start'],
+    ['Space', 'A'],
+    ['KeyZ', 'A'],
+    ['KeyX', 'B'],
+    ['ShiftRight', 'select'],
+    ['ArrowLeft', 'left'],
+    ['ArrowRight', 'right'],
+    ['KeyA', 'left'],
+    ['KeyD', 'right'],
+  ]) {
+    await page.keyboard.down(code)
+    await page.waitForSelector('[data-key=' + button + '].pressed')
+    assert.ok(await page.locator('kbd[data-code=' + code + '].pressed').isVisible(), code)
+    await page.keyboard.up(code)
+    await page.waitForSelector('.pressed', { state: 'detached' })
+  }
+})
+
+test('Physical Start and B buttons play and reset each action cartridge', async (t) => {
+  const page = await openSite(t, 1024, 768)
+  for (const slug of ['dead-letter-lighthouse', 'signal-lost']) {
+    await page.locator('.game[data-rom="' + slug + '"]').click()
+    await page.locator('.shelf .launch').click()
+    await page.waitForSelector('#player[data-state=playing] img')
+    const initial = await page.locator('#player canvas').evaluate((el) => el.toDataURL())
+    await page.locator('[data-key=start]').click()
+    await page.waitForFunction(
+      (before) => document.querySelector('#player canvas').toDataURL() !== before,
+      initial,
+    )
+    await page.locator('[data-key=B]').click()
+    await page.waitForFunction(
+      (before) => document.querySelector('#player canvas').toDataURL() === before,
+      initial,
+    )
+    await page.keyboard.press('Escape')
+  }
 })
 
 test('Cartridge loading can be retried after a failed response', async (t) => {
@@ -540,6 +612,9 @@ test('Missing device and cartridge art leave the game and other finishes usable'
   assert.ok(await page.locator('.device img+img').isVisible())
   await page.locator('.device').click()
   await page.waitForSelector('#player[data-state=playing]')
+  await checkScreen(page)
+  assert.ok((await page.locator('#player img').count()) === 0)
+  await page.locator('[data-key=right]').click()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Clear Blue' }).click()
   await page.waitForSelector('.device img:first-child:not(.missing)')

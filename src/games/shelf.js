@@ -6,7 +6,7 @@ import { startGame } from './player.js'
 
 const stages = all('.game')
 let gameId = 0
-const play = (index) => startGame(stages[index])
+let finish = black
 
 function insertCart(index) {
   const device = $('.device'),
@@ -84,7 +84,8 @@ function setupFinishes() {
         return
       }
       if (requested !== preview) return
-      device.src = preview.src
+      finish = preview.src
+      device.src = finish
       choices.forEach((choice) => choice.setAttribute('aria-pressed', choice === button))
     }
   })
@@ -126,11 +127,13 @@ export function setupGames(onPick) {
     },
     { passive: true },
   )
-  all('.launch').forEach((b) => (b.onclick = () => play(gameId)))
-  $('#try').onclick = () => play(0)
+  $('.shelf .launch').onclick = () => startGame(stages[gameId], finish)
+  $('#try').onclick = () => startGame(stages[0], finish)
   art(1)
   setStep(0)
-  $('.device').onclick = () => play(gameId)
+  const playDevice = () => startGame(stages[gameId], $('.device img').src)
+  $('.slot .launch').onclick = playDevice
+  $('.device').onclick = playDevice
   const arrival = new IntersectionObserver(
     ([entry]) => {
       if (!entry.isIntersecting) return
@@ -145,5 +148,5 @@ export function setupGames(onPick) {
 // Match the cartridge in the walkthrough, even if a different palette was tried earlier.
 export function takeOver(seconds, video) {
   art(1)
-  startGame(stages[0], seconds, video)
+  startGame(stages[0], finish, seconds, video)
 }

@@ -54,7 +54,14 @@ export async function checkScreen(page) {
 export async function checkTouchPlay(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.locator('.device').tap()
-  await page.waitForSelector('#player[data-state=playing]')
+  await page.waitForSelector('#player[data-state=playing] .face img')
+  assert.equal(
+    await page.locator('.face img').getAttribute('src'),
+    await page
+      .locator('.device img')
+      .first()
+      .evaluate((img) => img.src),
+  )
   await checkScreen(page)
   const start = await page.locator('#player canvas').evaluate((c) => c.toDataURL())
   const changed = () =>
