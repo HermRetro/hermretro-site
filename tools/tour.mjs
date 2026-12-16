@@ -70,7 +70,7 @@ function render(phone, input) {
     '-filter_complex', filters.join(';'),
     '-map', '0:v', '-frames:v', '1', 'assets/studio/idea' + suffix + '.png',
     '-map', '[tour]', '-an', '-c:v', 'libx264', '-threads', '4', '-pix_fmt', 'yuv420p', '-crf', '21',
-    '-g', String(fps * 2), '-force_key_frames', [0, 7, 23, 31, playAt].join(','), '-movflags', '+faststart',
+    '-g', String(fps * 3), '-force_key_frames', [0, 7, 23, 31, playAt].join(','), '-movflags', '+faststart',
     'assets/studio/tour' + suffix + '.mp4',
   ], { input, stdio: ['pipe', 'inherit', 'inherit'] })
 }
