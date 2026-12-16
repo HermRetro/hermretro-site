@@ -1,1 +1,0 @@
-import{V as e}from"./entry-BxOLbriR.js";import{t}from"./chunk-DoN1Btx8.js";import{n,t as r}from"./chunk-QXS2QAHt.js";var i=t(e,{"prism-lens":{draw:r,radius:34},"prism-mirror":{draw:n,radius:110}});export{i as paint};
