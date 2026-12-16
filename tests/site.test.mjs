@@ -107,23 +107,78 @@ for (const [width, height, dpr] of [
     await page.waitForFunction(() => scrollY === 0)
   })
 }
+for (const width of [1280, 390]) {
+  test('Shelf is display-only and the Chromatic selector wraps at ' + width, async (t) => {
+    const page = await openSite(t, width, 800)
+    await page.locator('.picks').scrollIntoViewIfNeeded()
+    for (const game of await page.locator('.game').all()) {
+      const box = await game.boundingBox()
+      assert.equal(await game.evaluate((el) => getComputedStyle(el).pointerEvents), 'none')
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      assert.ok(await page.locator('#player').isHidden())
+      assert.equal(await page.locator('.tray').getAttribute('data-rom'), 'apex-sprint-gp')
+    }
+    const screen = page.locator('.device > img+img')
+    const apex = await screen.getAttribute('src')
+    await page.getByRole('button', { name: 'Previous cartridge' }).click()
+    assert.notEqual(await screen.getAttribute('src'), apex)
+    assert.equal(await page.locator('.label b').textContent(), 'Clover Cup')
+    await page.getByRole('button', { name: 'Next cartridge' }).click()
+    assert.equal(await screen.getAttribute('src'), apex)
+    const [tray, button] = await Promise.all(
+      ['.tray', '.slot .launch'].map((s) => page.locator(s).boundingBox()),
+    )
+    assert.ok(
+      Math.abs(tray.x + tray.width / 2 - button.x - button.width / 2) < 1 &&
+        button.y > tray.y + tray.height,
+    )
+  })
+}
+test('Phone playtest respects reduced motion and leaves the selected cartridge in place', async (t) => {
+  const page = await openSite(t, 390, 844)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: 'Next cartridge' }).click()
+  await page.locator('.steps button').last().click()
+  await page.waitForSelector('.racing .clip:not([aria-busy]) video')
+  assert.ok(await page.locator('.clip video').evaluate((v) => v.paused && v.currentTime === 40))
+  await page.locator('#try').click()
+  await page.waitForSelector('#player[data-state=playing]')
+  assert.equal(await page.locator('#download').getAttribute('href'), '/roms/apex-sprint-gp.gbc')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('.tray').getAttribute('data-rom'), 'starling-patrol')
+})
 test('Studio, cartridge selection and playable demos', async (t) => {
   const page = await openSite(t, 1280, 800)
+  await page.locator('#next').click()
+  assert.equal(await page.locator('#prompt').textContent(), 'How long is a race?')
+  await page.locator('#decide').click()
+  assert.equal(await page.locator('.review .chosen').count(), 1)
+  await page.locator('#approve').click()
   await page.locator('.styles button').last().click()
   assert.equal(
     await page
-      .locator('.styles .select')
+      .locator('.styles [aria-pressed=true]')
       .textContent()
       .then((s) => s.trim()),
     'Photo Finish',
   )
-  assert.equal(await page.locator('.shelf .launch, .playtest .smallBtn').count(), 0)
-  await page.locator('.steps button').nth(1).click()
-  const selected = await page.locator('.styles .select img').evaluate((img) => img.src)
+  assert.equal(await page.locator('.shelf button').count(), 0)
+  await page.locator('#build').click()
+  await page.waitForFunction(() => document.querySelector('.clip video').currentTime > 31.1)
+  await page.waitForSelector('.build-result', { timeout: 10000 })
+  const selected = await page.locator('.styles [aria-pressed=true] img').evaluate((img) => img.src)
   assert.equal(await page.locator('.build-result .cart img+img').getAttribute('src'), selected)
-  assert.equal(await page.locator('.game.active img+img').getAttribute('src'), selected)
+  assert.equal(await page.locator('.tray img+img').getAttribute('src'), selected)
   assert.equal(await page.locator('.build-result a').getAttribute('href'), '/roms/apex-sprint-gp.gbc')
-  await page.locator('.steps button').last().click()
+  assert.notEqual(
+    await page
+      .locator('.game img+img')
+      .first()
+      .evaluate((img) => img.src),
+    selected,
+  )
+  await page.locator('#test-rom').click()
+  await page.waitForFunction(() => document.querySelector('.clip video').currentTime > 40.1)
   await page.locator('#try').click()
   await page.waitForSelector('#player[data-state=playing]')
   assert.equal(await page.locator('#download').getAttribute('href'), '/roms/apex-sprint-gp.gbc')
@@ -132,13 +187,14 @@ test('Studio, cartridge selection and playable demos', async (t) => {
   await page.locator('#action').click()
   await page.locator('#player .close').click()
   for (let i = 0; i < 3; i++) {
-    await page.locator('.game').nth(i).click()
-    const title = await page.locator('.game.active strong').textContent()
+    if (i) await page.getByRole('button', { name: 'Next cartridge' }).click()
+    await page.locator('.slot .launch').click()
+    const title = await page.locator('.game strong').nth(i).textContent()
     await page.waitForSelector('#player[data-state=playing]')
     await checkScreen(page)
     assert.equal(
       await page.locator('#download').getAttribute('href'),
-      '/roms/' + (await page.locator('.game.active').getAttribute('data-rom')) + '.gbc',
+      '/roms/' + (await page.locator('.game').nth(i).getAttribute('data-rom')) + '.gbc',
     )
     assert.equal((await page.locator('#game-title').textContent()).trim(), title)
     await page.keyboard.press('Escape')
@@ -146,7 +202,7 @@ test('Studio, cartridge selection and playable demos', async (t) => {
   await page.locator('.skin').last().click()
   await page.waitForSelector('.skin:last-child[aria-pressed="true"]')
   assert.match(await page.locator('.device img').first().getAttribute('src'), /clear-blue/)
-  await page.locator('.game.active').click()
+  await page.locator('.slot .launch').click()
   await page.waitForSelector('#player[data-state=playing] img[src*="clear-blue"]')
   await checkScreen(page)
 })
@@ -206,7 +262,7 @@ test('Touch play, rotate, brake, mute, gamepad and keyboard', async (t) => {
 
 test('Portrait tablets keep the guide below the handheld and in view', async (t) => {
   const page = await openSite(t, 768, 1024)
-  await page.locator('.game.active').click()
+  await page.locator('.slot .launch').click()
   await page.waitForSelector('#player[data-state=playing] img')
   const device = await page.locator('.handheld').boundingBox()
   const guide = await page.locator('.guide').boundingBox()
@@ -216,7 +272,9 @@ test('Portrait tablets keep the guide below the handheld and in view', async (t)
 
 test('The Chromatic buttons and keyboard guide follow the same inputs', async (t) => {
   const page = await openSite(t, 1280, 800)
-  await page.locator('.game.active').click()
+  await page.locator('.skin').nth(2).click()
+  await page.waitForSelector('.skin:nth-child(3)[aria-pressed="true"]')
+  await page.locator('.slot .launch').click()
   await page.waitForSelector('#player[data-state=playing] img[src*="nous-black"]')
   assert.ok(await page.getByText('Click the device buttons').isVisible())
   const canvas = page.locator('#player canvas')
@@ -254,7 +312,9 @@ test('The Chromatic buttons and keyboard guide follow the same inputs', async (t
 test('Start opens both GB Studio cartridges with full directional controls', async (t) => {
   const page = await openSite(t, 1024, 768)
   for (const slug of ['starling-patrol', 'clover-cup']) {
-    await page.locator('.game[data-rom="' + slug + '"]').click()
+    await page.getByRole('button', { name: 'Next cartridge' }).click()
+    assert.equal(await page.locator('.tray').getAttribute('data-rom'), slug)
+    await page.locator('.slot .launch').click()
     await page.waitForSelector('#player[data-state=playing] img')
     const initial = await page.locator('#player canvas').evaluate((el) => el.toDataURL())
     await page.locator('[data-key=start]').click()
@@ -285,7 +345,7 @@ test('Phone browsing selects a cartridge without launching and supports two-thum
   await page.getByRole('button', { name: 'Next cartridge' }).tap()
   assert.equal(await page.locator('.label b').textContent(), 'Starling Patrol')
   assert.ok(await page.locator('#player').isHidden())
-  await page.locator('.game.active').tap()
+  await page.locator('.slot .launch').tap()
   await page.waitForSelector('#player[data-state=playing] .face img')
   assert.ok(await page.getByText('Tap the device buttons').isVisible())
   assert.equal(await page.locator('#move-label').textContent(), 'Fly')
@@ -605,12 +665,18 @@ test('Keyboard navigation follows the destination and phone cartridges keep thei
   assert.ok(await focused('#tour-toggle'))
   await page.locator('[data-link=games]').press('Enter')
   assert.ok(await focused('.shelf h2'))
-  for (const title of ['Apex Sprint GP', 'Starling Patrol', 'Clover Cup'])
-    assert.equal(
-      await page.locator('.picks').getByRole('button', { name: title, exact: true }).count(),
-      1,
-    )
-  await page.locator('.game').nth(1).press('Enter')
+  assert.deepEqual(await page.locator('.game strong').allTextContents(), [
+    'Apex Sprint GP',
+    'Starling Patrol',
+    'Clover Cup',
+  ])
+  assert.equal(await page.locator('.picks button, .picks [tabindex], .picks a').count(), 0)
+  await page.keyboard.press('Tab')
+  assert.ok(await focused('[aria-label="Previous cartridge"]'))
+  await page.keyboard.press('Enter')
+  assert.equal(await page.locator('.label b').textContent(), 'Clover Cup')
+  await page.keyboard.press('Enter')
+  await page.locator('.slot .launch').press('Enter')
   await page.waitForSelector('#player[data-state=playing]')
   assert.equal(await page.locator('#game-title').textContent(), 'Starling Patrol')
   await page.keyboard.press('Escape')

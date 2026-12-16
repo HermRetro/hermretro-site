@@ -6,6 +6,7 @@ import { sunset } from './scene/sunset.js'
 import { scenery, atmosphere } from './scene/world.js'
 import { coinsArt } from './scene/coins.js'
 import { idleUpdate, drawGirl } from './character/girl.js'
+import { setupStudio } from './studio.js'
 import { setupTour } from './tour.js'
 import { setupGames, takeOver } from './games/shelf.js'
 import { player, gameFrame } from './games/player.js'
@@ -166,7 +167,7 @@ function paint() {
   }
   pen.globalAlpha = 1
 }
-// A section link or cartridge selection can request a specific landing.
+// A section link can request a specific landing.
 // Match in scene coordinates so resizing the phone browser bar keeps it in place.
 function preferredStop(viewTop) {
   if (!manual) return
@@ -229,13 +230,8 @@ function tick(dt) {
 
   paint()
 }
-setupGames((i) => {
-  const top = scrollY / layout.zoom
-  if (!layout.phone && top > 1930 && top < 2860) {
-    manual = { index: 20 - i, top }
-    tick(0)
-  }
-})
+setupGames()
+setupStudio(takeOver)
 const tour = setupTour(takeOver)
 window.addEventListener(
   'scroll',

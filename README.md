@@ -1,6 +1,6 @@
 # HermRetro site
 
-The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Apex Sprint GP planning session. The game shelf, playtest and Chromatic preview use the same playable cartridges. The site runs entirely in the browser.
+The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Apex Sprint GP planning session. From Idea to Game follows the recorded questions and build, then hands the race over to the player. The site runs entirely in the browser.
 
 ## Local development
 
@@ -13,7 +13,7 @@ npm run dev
 
 ## Cartridges
 
-The shelf contains the original Apex Sprint GP, Starling Patrol and Clover Cup builds. Select a cartridge to play or use the arrows and swipe gestures on phones to browse. The Chromatic preview follows the selection. The three Apex cover designs change the cartridge label and share one ROM.
+The shelf contains the original Apex Sprint GP, Starling Patrol and Clover Cup builds. The shelf is display-only. In Play on Chromatic, use the arrows to change the cartridge and handheld preview, then choose Play game or the handheld. The three Apex cover designs change the build and Chromatic labels and share one ROM.
 
 Use the arrow keys or WASD to steer, Z or Space for A, X for B, Enter for Start and Right Shift for Select. On touchscreens, slide one thumb across the D-pad to steer diagonally while holding A with the other. A standard gamepad also works.
 

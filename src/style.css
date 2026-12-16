@@ -455,39 +455,6 @@ article em {
   border: 2px solid #625b73;
   background: #121525;
 }
-.game {
-  width: 188px;
-  text-align: center;
-  color: #c9cce1;
-}
-.game strong {
-  display: block;
-  margin-top: 24px;
-  line-height: 1.25;
-  font-size: 20px;
-  letter-spacing: -0.03em;
-}
-.game .cart {
-  filter: drop-shadow(0 7px 5px #0a112b88);
-}
-.game.active {
-  color: var(--gold);
-}
-.game.active .cart {
-  filter: drop-shadow(0 4px #f6ad74) drop-shadow(0 16px 15px #ffb46820);
-}
-.label button {
-  width: 46px;
-  height: 46px;
-  font: 26px monospace;
-  border-radius: 50%;
-  border: 1px solid #aaaacc88;
-}
-.label b {
-  min-width: 248px;
-  text-align: center;
-  letter-spacing: -0.04em;
-}
 html {
   color-scheme: dark;
 }
@@ -614,18 +581,6 @@ article #dawn {
   color: #18172b;
   border-color: var(--gold);
 }
-#work {
-  position: absolute;
-  left: 712px;
-  top: 148px;
-  border-radius: 14px;
-  border: 3px solid #837592;
-  background: #171830;
-  padding: 14px;
-  box-shadow:
-    0 12px #0d1229,
-    0 24px 40px #0c0e2077;
-}
 .smallBtn {
   position: absolute;
   bottom: 36px;
@@ -644,6 +599,11 @@ article #dawn {
   margin-top: 75px;
 }
 .picks {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  pointer-events: none;
+  user-select: none;
   display: flex;
   justify-content: center;
   gap: 45px;
@@ -653,20 +613,17 @@ article #dawn {
 }
 .game {
   width: 220px;
+  color: #fff3dc;
 }
 .game strong {
+  display: block;
   font-size: 21px;
+  letter-spacing: -0.03em;
   white-space: nowrap;
   margin-top: 15px;
 }
 .game .cart {
-  transition: filter 0.2s;
-}
-.game.active .cart {
-  filter: drop-shadow(0 5px #ffca8e) drop-shadow(0 10px 24px #ffb17033);
-}
-.label {
-  display: none;
+  filter: drop-shadow(0 7px 5px #0a112b88);
 }
 .action,
 .end .watch {
@@ -754,20 +711,38 @@ img.missing {
     0 0 0 15px #716d8f;
 }
 #chromatic h2 {
-  left: 132px;
-  top: 173px;
+  left: 112px;
+  width: 460px;
+  text-align: center;
+  top: 154px;
 }
 .slot {
   position: absolute;
-  left: 143px;
-  top: 395px;
+  left: 112px;
+  top: 365px;
+  width: 460px;
+  display: grid;
+  justify-items: center;
+  gap: 28px;
+}
+.label {
   display: flex;
   align-items: center;
-  gap: 39px;
+  gap: 36px;
+}
+.label b {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.label button:hover {
+  background: var(--gold);
+  color: #171b39;
 }
 .tray .cart {
-  width: 173px;
-  transform: rotate(-8deg);
+  width: 177px;
   filter: drop-shadow(0 12px 12px #070c2580);
 }
 .end {
@@ -897,18 +872,14 @@ img.missing {
 }
 .phone .steps {
   top: 211px;
-  left: 52px;
+  left: 0;
+  width: 100%;
+  justify-content: center;
   gap: 7px;
 }
 .phone .steps button {
   font-size: 14px;
   padding: 11px 10px;
-}
-.phone #work {
-  left: 30px;
-  top: 367px;
-  padding: 9px;
-  border-radius: 8px;
 }
 .phone .smallBtn {
   font-size: 15px;
@@ -924,44 +895,15 @@ img.missing {
 }
 .phone .picks {
   top: 276px;
-  gap: 0;
-  display: block;
-  height: 188px;
+  gap: 10px;
 }
 .phone .game {
-  position: absolute;
-  width: 163px;
-  left: 50%;
-  top: 0;
-  transform: translateX(-50%);
-  transition:
-    transform 0.22s,
-    filter 0.22s;
-}
-.phone .game.active {
-  z-index: 2;
-}
-.phone .game.prev {
-  transform: translateX(-121%) scale(0.8);
-  filter: brightness(0.68);
-}
-.phone .game.next {
-  transform: translateX(21%) scale(0.8);
-  filter: brightness(0.68);
+  width: 110px;
 }
 .phone .game strong {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.phone .label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 350px 24px 0;
-  font-size: 18px;
+  font-size: 14px;
+  margin-top: 10px;
+  white-space: normal;
 }
 .phone #chromatic {
   top: 3090px;
@@ -970,15 +912,27 @@ img.missing {
   top: 96px;
 }
 .phone .slot {
-  display: none;
+  top: 162px;
+  width: 100%;
+  left: 0;
+  gap: 12px;
+}
+.phone .slot .launch {
+  height: 44px;
+}
+.phone .label {
+  gap: 24px;
+}
+.phone .tray .cart {
+  width: 102px;
 }
 .phone .hardware {
-  left: -9px;
-  top: 236px;
-  width: 408px;
+  left: 21px;
+  top: 396px;
+  width: 348px;
 }
 .phone .skins {
-  margin: 12px auto 0;
+  margin: 0 auto;
   width: 260px;
 }
 .phone .skin {
@@ -1109,110 +1063,6 @@ body:has(dialog[open]) {
 /* Real studio views and the cartridge workflow */
 [hidden] {
   display: none !important;
-}
-#work {
-  width: 482px;
-  height: 438px;
-  background: linear-gradient(150deg, #282841, #11162e);
-}
-#work > div {
-  width: 100%;
-  height: 100%;
-  position: relative;
-}
-#work .styles {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(3, 1fr);
-  align-content: center;
-}
-.styles button {
-  background: #111226;
-  border: 2px solid #434460;
-  border-radius: 6px;
-  overflow: hidden;
-  display: grid;
-  grid-template-rows: auto auto;
-  color: #eee8ff;
-}
-.styles img {
-  width: 100%;
-  aspect-ratio: 10 / 9;
-}
-.styles span {
-  padding: 12px 0;
-  font-size: 18px;
-}
-.styles .select {
-  color: #ffcc87;
-  border-color: #ffcc87;
-}
-#work:has(.styles:not([hidden])) {
-  height: 240px;
-  top: 240px;
-}
-#work:has(.styles:not([hidden])):before {
-  content: '';
-  position: absolute;
-  top: -94px;
-  left: -2px;
-  width: 100%;
-  height: 5px;
-  background: #726288;
-  border-top: 4px solid #ffc585;
-  box-shadow: 0 10px #14142f;
-}
-#work .build-result {
-  display: grid;
-  justify-items: center;
-  align-items: start;
-}
-.build-result .cart {
-  width: 52%;
-  margin-top: 21px;
-  transform: rotate(-7deg);
-  filter: drop-shadow(0 15px 12px #080820aa);
-}
-#work .smallBtn {
-  bottom: 15px;
-  white-space: nowrap;
-}
-#try,
-#try img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 4px;
-}
-.game:hover,
-.game:focus-visible {
-  color: var(--gold);
-}
-.game:hover .cart,
-.game:focus-visible .cart,
-#try:hover {
-  filter: drop-shadow(0 4px var(--gold)) brightness(1.1);
-}
-.phone #work {
-  width: 305px;
-  height: 277px;
-}
-.phone #work:has(.styles:not([hidden])) {
-  height: 162px;
-  top: 433px;
-}
-.phone #work:has(.styles:not([hidden])):before {
-  top: -70px;
-}
-.phone .styles span {
-  font-size: 12px;
-  padding: 7px 0;
-}
-.phone #work .styles {
-  gap: 6px;
-}
-.phone .build-result .cart {
-  margin-top: 9px;
 }
 .device {
   display: block;

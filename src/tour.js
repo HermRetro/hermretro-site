@@ -1,3 +1,4 @@
+import { videoData } from './footage.js'
 import { $, all, motion } from './shared.js'
 import { playAt } from './games/demo.js'
 import desktop from '../assets/studio/tour.mp4'
@@ -70,25 +71,12 @@ export function setupTour(takeOver) {
     }
   }
 
-  // Pages serves whole MP4s for range requests. Use a local data URL so seeks
-  // work without network ranges or WebKit's intermittent blob decoding failures.
-  function videoData(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result)
-      reader.onerror = () => reject(reader.error)
-      reader.readAsDataURL(blob)
-    })
-  }
-
   async function loadVideo() {
     const controller = new AbortController()
     download = controller
     video.setAttribute('aria-busy', 'true')
     try {
-      const response = await fetch(source, { signal: controller.signal })
-      if (!response.ok) throw Error('Walkthrough unavailable')
-      const url = await videoData(await response.blob())
+      const url = await videoData(source, controller.signal)
       if (controller.signal.aborted) return
       video.preload = 'auto'
       video.src = url

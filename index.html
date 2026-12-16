@@ -165,20 +165,64 @@
               ><button>03 &nbsp; Playtest</button>
             </div>
             <div id="work">
-              <div class="styles" role="group" aria-label="Apex Sprint GP cover">
-                <button>
-                  <img class="pixel" alt="" src="/assets/covers/mesa.png" /><span>Red Mesa</span>
-                </button>
-                <button>
-                  <img class="pixel" alt="" src="/assets/covers/apex-sprint-gp.png" /><span
-                    >Port Azure</span
-                  >
-                </button>
-                <button>
-                  <img class="pixel" alt="" src="/assets/covers/photo-finish.png" /><span
-                    >Photo Finish</span
-                  >
-                </button>
+              <div class="studio-bar">
+                <strong>Apex Sprint GP</strong><span aria-live="polite" id="phase">Planning</span>
+              </div>
+              <div class="plan">
+                <div class="idea">A top-down racing cup with four cars</div>
+                <div class="question">
+                  <div aria-live="polite">
+                    <div class="eyebrow" id="number"></div>
+                    <div id="prompt"></div>
+                    <div id="answer"></div>
+                  </div>
+                  <div class="studio-actions">
+                    <button id="decide">Decide for me</button
+                    ><button class="primary" id="next">Next</button>
+                  </div>
+                </div>
+                <div class="review" hidden>
+                  <strong>The plan</strong>
+                  <ul>
+                    <li>Drive the red car</li>
+                    <li>Three laps per race</li>
+                    <li>Three circuits, one championship</li>
+                  </ul>
+                  <div class="studio-actions">
+                    <button id="revise">Back</button
+                    ><button class="primary" id="approve">Approve plan</button>
+                  </div>
+                </div>
+              </div>
+              <div class="artwork" hidden>
+                <strong>Choose a cover</strong>
+                <div class="styles" role="group" aria-label="Apex Sprint GP cover">
+                  <button>
+                    <img class="pixel" alt="" src="/assets/covers/mesa.png" /><span>Red Mesa</span>
+                  </button>
+                  <button>
+                    <img class="pixel" alt="" src="/assets/covers/apex-sprint-gp.png" /><span
+                      >Port Azure</span
+                    >
+                  </button>
+                  <button>
+                    <img class="pixel" alt="" src="/assets/covers/photo-finish.png" /><span
+                      >Photo Finish</span
+                    >
+                  </button>
+                </div>
+
+                <div class="studio-actions"><button class="primary" id="build">Build ROM</button></div>
+              </div>
+              <div class="recording" hidden>
+                <div class="clip">
+                  <img alt="" class="pixel" src="/assets/screens/apex-sprint-gp.png" />
+                </div>
+                <div class="studio-actions">
+                  <button id="pause">Pause</button>
+                  <button id="skip">Skip</button>
+                  <button id="try" class="primary" aria-haspopup="dialog">Take over</button>
+                </div>
               </div>
               <div class="build-result" hidden>
                 <div class="cart">
@@ -187,35 +231,35 @@
                     src="/assets/covers/apex-sprint-gp.png"
                   />
                 </div>
-                <a class="smallBtn" href="/roms/apex-sprint-gp.gbc" download>Download ROM</a>
-              </div>
-              <div class="playtest" hidden>
-                <button id="try" aria-haspopup="dialog" aria-label="Play Apex Sprint GP">
-                  <img class="pixel" alt="" src="/assets/screens/apex-sprint-gp.png" />
-                </button>
+                <div class="studio-actions">
+                  <a href="/roms/apex-sprint-gp.gbc" download>Download ROM</a
+                  ><button class="primary" id="test-rom">Playtest</button>
+                </div>
               </div>
             </div>
           </section>
           <section class="shelf">
             <h2 tabindex="-1">Game <em>shelf</em></h2>
-            <div class="picks" role="group" aria-label="Cartridges">
-              <button class="game" aria-haspopup="dialog" data-rom="apex-sprint-gp">
+            <ul class="picks" aria-label="Cartridges">
+              <li class="game" data-rom="apex-sprint-gp">
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
                     alt=""
                     src="/assets/covers/apex-sprint-gp.png"
                   />
                 </div>
-                <strong>Apex Sprint GP</strong></button
-              ><button class="game" aria-haspopup="dialog" data-rom="starling-patrol">
+                <strong>Apex Sprint GP</strong>
+              </li>
+              <li class="game" data-rom="starling-patrol">
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
                     alt=""
                     src="/assets/covers/starling-patrol.png"
                   />
                 </div>
-                <strong>Starling Patrol</strong></button
-              ><button class="game" aria-haspopup="dialog" data-rom="clover-cup">
+                <strong>Starling Patrol</strong>
+              </li>
+              <li class="game" data-rom="clover-cup">
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
                     alt=""
@@ -223,43 +267,45 @@
                   />
                 </div>
                 <strong>Clover Cup</strong>
-              </button>
-            </div>
-            <div class="label">
-              <button aria-label="Previous cartridge">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                >
-                  <path d="M15 5l-7 7 7 7" />
-                </svg></button
-              ><b aria-live="polite">Apex Sprint GP</b
-              ><button aria-label="Next cartridge">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                >
-                  <path d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
+              </li>
+            </ul>
           </section>
           <section id="chromatic">
             <h2>Play on<br /><em>Chromatic</em></h2>
             <div class="slot">
-              <div class="tray"></div>
+              <div class="label">
+                <button aria-label="Previous cartridge">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  >
+                    <path d="M15 5l-7 7 7 7" />
+                  </svg>
+                </button>
+                <div class="tray"></div>
+                <b aria-live="polite">Apex Sprint GP</b
+                ><button aria-label="Next cartridge">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                  >
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+
               <button aria-haspopup="dialog" class="action launch">▶ &nbsp; Play game</button>
             </div>
             <div class="hardware">

@@ -170,7 +170,7 @@ for (const [width, height] of [
       await page.waitForSelector('#install[open]')
       await audit(page, 'install')
       await page.keyboard.press('Escape')
-      await page.locator('.game.active').click()
+      await page.locator('.slot .launch').click()
       await page.waitForSelector('#player[data-state=playing]')
       await audit(page, 'player')
     }

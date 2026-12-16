@@ -12,11 +12,11 @@ const stages = all('.game')
 let gameId = 0
 let finish = black
 
-function insertCart(index) {
+function insertCart() {
   const device = $('.device'),
     screen = device.querySelector('img+img')
   if (motion.matches) return
-  const img = stages[index].querySelector('.cart').cloneNode(true)
+  const img = $('.tray .cart').cloneNode(true)
   img.style.cssText = 'position:absolute;left:39%;width:22%;top:4%;pointer-events:none;z-index:-1'
   device.append(img)
   img.animate(
@@ -38,34 +38,16 @@ function insertCart(index) {
   )
 }
 function pick(index) {
-  gameId = (index + 3) % 3
-  stages.forEach((b, i) => {
-    b.className = 'game ' + (i === gameId ? 'active' : i === (gameId + 1) % 3 ? 'next' : 'prev')
-    b.setAttribute('aria-pressed', i === gameId)
-  })
-  $('.device img+img').src = screens[stages[gameId].dataset.rom]
-  $('.tray').replaceChildren(stages[gameId].querySelector('.cart').cloneNode(true))
-  const title = stages[gameId].querySelector('strong').textContent
+  gameId = (index + stages.length) % stages.length
+  const stage = stages[gameId]
+  $('.tray').dataset.rom = stage.dataset.rom
+  $('.device img+img').src = screens[stage.dataset.rom]
+  const cart = gameId === 0 ? $('.build-result .cart') : stage.querySelector('.cart')
+  $('.tray').replaceChildren(cart.cloneNode(true))
+  const title = stage.querySelector('strong').textContent
   $('.label b').textContent = title
   for (const button of all('.slot .launch, .device'))
     button.setAttribute('aria-label', 'Play game – ' + title)
-}
-function art(i) {
-  all('.styles button').forEach((b, j) => {
-    b.classList.toggle('select', j === i)
-    b.setAttribute('aria-pressed', j === i)
-  })
-  const src = all('.styles img')[i].src
-  $('.build-result .cart img+img').src = src
-  $('.game img+img').src = src
-  pick(0)
-}
-function setStep(i) {
-  all('.steps button').forEach((b, j) => {
-    b.classList.toggle('on', i === j)
-    b.setAttribute('aria-pressed', i === j)
-  })
-  all('#work > div').forEach((view, j) => (view.hidden = j !== i))
 }
 function setupFinishes() {
   const device = $('.device img')
@@ -92,7 +74,7 @@ function setupFinishes() {
   })
 }
 
-export function setupGames(onPick) {
+export function setupGames() {
   // Include the cartridge copies inserted during a selection or animation.
   const article = $('article')
   for (const event of ['load', 'error']) {
@@ -107,41 +89,18 @@ export function setupGames(onPick) {
   for (const image of all('article img')) {
     if (image.complete && !image.naturalWidth) image.classList.add('missing')
   }
-  all('.steps button').forEach((b, i) => (b.onclick = () => setStep(i)))
-  all('.styles button').forEach((b, i) => (b.onclick = () => art(i)))
   setupFinishes()
-  stages.forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        pick(i)
-        onPick(i)
-        startGame(b, finish)
-      }),
-  )
-  all('.label button').forEach((b, i) => (b.onclick = () => pick(gameId + (i ? 1 : -1))))
-  let startX
-  $('.picks').addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true })
-  $('.picks').addEventListener(
-    'touchend',
-    (e) => {
-      const dx = e.changedTouches[0].clientX - startX
-      if (Math.abs(dx) > 40) pick(gameId + (dx < 0 ? 1 : -1))
-    },
-    { passive: true },
-  )
-  $('#try').onclick = () => {
-    pick(0)
-    startGame(stages[0], finish)
-  }
-  art(1)
-  setStep(0)
+  pick(0)
+  all('.label button').forEach((button, i) => {
+    button.onclick = () => pick(gameId + (i ? 1 : -1))
+  })
   const playDevice = () => startGame(stages[gameId], $('.device img').src)
   $('.slot .launch').onclick = playDevice
   $('.device').onclick = playDevice
   const arrival = new IntersectionObserver(
     ([entry]) => {
       if (!entry.isIntersecting) return
-      insertCart(gameId)
+      insertCart()
       arrival.disconnect()
     },
     { threshold: 0.45 },
@@ -150,6 +109,5 @@ export function setupGames(onPick) {
 }
 
 export function takeOver(seconds, video) {
-  pick(0)
   startGame(stages[0], finish, seconds, video)
 }
