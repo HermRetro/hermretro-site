@@ -14,9 +14,32 @@ try {
   }
   const click = async (selector) => (await find(selector)).click()
   console.log('Safari', (await driver.getCapabilities()).getBrowserVersion())
+  // The desktop layout reads the viewport during module evaluation.
+  await driver.manage().window().setRect({ x: 0, y: 0, width: 1280, height: 900 })
   await driver.get(origin)
   assert.match(await driver.getTitle(), /HermRetro/)
-  await find('main.ready h1')
+  try {
+    await find('main.ready h1')
+  } catch (error) {
+    // Reuse the document's module map to surface a rejected startup import.
+    // Diagnostics never turn a failed page load into a passing check.
+    const state = await driver.executeAsyncScript(function (done) {
+      const status = {
+        viewport: [innerWidth, innerHeight],
+        ready: document.readyState,
+        layout: document.querySelector('main')?.className,
+        heading: document.querySelector('h1')?.getBoundingClientRect().toJSON(),
+      }
+      const entry = document.querySelector('script[type=module]')?.src
+      if (!entry) return done(status)
+      import(entry).then(
+        () => done(status),
+        (reason) => done({ ...status, error: String(reason), stack: reason?.stack }),
+      )
+    })
+    console.error('Safari homepage', state)
+    throw error
+  }
   await click('.copy .install')
   const link = await find('#install[open] a.action')
   assert.match(await link.getAttribute('href'), /^hermes:\/\/plugin\/install/)
