@@ -1,6 +1,6 @@
 # HermRetro site
 
-The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Apex Sprint GP planning session. From Idea to Game follows the recorded questions and build, then hands the race over to the player. The site runs entirely in the browser.
+The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Apex Sprint GP planning session. From Idea to Game follows the recorded questions and build, then loops the recorded race in Playtest. The site runs entirely in the browser.
 
 ## Local development
 

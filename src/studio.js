@@ -9,7 +9,7 @@ const questions = [
   ['How long is a race?', 'Three laps.'],
 ]
 
-export function setupStudio(takeOver) {
+export function setupStudio() {
   const steps = all('.steps button')
   const views = all('#work > div:not(.studio-bar)')
   const recording = $('.recording')
@@ -76,8 +76,7 @@ export function setupStudio(takeOver) {
     }
   }
   function seek() {
-    // Keep the video laid out while seeking. WebKit can stall with display: none.
-    clip.setAttribute('aria-busy', 'true')
+    // Loop only the race, keeping its last frame visible until the seek completes.
     video.currentTime = racing ? playAt : 31
     sync()
   }
@@ -87,7 +86,6 @@ export function setupStudio(takeOver) {
     if (!racing) return ready()
     clip.removeAttribute('aria-busy')
     video.remove()
-    $('#pause').hidden = true
   }
   async function watch(playtest) {
     clip.setAttribute('aria-busy', 'true')
@@ -96,9 +94,7 @@ export function setupStudio(takeOver) {
     racing = playtest
     running = !racing || !motion.matches
     recording.classList.toggle('racing', racing)
-    $('#pause').hidden = false
-    $('#skip').hidden = racing
-    $('#try').hidden = !racing
+    $('.recording .studio-actions').hidden = racing
     const { x, y, width, height } = racing
       ? demoScreen(true)
       : { x: 16, y: 320, width: 470, height: 354 }
@@ -170,17 +166,11 @@ export function setupStudio(takeOver) {
   $('#skip').onclick = ready
   $('#test-rom').onclick = () => {
     watch(true)
-    $('#try').focus({ preventScroll: true })
+    steps[2].focus({ preventScroll: true })
   }
   $('#pause').onclick = () => {
     running = !running
     sync()
-  }
-  $('#try').onclick = () => {
-    video.pause()
-    if (decoded && !video.seeking && video.currentTime >= playAt)
-      takeOver(video.currentTime - playAt, video)
-    else takeOver(0, null)
   }
   plan()
 }

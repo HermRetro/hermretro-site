@@ -141,10 +141,9 @@ test('Phone playtest respects reduced motion and leaves the selected cartridge i
   await page.locator('.steps button').last().click()
   await page.waitForSelector('.racing .clip:not([aria-busy]) video')
   assert.ok(await page.locator('.clip video').evaluate((v) => v.paused && v.currentTime === 40))
-  await page.locator('#try').click()
-  await page.waitForSelector('#player[data-state=playing]')
-  assert.equal(await page.locator('#download').getAttribute('href'), '/roms/apex-sprint-gp.gbc')
-  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('.racing button:visible').count(), 0)
+  await page.locator('.clip').click()
+  assert.ok(await page.locator('#player').isHidden())
   assert.equal(await page.locator('.tray').getAttribute('data-rom'), 'starling-patrol')
 })
 test('Studio, cartridge selection and playable demos', async (t) => {
@@ -165,6 +164,9 @@ test('Studio, cartridge selection and playable demos', async (t) => {
   assert.equal(await page.locator('.shelf button').count(), 0)
   await page.locator('#build').click()
   await page.waitForFunction(() => document.querySelector('.clip video').currentTime > 31.1)
+  await page.locator('#pause').click()
+  assert.ok(await page.locator('.clip video').evaluate((v) => v.paused))
+  await page.locator('#pause').click()
   await page.waitForSelector('.build-result', { timeout: 10000 })
   const selected = await page.locator('.styles [aria-pressed=true] img').evaluate((img) => img.src)
   assert.equal(await page.locator('.build-result .cart img+img').getAttribute('src'), selected)
@@ -179,13 +181,20 @@ test('Studio, cartridge selection and playable demos', async (t) => {
   )
   await page.locator('#test-rom').click()
   await page.waitForFunction(() => document.querySelector('.clip video').currentTime > 40.1)
-  await page.locator('#try').click()
-  await page.waitForSelector('#player[data-state=playing]')
-  assert.equal(await page.locator('#download').getAttribute('href'), '/roms/apex-sprint-gp.gbc')
-  await checkScreen(page)
-  await page.waitForSelector('#player img[src*="nous-black"]')
-  await page.locator('#action').click()
-  await page.locator('#player .close').click()
+  assert.equal(await page.locator('.racing button:visible').count(), 0)
+  assert.ok(
+    await page
+      .locator('.steps button')
+      .last()
+      .evaluate((el) => el === document.activeElement),
+  )
+  await page.locator('.clip video').evaluate((v) => (v.currentTime = v.duration - 0.3))
+  await page.waitForFunction(() => {
+    const video = document.querySelector('.clip video')
+    return !video.paused && !video.seeking && video.currentTime > 40.1 && video.currentTime < 42
+  })
+  await page.locator('.clip').click()
+  assert.ok(await page.locator('#player').isHidden())
   for (let i = 0; i < 3; i++) {
     if (i) await page.getByRole('button', { name: 'Next cartridge' }).click()
     await page.locator('.slot .launch').click()

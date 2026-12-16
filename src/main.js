@@ -231,7 +231,7 @@ function tick(dt) {
   paint()
 }
 setupGames()
-setupStudio(takeOver)
+setupStudio()
 const tour = setupTour(takeOver)
 window.addEventListener(
   'scroll',

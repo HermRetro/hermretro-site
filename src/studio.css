@@ -181,8 +181,8 @@
   display: none;
   width: 100%;
 }
-.racing .clip {
-  width: 17em;
+#work .recording.racing {
+  padding: 0.8em 1em;
 }
 .racing .clip img {
   display: block;
@@ -192,9 +192,6 @@
 }
 .phone .idea {
   max-width: 95%;
-}
-.phone .racing .clip {
-  width: 16.5em;
 }
 .phone .clip {
   width: 20em;
