@@ -4,6 +4,10 @@ import { planRelease, promote, publish } from '../tools/release.mjs'
 
 const sha = 'a'.repeat(40)
 const live = 'b'.repeat(40)
+const game = {
+  changed: false,
+  manifest: { version: '0.0.4', engineVersion: '0.0.2', archiveSha256: 'b'.repeat(64) },
+}
 const release = { tag_name: '0.0.1', id: 17, draft: false, prerelease: false }
 
 function fixture() {
@@ -12,6 +16,9 @@ function fixture() {
   )
   const run = { id: 7, head_sha: sha, conclusion: 'success' }
   const data = {
+    ['contents/vendor/world-404.json?ref=' + sha]: {
+      content: Buffer.from(JSON.stringify(game.manifest)).toString('base64'),
+    },
     'git/ref/heads/main': { object: { sha } },
     'git/ref/heads/production': { object: { sha: live } },
     'git/matching-refs/tags/': [],
@@ -36,12 +43,13 @@ function fixture() {
     assert.ok(Object.hasOwn(data, path), path)
     return data[path]
   }
+  release.body = planRelease(api, undefined, game).body
   return { api, data, writes, jobs, run }
 }
 
 test('Planning the first release generates notes from production and leaves GitHub alone', () => {
   const { api, writes } = fixture()
-  const plan = planRelease(api)
+  const plan = planRelease(api, undefined, game)
   assert.equal(plan.tag_name, '0.0.1')
   assert.equal(plan.target_commitish, sha)
   assert.match(plan.body, /- Improve movement/)
@@ -67,7 +75,7 @@ test('Increment 0.0 tags numerically, ignore prereleases and never reuse a tag',
 
 test('Publishing and deployment both require every browser on the candidate commit', () => {
   const { api, writes, jobs, run } = fixture()
-  const plan = planRelease(api)
+  const plan = planRelease(api, undefined, game)
   assert.throws(() => publish(api, plan, live), /current main/)
   for (const conclusion of ['in_progress', 'failure', 'cancelled']) {
     run.conclusion = conclusion
@@ -100,4 +108,18 @@ test('Only the latest stable release can advance production, without a force pus
   assert.deepEqual(writes, [
     { path: 'git/refs/heads/production', method: 'PATCH', body: { sha, force: false } },
   ])
+})
+
+test('A game-only candidate is previewable, but a missing or different pin stops publication and promotion', () => {
+  const { api, data, writes } = fixture()
+  data['compare/production...' + sha].status = 'identical'
+  const plan = planRelease(api, undefined, { ...game, changed: true })
+  assert.match(plan.body, /Pending World 4-04 0.0.4/)
+  assert.throws(() => publish(api, { ...plan, body: '' }, sha), /verified World/)
+  data['contents/vendor/world-404.json?ref=' + sha].content = Buffer.from(
+    JSON.stringify({ ...game.manifest, version: '0.0.5' }),
+  ).toString('base64')
+  assert.throws(() => promote(api, release, sha), /verified World/)
+  assert.throws(() => publish(api, plan, sha), /verified World/)
+  assert.deepEqual(writes, [])
 })

@@ -1,6 +1,5 @@
-import { fileURLToPath } from 'node:url'
-import { installGame } from './game-export.mjs'
+import { gamePin } from './game-release.mjs'
 
-const source = process.argv[2] ?? '../hermatic-world-404/dist'
-const revision = installGame(source, fileURLToPath(new URL('../', import.meta.url)))
-console.log('Installed World 4-04 at ' + revision)
+if (process.argv.length !== 2)
+  throw Error('npm run import-game takes the latest stable release, without arguments')
+gamePin(true, false)

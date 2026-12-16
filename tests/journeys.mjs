@@ -8,7 +8,28 @@ export async function controlClock(page) {
       frame = callback
       return 1
     }
-    window.advance = (ms = 50) => frame((now += ms))
+    window.advance = (ms = 50) => {
+      frame((now += ms))
+      const scene = document.querySelector('#scene')
+      if (!scene?.dataset.stream) return
+      // Module downloads use real time even while the game clock is frozen.
+      return new Promise((resolve, reject) => {
+        const observer = new MutationObserver(settled)
+        const timeout = setTimeout(() => finish(Error('Scene import timed out')), 15000)
+        function finish(error) {
+          clearTimeout(timeout)
+          observer.disconnect()
+          if (error) reject(error)
+          else resolve()
+        }
+        function settled() {
+          if (scene.dataset.stream === 'loading') return
+          finish(scene.dataset.stream ? Error('Scene import failed') : null)
+        }
+        observer.observe(scene, { attributes: true, attributeFilter: ['data-stream'] })
+        settled()
+      }).then(() => frame(now))
+    }
   })
 }
 
@@ -119,14 +140,14 @@ export async function checkCampfires(page, origin, path) {
   async function walk() {
     await page.evaluate(() => window.advance())
     await page.keyboard.down('d')
-    await page.evaluate(() => {
-      for (let i = 0; i < 36; i++) window.advance(250)
+    await page.evaluate(async () => {
+      for (let i = 0; i < 36; i++) await window.advance(250)
     })
     assert.equal(await scene.getAttribute('data-region'), 'Twilight Ruins')
     const atFire = await counter.textContent()
     assert.notEqual(atFire, '0/100')
-    await page.evaluate(() => {
-      for (let i = 0; i < 4; i++) window.advance(250)
+    await page.evaluate(async () => {
+      for (let i = 0; i < 4; i++) await window.advance(250)
     })
     await page.keyboard.up('d')
     assert.notEqual(await counter.textContent(), atFire)

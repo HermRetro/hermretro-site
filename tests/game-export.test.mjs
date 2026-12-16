@@ -28,7 +28,8 @@ test('A modified, uncommitted or out-of-scope export cannot replace the 404 game
     /Unexpected game asset/,
   )
   const partial = { ...manifest.files }
-  delete partial[Object.keys(partial).find((name) => name.endsWith('.js'))]
+  const entry = readFileSync('public/404.html', 'utf8').match(/src="\/([^"]+\.js)"/)[1]
+  delete partial[entry]
   assert.throws(() => verifyGame('public', { ...manifest, files: partial }), /Unbundled game reference/)
 })
 

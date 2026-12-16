@@ -50,3 +50,23 @@ test('A failed import preserves the installed game and a rollback retires only o
   assert.deepEqual(readdirSync(join(target, 'assets/world-404')).sort(), ['a.js', 'theme.css'])
   assert.equal(readFileSync(join(target, 'index.html'), 'utf8'), 'home')
 })
+
+import { execFileSync } from 'node:child_process'
+import { unpackGame } from '../tools/game-release.mjs'
+import { digest } from '../tools/upstream.mjs'
+import manifest from '../vendor/world-404.json' with { type: 'json' }
+
+test('The hosted release includes only verified browser content, with no path extraction', () => {
+  const archive = execFileSync('tar', ['-czf', '-', ...Object.keys(manifest.files)], {
+    cwd: 'public',
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  const pin = { ...manifest, archiveSha256: digest(archive) }
+  assert.deepEqual([...unpackGame(pin, archive).keys()], Object.keys(pin.files))
+  assert.throws(() => unpackGame(pin, Buffer.from('invalid')), /archive checksum/)
+  assert.throws(
+    () => unpackGame({ ...pin, files: { '../outside': 'bad' } }, archive),
+    /Unexpected game asset/,
+  )
+  assert.throws(() => unpackGame({ ...pin, files: { '404.html': 'bad' } }, archive), /checksum mismatch/)
+})
