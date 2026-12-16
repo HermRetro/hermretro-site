@@ -1,0 +1,26 @@
+name: Publish website
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  promote:
+    if: ${{ !github.event.release.prerelease && !github.event.release.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # Use the trusted release logic from main. Only the event SHA can go live.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Advance the Cloudflare Pages production branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/release.mjs --promote

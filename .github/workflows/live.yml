@@ -1,0 +1,37 @@
+name: Verify live website
+
+on:
+  check_run:
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.check_run.app.id == 85455 &&
+       github.event.check_run.name == 'Cloudflare Pages' &&
+       github.event.check_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: production
+          persist-credentials: false
+      - name: Verify the deployment matches production
+        if: github.event_name == 'check_run'
+        env:
+          DEPLOYED_SHA: ${{ github.event.check_run.head_sha }}
+        run: test "$(git rev-parse HEAD)" = "$DEPLOYED_SHA"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Compare hermretro.com against the released build and exercise the site
+        run: CHROME_PATH="$(command -v google-chrome)" npm run check:live

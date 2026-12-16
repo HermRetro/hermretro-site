@@ -1,6 +1,5 @@
 {
   "name": "hermretro-site",
-  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +12,8 @@
     "import-game": "node tools/import-game.mjs",
     "test:browser": "node --test tests/site.test.mjs",
     "test:safari": "node tools/safari.mjs",
-    "check:live": "node tests/launch.test.mjs --live"
+    "check:live": "node tests/launch.test.mjs --live",
+    "release": "node tools/release.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

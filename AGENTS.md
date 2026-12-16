@@ -5,8 +5,9 @@ This repository owns hermretro.com. The HermRetro plugin and HermRetro Recorder 
 ## Workflow
 
 - Discuss proposed development changes with the owner before editing. Questions alone do not authorize changes.
-- Commit and push website work directly to `dev`, the default branch.
-- Reserve `main` for approved releases. Promote `dev` through a pull request only when the owner approves going live.
+- Start from the latest `origin/main` and push approved website work directly to `main`. Use it for local previews too. Leave `production` to the release workflow.
+- A request to release the website authorizes publishing a stable GitHub release and its automatic deployment to hermretro.com. Plugin releases are separate. Ordinary pushes, previews and questions leave production alone.
+- For a website release, follow “Release and rollback” in README.md. Use `npm run release` to preview the next 0.0.x version and notes, then `npm run release -- --publish` once the four browser checks pass. Only override the version when requested. Verify Cloudflare and the live checks before reporting success.
 - Obtain explicit approval before production actions, changes to credentials or permissions, or use of other real accounts. Keep credentials out of Git.
 
 ## Design

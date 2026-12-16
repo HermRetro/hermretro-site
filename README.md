@@ -4,7 +4,7 @@ The standalone sunset journey for hermretro.com. The studio views are captures o
 
 ## Local development
 
-Use Node.js 22.18 or newer and npm. Previews are local only. When requested, start from the latest `origin/dev` in a clean checkout and run the following commands.
+Use Node.js 22.18 or newer and npm. Previews are local only. When requested, start from the latest `origin/main` in a clean checkout and run the following commands.
 
 ```sh
 npm ci
@@ -83,7 +83,7 @@ BROWSER=webkit npm run test:browser
 BROWSER=chrome CHROME_PATH=/path/to/google-chrome npm test
 ```
 
-GitHub Actions runs Chrome, Firefox and WebKit on pushes and pull requests. The Chrome job also tests two simultaneous touch inputs through the Chrome DevTools Protocol. Use **Actions → Website checks → Run workflow** on the candidate branch for the native Safari check. It uses a temporary Mac and also runs on pushes to `main`. On a Mac already configured for Safari WebDriver, run `npm run test:safari` after building.
+GitHub Actions runs Chrome, Firefox and WebKit on pushes to `main` and on pull requests. The Chrome job also tests two simultaneous touch inputs through the Chrome DevTools Protocol. Use **Actions → Website checks → Run workflow** on the candidate branch for the native Safari check. It uses a temporary Mac and also runs on pushes to `main`. On a Mac already configured for Safari WebDriver, run `npm run test:safari` after building.
 
 ## Hosting
 
@@ -91,13 +91,16 @@ Run `npm run build` and serve `dist/`. The build generates Cloudflare Pages rule
 
 ## Production
 
-Cloudflare Pages builds `HermRetro/hermretro-site` from GitHub with Node.js 24, `npm run build` and output directory `dist`. Keep the GitHub App limited to this repository. GitHub checks run on pushes and pull requests. Pages preview builds and automatic production deployments are disabled. Keep `dev` as the GitHub default branch.
+Work directly on `main`, the default branch. Pushes run the browser checks. A stable GitHub release in this repository starts publication independently of the HermRetro plugin. Drafts, prereleases and tags alone leave the live site unchanged.
+
+Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch with Node.js 24, `npm run build` and output directory `dist/`. Enable automatic production deployments only on that branch. Keep preview deployments off and the GitHub App limited to this repository. Never push to `production` by hand.
 
 [hermretro.com](https://hermretro.com/) serves the approved release. The proxied apex points to the Pages project. The proxied `www` record points to the apex. Permanent redirects preserve paths and queries and send HTTP and `www` requests to the HTTPS apex. Host-specific rules respect the site's cache headers and disable the injected analytics script to preserve the HTML and content security policy.
 
 ## Release and rollback
 
-1. Record the candidate SHA and the two revisions in `vendor/world-404.json`. Confirm Chrome, Firefox and WebKit passed. Run the native Safari workflow on the same SHA. Use `npm test` for local checks and `npm run build` followed by `npm run preview` for an optional local production preview.
-2. Record the current production deployment ID and SHA. With explicit release approval, promote the reviewed candidate through a pull request into `main`. Trigger the Pages production build from `main` and verify the deployed SHA and build log. Keep preview builds disabled.
-3. Record the released SHA and Pages deployment ID. Check the Pages production aliases against the `hermretro_production_hosts` redirect list, including a nested path and query. The list covers the project hostname and its subdomains. From a clean checkout of that revision, run `npm ci`, `npm run build` and `npm run check:live` with Chromium installed. The read-only live checks compare public assets with the build and verify redirects, indexing headers, accessibility, playback and the hidden game.
-4. For recovery, obtain explicit rollback approval and use [Pages rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/) for the previous good deployment. Verify its SHA and rerun the live checks against that revision. Correct the problem on `dev` and promote again with approval. Never force-push either branch.
+1. Start in a clean checkout of the latest `origin/main` with an authenticated GitHub CLI. Run `npm run release` for a read-only preview. Release tags are the version source. The first is `0.0.1`, then the next unused patch above the highest `0.0.x` tag. The notes list changes since `production`. Record the commit, both revisions in `vendor/world-404.json` and the current Pages deployment ID and SHA.
+2. Only when asked to release, run `npm run release -- --publish`. To specify a version, append `--version 1.0.0` after the `--` separator for both preview and publication. The command checks that HEAD matches GitHub's `main` and that Chrome, Firefox, WebKit and native Safari all passed on that commit. It publishes the release through the signed-in CLI so GitHub triggers **Publish website**.
+3. **Publish website** checks the tag, the exact browser results and the latest stable release again before fast-forwarding `production` to the release SHA. Pages builds that commit even if `main` has moved ahead. If the checks were still running at publication, rerun the failed promotion after they pass. If the Pages build failed, retry that deployment in Pages.
+4. Confirm the Pages deployment ID, SHA and build result. A successful Cloudflare Pages check triggers **Verify live website**, which builds `production` and runs `npm run check:live` against hermretro.com. It compares the assets and exercises redirects, indexing headers, accessibility, playback and the hidden game. Run that workflow manually if the check event was missed. Check the production aliases against the `hermretro_production_hosts` redirect list, including a nested path and query.
+5. For recovery, obtain explicit rollback approval and use [Pages rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/) for the previous good deployment. Verify its ID and SHA, then fix forward on `main` and publish a new release when requested. Never move a published tag or force-push a branch.
