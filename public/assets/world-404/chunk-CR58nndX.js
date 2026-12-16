@@ -1,0 +1,1 @@
+var e=(e,t,n)=>Math.max(t,Math.min(e,n)),t=(e,t,n)=>e+(t-e)*n,n=e=>e*e*(3-2*e);export{n,t as r,e as t};
