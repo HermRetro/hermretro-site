@@ -1,6 +1,6 @@
 # HermRetro site
 
-The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Frog Post planning session. The game shelf, playtest and Chromatic preview use the same playable cartridges. The site runs entirely in the browser.
+The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Apex Sprint GP planning session. The game shelf, playtest and Chromatic preview use the same playable cartridges. The site runs entirely in the browser.
 
 ## Local development
 
@@ -13,26 +13,23 @@ npm run dev
 
 ## Cartridges
 
-Frog Post, Dead Letter Lighthouse and Signal Lost are original Game Boy Color games. The player loads the selected ROM and Binjgb on demand. The player files come from HermRetro’s `player/web/js` directory. Binjgb and GB Studio license notices are in `public/player`.
+The shelf contains the original Apex Sprint GP, Starling Patrol and Clover Cup builds. Select a cartridge to play or use the arrows and swipe gestures on phones to browse. The Chromatic preview follows the selection. The three Apex cover designs change the cartridge label and share one ROM.
 
-Use left and right arrows or A and D to move. Z, Space or Enter starts a game or performs its action. X restarts. Right Shift cycles the pond palette. Touch controls and standard gamepads use the same inputs.
+Use the arrow keys or WASD to steer, Z or Space for A, X for B, Enter for Start and Right Shift for Select. On touchscreens, slide one thumb across the D-pad to steer diagonally while holding A with the other. A standard gamepad also works.
 
-The site ships its downloadable cartridges in `public/roms`. Rebuild these assets after editing the C sources, font or tiles in `games`. Use Python 3, ImageMagick 7 and HermRetro with its provisioned GBDK toolchain. Set `HERMRETRO_ROOT` if the plugin checkout is elsewhere than `../hermretro`. Set `GB_STUDIO_TOOLCHAIN_ROOT` to the directory containing `.local/gbdk`.
+- **Apex Sprint GP** — Start begins or pauses the race. Hold A to accelerate, steer left or right and use B to brake.
+- **Starling Patrol** — Start begins a run. Fly with the D-pad and hold A or B to fire.
+- **Clover Cup** — Start begins the cup. Use A to advance dialogue, then steer with the D-pad and hold A to gallop.
 
-```sh
-python games/build.py
-node games/screens.mjs
-```
-
-The builder creates temporary projects through HermRetro’s MCP engine and runs `rom_build`. The screenshot tool boots those games in the site’s emulator.
+The player loads the selected ROM and Binjgb on demand. The player files and licenses live in `public/player`. Game projects stay in HermRetro. The site ships the verified `build/game.gbc` files and license notices in `public/roms`, with the original labels in `assets/covers`. The Starling Patrol build is the library project **Starling Patrol 20**, with the bee between two clouds. The checksums in `tests/rom.test.mjs` identify the three builds. After a deliberate ROM update, check the checksum against the library, update the test, and run `node games/screens.mjs` with ImageMagick 7 to capture fresh gameplay previews.
 
 ## Studio walkthrough
 
-The desktop and phone clips in `assets/tour` are separate recordings of the HermRetro sandbox with Custom games enabled. A scripted model asks the planning questions and runs the build tools against the site's Frog Post sources. The phone recording hides secondary toolbar actions to keep the current step readable. Each 25-second edit keeps the real studio interactions, with waits shortened and a pointer or touch indicator added for visibility.
+The desktop and phone clips in `assets/tour` are separate recordings of the HermRetro sandbox with Custom games enabled. A scripted model asks the planning questions and runs the build tools against a sandbox copy of the Apex Sprint GP sources. The phone recording hides secondary toolbar actions to keep the current step readable. Each 25-second edit keeps the real studio interactions, with waits shortened and a pointer or touch indicator added for visibility.
 
-Record at 1432×828 or 512×828. Align the source clips’ Idea, Plan, Style, Build and Play chapters to 0, 5.5, 13, 19.5 and 25 seconds. Check that the build counts through all four tasks, then click Play at the end. The reading pauses in `tools/tour.mjs` extend the studio footage to 40 seconds. The finished 45-second walkthrough starts each chapter at 0, 7, 23, 31 and 40 seconds. The final five seconds show the Dusk ROM running at normal speed in Binjgb. The video and **Take over** share the display bounds, inputs and timing in `src/games/demo.js`.
+Record at 1432×828 or 512×828. Align the source clips’ Idea, Plan, Style, Build and Play chapters to 0, 5.5, 13, 19.5 and 25 seconds. Check that the build counts through all four tasks, then click Play at the end. The reading pauses in `tools/tour.mjs` extend the studio footage to 40 seconds. The finished 45-second walkthrough starts each chapter at 0, 7, 23, 31 and 40 seconds. The final five seconds show the opening straight and first bend at Clover Park running at normal speed in Binjgb. The video and **Take over** share the display bounds, inputs and timing in `src/games/demo.js`.
 
-After changing the captures, demo inputs or Frog Post ROM, run `npm run tour` with FFmpeg and its libx264 encoder installed. Commit both MP4s and their first-frame posters in `assets/studio` with the source changes. The regular Vite build uses these files directly. Pages returns the complete MP4 for byte range requests. The walkthrough fetches only the visible layout's cut and plays it from an in-memory data URL so every chapter is seekable. The poster stays visible during download. The CSP allows data URLs only for media and images.
+After changing the captures, demo inputs or Apex Sprint GP ROM, run `npm run tour` with FFmpeg and its libx264 encoder installed. Commit both MP4s and their first-frame posters in `assets/studio` with the source changes. The regular Vite build uses these files directly. Pages returns the complete MP4 for byte range requests. The walkthrough fetches only the visible layout's cut and plays it from an in-memory data URL so every chapter is seekable. The poster stays visible during download. The CSP allows data URLs only for media and images.
 
 ## World 4-04
 

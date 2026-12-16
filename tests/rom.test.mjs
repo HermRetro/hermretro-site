@@ -1,89 +1,48 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { boot } from '../games/harness.mjs'
+import { demoInput, gridFrames, frameSeconds } from '../src/games/demo.js'
 
-async function play(t, slug) {
-  const game = await boot(slug)
-  t.after(game.close)
-  function tap(key, wait = 3) {
-    game.step(3, key)
-    game.step(wait)
-  }
-  function retry(message, initial) {
-    assert.equal(game.row(16), message)
-    assert.equal(game.row(17), 'A RETRY')
-    tap('A', 12)
-    assert.equal(game.row(16), initial)
-  }
-  return { ...game, tap, retry }
+// Library builds, including Starling Patrol 20 among the similarly named projects.
+const builds = {
+  'apex-sprint-gp': 'f652a226e2f81a58265f883e3bafe521e0a7a1762d97fb77d41175666ff9f642',
+  'starling-patrol': '4a942c304ba01b574fb1ca2dbcb584d5b687d23a3f3e5756bd6e0937b99384b4',
+  'clover-cup': 'e49d723029a04ae71568b66e8bb621d09fc93b584aaf6172465eaeab77e26666',
 }
-
-test('Frog Post — palettes, splash, timeout, all three deliveries', async (t) => {
-  const { step, row, tap, retry } = await play(t, 'frog-post')
-  const frames = new Set()
-  for (let i = 0; i < 3; i++) {
-    frames.add(step(3).toString('base64'))
-    tap('select')
-  }
-  assert.equal(frames.size, 3)
-  tap('left', 30)
-  retry('SPLASH!', 'LEFT / RIGHT')
-  tap('right', 620)
-  retry('TOO LATE!', 'LEFT / RIGHT')
-  for (const route of ['RLRR', 'LRLRL', 'RRLLRR']) {
-    for (const direction of route) tap(direction === 'R' ? 'right' : 'left', 22)
-    step(60)
-  }
-  retry('ALL DELIVERED!', 'LEFT / RIGHT')
-  assert.match(row(0), /1\/3$/)
-})
-
-test('Dead Letter Lighthouse — run out of lives, then catch six letters', async (t) => {
-  const { step, row, tap, retry } = await play(t, 'dead-letter-lighthouse')
-  tap('A', 900)
-  retry('LOST AT SEA', 'A START')
-  tap('A')
-  let x = 72
-  for (const [i, drop] of [72, 35, 107, 54, 120, 16].entries()) {
-    const movement = Math.round((drop - x) / 2)
-    if (movement) step(Math.abs(movement), movement < 0 ? 'left' : 'right')
-    x += movement * 2
-    for (let frames = 0; frames < 240 && row(0).endsWith(i + '/6'); frames += 4) step(4)
-    step(3)
-    assert.ok(row(0).endsWith(i + 1 + '/6'), row(0))
-  }
-  retry('MAIL SAVED!', 'A START')
-})
-
-test('Signal Lost — miss, retry, lock five targets, restart', async (t) => {
-  const { step, row, tap, retry } = await play(t, 'signal-lost')
-  tap('A')
-  tap('A')
-  retry('SIGNAL LOST', 'A START')
-  tap('start')
-  for (const [i, target] of [48, 112, 32, 96, 64].entries()) {
-    // Watch the white cursor on the rendered scanline and press A inside the green zone.
-    for (let frames = 0; frames < 320; frames += 2) {
-      const frame = step(2)
-      const pixel = (72 * 160 + target) * 4
-      if (frame[pixel] > 230 && frame[pixel + 1] > 220 && frame[pixel + 2] > 170) {
-        tap('A')
-        break
+for (const [slug, expected] of Object.entries(builds)) {
+  test(slug + ' boots the selected library ROM and responds to controls', async (t) => {
+    const rom = readFileSync(new URL('../public/roms/' + slug + '.gbc', import.meta.url))
+    assert.equal(createHash('sha256').update(rom).digest('hex'), expected)
+    async function run(keys) {
+      const game = await boot(slug)
+      t.after(game.close)
+      const title = game.step(1)
+      game.step(7, 'start')
+      assert.ok(!game.step(75).equals(title))
+      if (slug === 'clover-cup') {
+        game.step(9, 'A')
+        game.step(48)
+        game.step(9, 'A')
+        game.step(210)
       }
+      return game.step(70, ...keys)
     }
-    assert.ok(row(0).endsWith(i + 1 + '/5'), row(0))
+    const idle = await run([])
+    const moving = await run(['A', 'left', 'up'])
+    assert.ok(!idle.equals(moving))
+    if (slug !== 'apex-sprint-gp') assert.ok(!moving.equals(await run(['A', 'left', 'down'])))
+  })
+}
+test('Apex race continues from the starting grid through the first bend', async (t) => {
+  const game = await boot('apex-sprint-gp')
+  t.after(game.close)
+  const snapshots = new Set()
+  for (let i = 0; i < gridFrames + Math.round(5 / frameSeconds); i++) {
+    const pixels = game.step(1, ...demoInput(i))
+    if (i >= gridFrames && i % 30 === 0) snapshots.add(pixels.toString('base64'))
   }
-  retry('CONNECTED!', 'A START')
-  tap('A')
-  tap('B')
-  assert.equal(row(16), 'A START')
-})
-
-test('Morning and Night downloads boot in the selected palette', async (t) => {
-  const dusk = await play(t, 'frog-post')
-  for (const name of ['night', 'morning']) {
-    const variant = await play(t, 'frog-post-' + name)
-    dusk.tap('select')
-    assert.deepEqual(variant.step(2), dusk.step(2))
-  }
+  // The starting lights stay red for the first two samples.
+  assert.equal(snapshots.size, 9)
 })

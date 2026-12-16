@@ -16,7 +16,7 @@ export function cartridge(module, bytes, rate = 48000) {
   }
   const joypad = module._joypad_new()
   module._emulator_set_default_joypad_callback(core, joypad)
-  const keys = ['left', 'right', 'A', 'B', 'start', 'select']
+  const keys = ['left', 'right', 'up', 'down', 'A', 'B', 'start', 'select']
   const video = module._get_frame_buffer_ptr(core)
   const audio = module._get_audio_buffer_ptr(core)
   let time = module._emulator_get_ticks_f64(core)
@@ -44,10 +44,15 @@ export function cartridge(module, bytes, rate = 48000) {
   }
 }
 
+// Binjgb calls this global on serial writes during GB Studio startup.
+// These cartridges are single-player, with no link cable attached.
+export const linkCable = { serialCallback() {} }
+
 let pending
 function loadCore() {
   if (!pending)
     pending = new Promise((resolve, reject) => {
+      window['emulator'] = linkCable
       const script = document.createElement('script')
       script.src = '/player/binjgb.js'
       script.onload = () => {
@@ -69,7 +74,8 @@ export async function loadGame(slug, signal) {
   const bytes = new Uint8Array(await response.arrayBuffer())
   signal.throwIfAborted()
   // A static host can return its HTML fallback for a missing asset.
-  if (bytes.length !== 32768 || bytes[0x143] !== 0xc0) throw Error('Invalid cartridge')
+  if (bytes[0x143] !== 0xc0 || bytes[0x148] > 3 || bytes.length !== 32768 * 2 ** bytes[0x148])
+    throw Error('Invalid cartridge')
   return cartridge(module, bytes)
 }
 

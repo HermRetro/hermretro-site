@@ -6,6 +6,12 @@ import { loadGame, sound } from './emulator.js'
 export const player = $('#player')
 const screen = $('#player canvas').getContext('2d', { alpha: false })
 const controls = all('#player [data-key]')
+const dpad = $('#player .dpad')
+const actions = {
+  'apex-sprint-gp': ['Steer', 'Accelerate', 'Brake'],
+  'starling-patrol': ['Fly', 'Fire', 'Fire'],
+  'clover-cup': ['Steer', 'Gallop', null],
+}
 const keycaps = all('#player kbd')
 const shell = new Image()
 shell.alt = ''
@@ -16,6 +22,10 @@ const taps = new Set()
 const binding = {
   ArrowLeft: 'left',
   ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  KeyW: 'up',
+  KeyS: 'down',
   KeyA: 'left',
   KeyD: 'right',
   Space: 'A',
@@ -41,24 +51,41 @@ mute.onclick = (event) => {
   audio = sound()
   mute.setAttribute('aria-pressed', 'true')
 }
-function press(source, key) {
-  held.set(source, key)
+function press(source, ...keys) {
+  held.set(source, keys)
   // Keep taps shorter than one video frame visible to the cartridge.
-  taps.add(key)
+  for (const key of keys) taps.add(key)
 }
+
+// Slide a single thumb around the pad, including the four diagonals.
+function steer(event) {
+  const box = dpad.getBoundingClientRect()
+  const x = (event.clientX - box.left) / box.width - 0.5
+  const y = (event.clientY - box.top) / box.height - 0.5
+  const keys = []
+  if (Math.abs(x) > Math.max(0.09, Math.abs(y) * 0.45)) keys.push(x < 0 ? 'left' : 'right')
+  if (Math.abs(y) > Math.max(0.09, Math.abs(x) * 0.45)) keys.push(y < 0 ? 'up' : 'down')
+  press(event.pointerId, ...keys)
+}
+
 for (const button of controls) {
-  button.onpointerdown = (event) => {
-    if (event.button !== 0) return
-    // Keep Space and Enter mapped to the game after a mouse press.
-    event.preventDefault()
-    screen.canvas.focus({ preventScroll: true })
-    button.setPointerCapture(event.pointerId)
-    press(event.pointerId, button.dataset.key)
-  }
-  button.onlostpointercapture = (event) => held.delete(event.pointerId)
   button.onclick = (event) => {
     if (!event.detail) taps.add(button.dataset.key)
   }
+}
+for (const target of [dpad, ...all('.controls > button')]) {
+  target.onpointerdown = (event) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    screen.canvas.focus({ preventScroll: true })
+    target.setPointerCapture(event.pointerId)
+    if (target === dpad) steer(event)
+    else press(event.pointerId, target.dataset.key)
+  }
+  target.onlostpointercapture = (event) => held.delete(event.pointerId)
+}
+dpad.onpointermove = (event) => {
+  if (held.has(event.pointerId)) steer(event)
 }
 document.addEventListener('keydown', (event) => {
   if (!player.open || event.altKey || event.metaKey || event.ctrlKey) return
@@ -83,7 +110,8 @@ document.addEventListener('visibilitychange', () => {
 })
 
 function buttons() {
-  const active = new Set([...held.values(), ...taps])
+  const active = new Set(taps)
+  for (const keys of held.values()) for (const key of keys) active.add(key)
   let pads = []
   try {
     pads = navigator.getGamepads?.() ?? []
@@ -94,6 +122,8 @@ function buttons() {
     if (!pad || pad.mapping !== 'standard') continue
     if (pad.axes[0] < -0.45 || pad.buttons[14]?.pressed) active.add('left')
     if (pad.axes[0] > 0.45 || pad.buttons[15]?.pressed) active.add('right')
+    if (pad.axes[1] < -0.45 || pad.buttons[12]?.pressed) active.add('up')
+    if (pad.axes[1] > 0.45 || pad.buttons[13]?.pressed) active.add('down')
     if (pad.buttons[0]?.pressed) active.add('A')
     if (pad.buttons[1]?.pressed) active.add('B')
     if (pad.buttons[9]?.pressed) active.add('start')
@@ -122,11 +152,17 @@ function failed() {
   if (player.open) $('#retry').focus()
 }
 
-export async function startGame(stage, finish, demoTime = 0, video = null) {
+export async function startGame(stage, finish, demoTime = null, video = null) {
   stop()
   session = new AbortController()
   const { signal } = session
   const slug = stage.dataset.rom
+  const [move, a, b] = actions[slug]
+  $('#move-label').textContent = move
+  $('#a-label').textContent = a
+  $('#b-label').textContent = b
+  $('#b-label').closest('div').hidden = !b
+  player.classList.toggle('horizontal', slug === 'apex-sprint-gp')
   // Until the artwork loads, keep the plain, labelled controls available.
   if (!shell.isConnected || shell.getAttribute('src') !== finish) {
     shell.remove()
@@ -150,9 +186,9 @@ export async function startGame(stage, finish, demoTime = 0, video = null) {
     const next = await loadGame(slug, signal)
     if (signal.aborted) return next.close()
     game = next
-    // Frog Post streams its pond tiles with the LCD off for the first half second.
+    // Match the warm-up in the recording harness.
     const opening = game.advance(60 * frameSeconds)
-    const pixels = demoTime ? resumeDemo(game, demoTime) : null
+    const pixels = demoTime !== null ? resumeDemo(game, demoTime) : null
     screen.putImageData(new ImageData(pixels ?? opening, 160, 144), 0, 0)
     player.dataset.state = 'playing'
     screen.canvas.removeAttribute('aria-busy')

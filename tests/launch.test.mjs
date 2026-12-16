@@ -63,7 +63,9 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
     '/',
     '/missing/deep/trail',
     '/assets/gone',
-    '/roms/frog-post.gbc',
+    '/roms/apex-sprint-gp.gbc',
+    '/roms/starling-patrol.gbc',
+    '/roms/clover-cup.gbc',
     '/player/binjgb.wasm',
     '/hermretro.png',
     '/robots.txt',
@@ -168,7 +170,7 @@ for (const [width, height] of [
       await page.waitForSelector('#install[open]')
       await audit(page, 'install')
       await page.keyboard.press('Escape')
-      await page.locator('.shelf .launch').click()
+      await page.locator('.game.active').click()
       await page.waitForSelector('#player[data-state=playing]')
       await audit(page, 'player')
     }

@@ -54,7 +54,7 @@ export function setupTour(takeOver) {
     progress()
     seek.setAttribute('aria-valuetext', Math.floor(t) + ' seconds, ' + current.textContent)
     play.hidden = !failed && t < playAt
-    const label = failed ? 'Play Frog Post' : 'Take over'
+    const label = failed ? 'Play Apex Sprint GP' : 'Take over'
     if (play.textContent !== label) play.textContent = label
   }
 
@@ -233,7 +233,7 @@ export function setupTour(takeOver) {
   play.onclick = async () => {
     wanted = false
     video.pause()
-    const seconds = failed ? 0 : Math.max(0, position() - playAt)
+    const seconds = failed ? null : Math.max(0, position() - playAt)
     await collapse()
     takeOver(seconds, failed ? null : video)
   }

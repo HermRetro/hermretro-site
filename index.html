@@ -107,7 +107,7 @@
           <section class="scene" id="E">
             <h2 tabindex="-1">Inside <em>the studio</em></h2>
             <div class="window">
-              <div id="tour" role="group" aria-label="Making Frog Post">
+              <div id="tour" role="group" aria-label="Making Apex Sprint GP">
                 <div class="tour-controls">
                   <button id="tour-toggle" aria-label="Play walkthrough">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -150,7 +150,7 @@
                     muted
                     playsinline
                     preload="none"
-                    aria-label="Frog Post creation walkthrough"
+                    aria-label="Apex Sprint GP creation walkthrough"
                   ></video>
                   <button class="zoom" aria-label="Expand walkthrough"></button>
                   <button id="take-over" aria-haspopup="dialog" hidden>Take over</button>
@@ -165,30 +165,33 @@
               ><button>03 &nbsp; Playtest</button>
             </div>
             <div id="work">
-              <div class="styles" role="group" aria-label="Frog Post palette">
+              <div class="styles" role="group" aria-label="Apex Sprint GP cover">
                 <button>
-                  <img class="pixel" alt="" src="/assets/screens/morning.png" /><span>Morning</span>
+                  <img class="pixel" alt="" src="/assets/covers/mesa.png" /><span>Red Mesa</span>
                 </button>
                 <button>
-                  <img class="pixel" alt="" src="/assets/screens/frog-post.png" /><span>Dusk</span>
+                  <img class="pixel" alt="" src="/assets/covers/apex-sprint-gp.png" /><span
+                    >Port Azure</span
+                  >
                 </button>
                 <button>
-                  <img class="pixel" alt="" src="/assets/screens/night.png" /><span>Night</span>
+                  <img class="pixel" alt="" src="/assets/covers/photo-finish.png" /><span
+                    >Photo Finish</span
+                  >
                 </button>
               </div>
               <div class="build-result" hidden>
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
                     alt=""
-                    src="/assets/screens/frog-post.png"
+                    src="/assets/covers/apex-sprint-gp.png"
                   />
                 </div>
-                <a class="smallBtn" href="/roms/frog-post.gbc" download>Download ROM</a>
+                <a class="smallBtn" href="/roms/apex-sprint-gp.gbc" download>Download ROM</a>
               </div>
               <div class="playtest" hidden>
-                <img id="pond" class="pixel" alt="Frog Post" src="/assets/screens/frog-post.png" />
-                <button id="try" aria-haspopup="dialog" aria-label="Play Frog Post" class="smallBtn">
-                  ▶ &nbsp; Play
+                <button id="try" aria-haspopup="dialog" aria-label="Play Apex Sprint GP">
+                  <img class="pixel" alt="" src="/assets/screens/apex-sprint-gp.png" />
                 </button>
               </div>
             </div>
@@ -196,30 +199,30 @@
           <section class="shelf">
             <h2 tabindex="-1">Game <em>shelf</em></h2>
             <div class="picks" role="group" aria-label="Cartridges">
-              <button class="game" data-rom="frog-post">
+              <button class="game" aria-haspopup="dialog" data-rom="apex-sprint-gp">
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
                     alt=""
-                    src="/assets/screens/frog-post.png"
+                    src="/assets/covers/apex-sprint-gp.png"
                   />
                 </div>
-                <strong>Frog Post</strong></button
-              ><button class="game" data-rom="dead-letter-lighthouse">
+                <strong>Apex Sprint GP</strong></button
+              ><button class="game" aria-haspopup="dialog" data-rom="starling-patrol">
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
                     alt=""
-                    src="/assets/screens/dead-letter-lighthouse.png"
+                    src="/assets/covers/starling-patrol.png"
                   />
                 </div>
-                <strong>Dead Letter Lighthouse</strong></button
-              ><button class="game" data-rom="signal-lost">
+                <strong>Starling Patrol</strong></button
+              ><button class="game" aria-haspopup="dialog" data-rom="clover-cup">
                 <div class="cart">
                   <img alt="" src="/assets/cartridge.png" /><img
                     alt=""
-                    src="/assets/screens/signal-lost.png"
+                    src="/assets/covers/clover-cup.png"
                   />
                 </div>
-                <strong>Signal Lost</strong>
+                <strong>Clover Cup</strong>
               </button>
             </div>
             <div class="label">
@@ -236,7 +239,7 @@
                 >
                   <path d="M15 5l-7 7 7 7" />
                 </svg></button
-              ><b aria-live="polite">Frog Post</b
+              ><b aria-live="polite">Apex Sprint GP</b
               ><button aria-label="Next cartridge">
                 <svg
                   width="22"
@@ -252,7 +255,6 @@
                 </svg>
               </button>
             </div>
-            <button aria-haspopup="dialog" class="action launch">▶ &nbsp; Play game</button>
           </section>
           <section id="chromatic">
             <h2>Play on<br /><em>Chromatic</em></h2>
@@ -264,7 +266,7 @@
               <button class="device" aria-haspopup="dialog" aria-label="Play on Chromatic">
                 <img loading="lazy" decoding="async" alt="" src="/assets/white.webp" /><img
                   alt=""
-                  src="/assets/screens/frog-post.png"
+                  src="/assets/screens/apex-sprint-gp.png"
                 />
               </button>
               <div class="skins" role="group" aria-label="Chromatic finish">
@@ -318,7 +320,7 @@
           >Installation guide ↗</a
         >
       </dialog>
-      <dialog id="studio-view" aria-label="Making Frog Post"></dialog>
+      <dialog id="studio-view" aria-label="Making Apex Sprint GP"></dialog>
       <dialog id="player" aria-labelledby="game-title">
         <button class="close" aria-label="Close">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6" /></svg>
@@ -338,9 +340,13 @@
             </div>
             <h3 id="game-title"></h3>
             <div class="controls" role="group" aria-label="Game controls">
-              <button data-key="left" aria-label="Left">◀</button>
-              <button data-key="right" aria-label="Right">▶</button>
-              <button data-key="B" aria-label="B, restart">B</button>
+              <div class="dpad">
+                <button data-key="up" aria-label="Up">▲</button>
+                <button data-key="left" aria-label="Left">◀</button>
+                <button data-key="right" aria-label="Right">▶</button>
+                <button data-key="down" aria-label="Down">▼</button>
+              </div>
+              <button data-key="B">B</button>
               <button id="action" data-key="A" aria-label="A">A</button>
               <button data-key="select">Select</button>
               <button data-key="start">Start</button>
@@ -359,18 +365,21 @@
           </div>
           <dl class="bindings">
             <div>
-              <dt>Move</dt>
+              <dt id="move-label"></dt>
               <dd>
-                <kbd data-code="ArrowLeft">←</kbd><kbd data-code="ArrowRight">→</kbd> <span>or</span
-                ><kbd data-code="KeyA">A</kbd><kbd data-code="KeyD">D</kbd>
+                <kbd data-code="ArrowLeft">←</kbd><kbd data-code="ArrowUp">↑</kbd
+                ><kbd data-code="ArrowDown">↓</kbd><kbd data-code="ArrowRight">→</kbd>
+                <span>or</span>
+                <kbd data-code="KeyW">W</kbd><kbd data-code="KeyA">A</kbd><kbd data-code="KeyS">S</kbd
+                ><kbd data-code="KeyD">D</kbd>
               </dd>
             </div>
             <div>
-              <dt>A</dt>
+              <dt>A · <span id="a-label"></span></dt>
               <dd><kbd data-code="KeyZ">Z</kbd><span>or</span><kbd data-code="Space">Space</kbd></dd>
             </div>
             <div>
-              <dt>B</dt>
+              <dt>B · <span id="b-label"></span></dt>
               <dd><kbd data-code="KeyX">X</kbd></dd>
             </div>
             <div>

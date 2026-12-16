@@ -2,8 +2,12 @@ import { $, all, motion } from '../shared.js'
 import blue from '../../assets/nous-blue.webp'
 import black from '../../assets/nous-black.webp'
 import clear from '../../assets/clear-blue.webp'
+import apex from '../../assets/screens/apex-sprint-gp.png'
+import starling from '../../assets/screens/starling-patrol.png'
+import clover from '../../assets/screens/clover-cup.png'
 import { startGame } from './player.js'
 
+const screens = { 'apex-sprint-gp': apex, 'starling-patrol': starling, 'clover-cup': clover }
 const stages = all('.game')
 let gameId = 0
 let finish = black
@@ -39,22 +43,19 @@ function pick(index) {
     b.className = 'game ' + (i === gameId ? 'active' : i === (gameId + 1) % 3 ? 'next' : 'prev')
     b.setAttribute('aria-pressed', i === gameId)
   })
-  $('.device img+img').src = stages[gameId].querySelector('img+img').src
+  $('.device img+img').src = screens[stages[gameId].dataset.rom]
   $('.tray').replaceChildren(stages[gameId].querySelector('.cart').cloneNode(true))
   const title = stages[gameId].querySelector('strong').textContent
   $('.label b').textContent = title
-  for (const button of all('.launch, .device')) button.setAttribute('aria-label', 'Play game – ' + title)
+  for (const button of all('.slot .launch, .device'))
+    button.setAttribute('aria-label', 'Play game – ' + title)
 }
 function art(i) {
-  const slug = ['frog-post-morning', 'frog-post', 'frog-post-night'][i]
-  stages[0].dataset.rom = slug
-  $('.build-result a').href = '/roms/' + slug + '.gbc'
   all('.styles button').forEach((b, j) => {
     b.classList.toggle('select', j === i)
     b.setAttribute('aria-pressed', j === i)
   })
   const src = all('.styles img')[i].src
-  $('#pond').src = src
   $('.build-result .cart img+img').src = src
   $('.game img+img').src = src
   pick(0)
@@ -114,6 +115,7 @@ export function setupGames(onPick) {
       (b.onclick = () => {
         pick(i)
         onPick(i)
+        startGame(b, finish)
       }),
   )
   all('.label button').forEach((b, i) => (b.onclick = () => pick(gameId + (i ? 1 : -1))))
@@ -127,8 +129,10 @@ export function setupGames(onPick) {
     },
     { passive: true },
   )
-  $('.shelf .launch').onclick = () => startGame(stages[gameId], finish)
-  $('#try').onclick = () => startGame(stages[0], finish)
+  $('#try').onclick = () => {
+    pick(0)
+    startGame(stages[0], finish)
+  }
   art(1)
   setStep(0)
   const playDevice = () => startGame(stages[gameId], $('.device img').src)
@@ -145,8 +149,7 @@ export function setupGames(onPick) {
   arrival.observe($('.device'))
 }
 
-// Match the cartridge in the walkthrough, even if a different palette was tried earlier.
 export function takeOver(seconds, video) {
-  art(1)
+  pick(0)
   startGame(stages[0], finish, seconds, video)
 }

@@ -8,14 +8,23 @@ function capture(game, name) {
     input: game.step(2),
   })
 }
-for (const slug of ['frog-post', 'dead-letter-lighthouse', 'signal-lost']) {
+for (const slug of ['apex-sprint-gp', 'starling-patrol', 'clover-cup']) {
   const game = await boot(slug)
-  capture(game, slug)
-  if (slug === 'frog-post') {
-    for (const name of ['night', 'morning']) {
-      game.step(3, 'select')
-      capture(game, name)
-    }
+  game.step(7, 'start')
+  if (slug === 'apex-sprint-gp') {
+    game.step(130, 'A')
+  } else if (slug === 'starling-patrol') {
+    game.step(185)
+    game.step(76, 'A')
+  } else {
+    // Advance the track introduction and the stamina tip.
+    game.step(75)
+    game.step(9, 'A')
+    game.step(48)
+    game.step(9, 'A')
+    game.step(210)
+    game.step(22, 'left', 'A')
   }
+  capture(game, slug)
   game.close()
 }

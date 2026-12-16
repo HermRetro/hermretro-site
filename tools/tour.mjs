@@ -1,7 +1,7 @@
 // Give each studio interaction time to read, then dissolve into the actual ROM.
 import { execFileSync } from 'node:child_process'
 import { boot } from '../games/harness.mjs'
-import { demoInput, demoScreen, frameSeconds, playAt } from '../src/games/demo.js'
+import { demoInput, demoScreen, frameSeconds, gridFrames, playAt } from '../src/games/demo.js'
 
 const fps = 30
 const fade = 0.3
@@ -19,8 +19,8 @@ const readingTime = [
   [8.5, 9.45, 0.4],
   [9.5, 9.6, 0.75], // Completed answer
   [10.6, 11.6, 5], // Read the brief before Approve
-  [13.2, 14.2, 0.7], // Compare palettes
-  [15.5, 16, 0.3], // Dusk
+  [13.2, 14.2, 0.7], // Compare covers
+  [15.5, 16, 0.3], // Port Azure
   [17.2, 17.9, 0.5], // Confirm
   [19.5, 23.4, 2.6], // Follow all four build tasks
   [23.9, 24.05, 0.9], // Finished cartridge
@@ -31,18 +31,17 @@ const delay = readingTime
   .map(([start, end, extra]) => `${extra}*clip((T-${start})/(${end}-${start}),0,1)`)
   .join('+')
 
-// Hold the opening pond during the fade so the shared input clock starts exactly at Play.
+// Hold the starting grid during the fade so the shared input clock starts exactly at Play.
 async function gameplay() {
-  const game = await boot('frog-post')
+  const game = await boot('apex-sprint-gp')
   const frames = []
   let frame = 0
   let pixels = game.step(0)
   try {
     for (let i = -Math.round(fade * fps); i < (duration - playAt) * fps; i++) {
-      const end = Math.round(i / fps / frameSeconds)
+      const end = gridFrames + Math.max(0, Math.round(i / fps / frameSeconds))
       while (frame < end) {
-        const key = demoInput(frame++)
-        pixels = game.step(1, ...(key ? [key] : []))
+        pixels = game.step(1, ...demoInput(frame++))
       }
       frames.push(pixels)
     }
@@ -70,7 +69,7 @@ function render(phone, input) {
     '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '160x144', '-r', String(fps), '-i', 'pipe:0',
     '-filter_complex', filters.join(';'),
     '-map', '0:v', '-frames:v', '1', 'assets/studio/idea' + suffix + '.png',
-    '-map', '[tour]', '-an', '-c:v', 'libx264', '-threads', '4', '-pix_fmt', 'yuv420p', '-crf', '17',
+    '-map', '[tour]', '-an', '-c:v', 'libx264', '-threads', '4', '-pix_fmt', 'yuv420p', '-crf', '21',
     '-g', String(fps * 2), '-force_key_frames', [0, 7, 23, 31, playAt].join(','), '-movflags', '+faststart',
     'assets/studio/tour' + suffix + '.mp4',
   ], { input, stdio: ['pipe', 'inherit', 'inherit'] })
