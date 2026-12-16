@@ -4,32 +4,25 @@ function canvas(w, h) {
   c.height = h
   return c
 }
-function sprite(rows, map) {
-  const c = canvas(rows[0].length, rows.length),
-    x = c.getContext('2d')
-  rows.forEach((row, y) => {
-    for (let i = 0; i < row.length; i++) {
-      const ch = row[i]
-      if (ch !== '.' && map[ch]) {
-        x.fillStyle = map[ch]
-        x.fillRect(i, y, 1, 1)
-      }
+// Derive the one-pixel outline from the source grid. Safari can reject
+// getImageData on a newly drawn canvas during startup.
+function sprite(rows, map, outline = '') {
+  const c = canvas(rows[0].length, rows.length)
+  const ctx = c.getContext('2d')
+  const color = (x, y) => {
+    const key = rows[y]?.[x]
+    return key && key !== '.' && map[key]
+  }
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      let fill = color(x, y)
+      if (!fill && outline && (color(x - 1, y) || color(x + 1, y) || color(x, y - 1) || color(x, y + 1)))
+        fill = outline
+      if (!fill) continue
+      ctx.fillStyle = fill
+      ctx.fillRect(x, y, 1, 1)
     }
-  })
-  return c
-}
-function outlined(c, color) {
-  const x = c.getContext('2d'),
-    d = x.getImageData(0, 0, c.width, c.height),
-    w = c.width,
-    h = c.height
-  const on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && d.data[(j * w + i) * 4 + 3] > 0
-  const add = []
-  for (let j = 0; j < h; j++)
-    for (let i = 0; i < w; i++)
-      if (!on(i, j) && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) add.push([i, j])
-  x.fillStyle = color
-  for (const [i, j] of add) x.fillRect(i, j, 1, 1)
+  }
   return c
 }
 
@@ -39,4 +32,4 @@ function pixels(ctx) {
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
   }
 }
-export { canvas, sprite, outlined, pixels }
+export { canvas, sprite, pixels }

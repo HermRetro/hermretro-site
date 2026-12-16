@@ -23,6 +23,19 @@ async function open(t, options = {}) {
   return page
 }
 
+test('The homepage starts when Safari cannot read back a sprite canvas', async (t) => {
+  const page = await open(t)
+  await page.addInitScript(() => {
+    CanvasRenderingContext2D.prototype.getImageData = () => {
+      throw new DOMException('Canvas readback unavailable', 'InvalidStateError')
+    }
+  })
+  await page.goto(origin)
+  await page.locator('main.ready h1').waitFor()
+  await page.locator('.copy .install').click()
+  assert.ok(await page.locator('#install[open]').isVisible())
+})
+
 test('Search and share cards are complete before any scripts run', async (t) => {
   const page = await open(t, { javaScriptEnabled: false })
   await page.goto(origin)
