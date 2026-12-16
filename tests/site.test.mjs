@@ -153,6 +153,19 @@ for (const [width, height] of [
   })
 }
 
+test('Scrolling past the Chromatic lands her on the middle ledge', async (t) => {
+  const page = await openSite(t, 1000, 546, 2, true)
+  const bounds = await page.evaluate(() => {
+    window.advance()
+    // The top of the device is just 30 CSS pixels from the top of the viewport.
+    scrollTo(0, 2294)
+    for (let i = 0; i < 120; i++) window.advance()
+    return document.querySelector('#avatar').getBoundingClientRect().toJSON()
+  })
+  assert.ok(bounds.top > 0 && bounds.bottom < 546)
+  assert.ok(Math.abs(bounds.bottom - (10 * bounds.height) / 104 - 296) < 2)
+})
+
 test('Install links and both clipboard paths', async (t) => {
   const page = await openSite(t, 320, 568)
   const repo = 'https://github.com/HermRetro/hermretro'

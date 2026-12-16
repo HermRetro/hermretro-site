@@ -166,6 +166,16 @@ function paint() {
   }
   pen.globalAlpha = 1
 }
+// A section link or cartridge selection can request a specific landing.
+// Match in scene coordinates so resizing the phone browser bar keeps it in place.
+function preferredStop(viewTop) {
+  if (!manual) return
+  if (Math.abs(viewTop - manual.top) * layout.zoom <= 1) {
+    manual.pending = false
+    return manual.index
+  }
+  if (!manual.pending) manual = null
+}
 function tick(dt) {
   if (player.open) {
     gameFrame(dt)
@@ -175,7 +185,7 @@ function tick(dt) {
   const { route, coins, nearest, total, pose, followStep } = path
   const y = clamp(scrollY / zoom, 0, finish),
     prev = t,
-    goal = manual ?? nearest(y)
+    goal = nearest(y, preferredStop(y - rise))
   const reduce = motion.matches
   let target = route[goal].t
   const here = pose(t)
@@ -222,7 +232,7 @@ function tick(dt) {
 setupGames((i) => {
   const top = scrollY / layout.zoom
   if (!layout.phone && top > 1930 && top < 2860) {
-    manual = 20 - i
+    manual = { index: 20 - i, top }
     tick(0)
   }
 })
@@ -230,7 +240,6 @@ const tour = setupTour(takeOver)
 window.addEventListener(
   'scroll',
   () => {
-    manual = null
     schedule()
     progress = clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight), 0, 1)
   },
@@ -277,13 +286,14 @@ all('.pixels button').forEach(
 all('[data-link]').forEach(
   (b) =>
     (b.onclick = () => {
-      manual = null
       const [n, target] = { home: [0, '.nav'], studio: [5, '#E h2'], games: [19, '.shelf h2'] }[
         b.dataset.link
       ]
       $(target).focus({ preventScroll: true })
+      const top = path.route[n].scroll
+      manual = { index: n, top: top - layout.rise, pending: true }
       window.scrollTo({
-        top: path.route[n].scroll * layout.zoom,
+        top: top * layout.zoom,
         behavior: motion.matches ? 'instant' : 'smooth',
       })
     }),
