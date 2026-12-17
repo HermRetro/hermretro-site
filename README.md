@@ -118,6 +118,12 @@ the last build. Run `npm run build` again to restore the standard output.
 temporary build. Neither enables it for releases. A public launch requires an approved change to
 the Pages build command and the matching build in **Verify live website**.
 
+To test Discover in native macOS Safari without publishing, select **Actions → Website checks →
+Run workflow** on `main` and tick **Test a private Discover build**. The temporary runner reads
+the live Apex Sprint GP listing and assets, verifies their digests and allowed origin, and
+serves a snapshot on loopback. It tests search, gallery, playback, keyboard, full screen and
+the downloaded ROM. The normal release build and browser checks stay independent of the service.
+
 When enabled, the static `/discover/` page reads the public index at `https://discover.hermretro.com/catalogue.json`.
 Game links use `/discover/?game=<github-repository-id>`. The browser requests each file by approved digest
 and checks it before display, play or download. The catalogue and game files are independent of a website

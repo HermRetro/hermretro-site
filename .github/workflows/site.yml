@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      discover:
+        description: Test a private Discover build with the live Apex Sprint GP listing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,6 +61,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Test Safari on the temporary macOS runner
+        env:
+          DISCOVER_SMOKE: ${{ inputs.discover }}
         run: |
           sudo -n /usr/bin/safaridriver --enable
           npm run test:safari

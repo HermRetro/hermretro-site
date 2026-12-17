@@ -79,6 +79,10 @@ try {
   await click('#map')
   await find('#journal[open]')
   console.log('Passed homepage, install, video, takeover and 404 map')
+  if (process.env.DISCOVER_SMOKE === 'true') {
+    const { checkDiscover } = await import('./safari-discover.mjs')
+    await checkDiscover(driver, find, click)
+  }
 } finally {
   try {
     await driver?.quit()
