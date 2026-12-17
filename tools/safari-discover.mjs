@@ -93,8 +93,11 @@ export async function checkDiscover(driver, find, click) {
       'Creator search',
     )
     await click('#grid a')
+    assert.equal(
+      await (await find('#detail:not([hidden]) #title')).getAttribute('textContent'),
+      game.title,
+    )
     assert.equal(await driver.getCurrentUrl(), origin + '/discover/?game=' + id)
-    assert.equal(await (await find('#title')).getAttribute('textContent'), game.title)
     assert.equal(
       await (await find('#github')).getAttribute('href'),
       'https://github.com/' + game.repository + '/tree/' + game.commit,
@@ -107,8 +110,10 @@ export async function checkDiscover(driver, find, click) {
     await click('#gallery button')
     await find('#zoom[open] img')
     await click('#zoom .close')
+    await wait("return !document.querySelector('#zoom').open", 'Close screenshot')
     await click('#flag')
     await click('#report .cancel')
+    await wait("return !document.querySelector('#report').open", 'Cancel report')
     const reads = () => requests.filter((path) => path.endsWith(game.rom.sha256)).length
     assert.equal(reads(), 0)
     console.log('Passed navigation, search, pinned source, gallery and report cancellation')
@@ -135,6 +140,7 @@ export async function checkDiscover(driver, find, click) {
       'Exit full screen',
     )
     await click('#player .close')
+    await wait("return !document.querySelector('#player').open", 'Close player')
     console.log('Passed emulator rendering, keyboard input and full screen')
 
     const downloads = join(homedir(), 'Downloads')
