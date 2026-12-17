@@ -52,10 +52,32 @@ function setupPlayer(game) {
     cancelAnimationFrame(frame)
     exit()
   }
-  let verified
+  let verified, pending
+  // A download can outlive the player. Cancel a read only when its last caller leaves.
   async function bytes(signal) {
-    verified ??= await romBytes(game, signal)
-    return verified
+    signal?.throwIfAborted()
+    if (verified) return verified
+    if (!pending) {
+      const controller = new AbortController()
+      pending = { controller, readers: 0, promise: romBytes(game, controller.signal) }
+    }
+    const read = pending
+    read.readers++
+    function leave() {
+      if (--read.readers || pending !== read) return
+      pending = null
+      if (!verified) read.controller.abort()
+    }
+    signal?.addEventListener('abort', leave, { once: true })
+    try {
+      const data = await read.promise
+      signal?.throwIfAborted()
+      verified = data
+      return data
+    } finally {
+      signal?.removeEventListener('abort', leave)
+      if (!signal?.aborted) leave()
+    }
   }
   $('#play').onclick = () => {
     $('#problem').textContent = ''
@@ -77,7 +99,7 @@ function setupPlayer(game) {
     save.disabled = true
     $('#problem').textContent = ''
     try {
-      const data = await bytes(new AbortController().signal)
+      const data = await bytes()
       const link = document.createElement('a')
       link.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }))
       link.download = game.repository.split('/')[1] + (game.rom.path.endsWith('.gb') ? '.gb' : '.gbc')

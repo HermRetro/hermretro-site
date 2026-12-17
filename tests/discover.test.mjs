@@ -76,7 +76,7 @@ async function open(t, width = 1280, height = 800, site = origin) {
     assert.deepEqual(errors, [])
   })
   const api = { data: { format: 1, games }, requests: [], reports: [], bad: new Set(), status: 200 }
-  await page.route('**/*', (route) => {
+  await page.route('**/*', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
     if (url.origin === site) return route.continue()
@@ -97,6 +97,7 @@ async function open(t, width = 1280, height = 800, site = origin) {
       return route.fulfill({ headers, status: api.status, json: {} })
     }
     const hash = url.pathname.split('/').at(-1)
+    if (hash === rom.sha256 && api.hold) await api.hold
     const body = files.get(hash)
     if (!body) return route.abort()
     return route.fulfill({
@@ -252,6 +253,55 @@ test('Filter, sort, paginate and return to the same results', async (t) => {
   await page.goBack()
   await page.waitForSelector('#grid a')
   assert.equal(await page.locator('#grid a').count(), 1)
+})
+
+for (const close of [false, true]) {
+  test(
+    'Play and Download share one verified read with the player ' + (close ? 'closed' : 'open'),
+    async (t) => {
+      const { page, api } = await open(t)
+      const gate = Promise.withResolvers()
+      api.hold = gate.promise
+      await page.goto(origin + '/discover/?game=1')
+      const downloading = page.waitForEvent('download')
+      const requested = page.waitForRequest((r) => r.url().endsWith(rom.sha256))
+      await page.locator('#save').click()
+      await requested
+      await page.locator('#play').click()
+      await page.waitForSelector('#player[data-state=loading]')
+      if (close) {
+        await page.locator('#player .close').click()
+        await page.waitForSelector('#player', { state: 'hidden' })
+      }
+      gate.resolve()
+      const download = await downloading
+      assert.deepEqual(readFileSync(await download.path()), files.get(rom.sha256))
+      if (close) await page.locator('#play').click()
+      await page.waitForSelector('#player[data-state=playing]')
+      assert.equal(api.requests.filter((path) => path.endsWith(rom.sha256)).length, 1)
+    },
+  )
+}
+
+test('A shared bad ROM cannot play or download and retry verifies a fresh read', async (t) => {
+  const { page, api } = await open(t)
+  const gate = Promise.withResolvers()
+  api.hold = gate.promise
+  api.bad.add(rom.sha256)
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.goto(origin + '/discover/?game=1')
+  await page.locator('#save').click()
+  await page.locator('#play').click()
+  gate.resolve()
+  await page.waitForSelector('#player[data-state=error]')
+  await page.waitForSelector('#problem:not(:empty)', { state: 'attached' })
+  assert.equal(downloads, 0)
+  assert.equal(api.requests.filter((path) => path.endsWith(rom.sha256)).length, 1)
+  api.bad.clear()
+  await page.locator('#retry').click()
+  await page.waitForSelector('#player[data-state=playing]')
+  assert.equal(api.requests.filter((path) => path.endsWith(rom.sha256)).length, 2)
 })
 
 test('Reject corrupt artwork and ROMs, recover and submit a report once', async (t) => {
