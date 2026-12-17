@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
 // The exported 404 has a small inline fallback stylesheet. Trust its exact bytes
 // so reimporting the game never requires a blanket inline exception.
@@ -13,7 +13,9 @@ export function releaseHeaders(dist) {
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval'",
     ["style-src 'self'", ...styles].join(' '),
-    "connect-src 'self' https://discover.hermretro.com",
+    existsSync(join(dist, 'discover/index.html'))
+      ? "connect-src 'self' https://discover.hermretro.com"
+      : "connect-src 'self'",
     "media-src 'self' data:",
     "img-src 'self' data:",
     "font-src 'self' data:",
@@ -49,7 +51,7 @@ export function pagesHeaders() {
   return {
     name: 'pages-headers',
     configResolved(config) {
-      dist = join(config.root, config.build.outDir)
+      dist = resolve(config.root, config.build.outDir)
     },
     writeBundle() {
       writeFileSync(join(dist, '_headers'), releaseHeaders(dist).text)

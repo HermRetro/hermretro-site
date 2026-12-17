@@ -1,9 +1,11 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { chromium, firefox, webkit } from 'playwright-core'
-import { preview } from 'vite'
+import { build, preview } from 'vite'
 
 const files = new Map()
 function asset(path, source) {
@@ -34,9 +36,13 @@ const games = Array.from({ length: 23 }, (_, i) => {
     cover: asset('cover.png', 'assets/covers/' + slug + '.png'),
   }
 })
-let browser, server, origin
+let browser, server, origin, outDir
+const loopback = { host: '127.0.0.1', port: 0 }
 before(async () => {
-  server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+  // Exercise the opt-in build without replacing the release candidate in dist.
+  outDir = mkdtempSync(join(tmpdir(), 'hermretro-discover-'))
+  await build({ mode: 'discover', build: { outDir }, logLevel: 'error' })
+  server = await preview({ build: { outDir }, preview: loopback })
   origin = 'http://127.0.0.1:' + server.httpServer.address().port
   const name = process.env.BROWSER || 'chromium'
   browser = await { chrome: chromium, chromium, firefox, webkit }[name].launch({
@@ -48,9 +54,13 @@ before(async () => {
 after(async () => {
   await browser?.close()
   await server?.close()
+  if (outDir) {
+    assert.ok(readdirSync(outDir).includes('index.html'))
+    rmSync(outDir, { recursive: true })
+  }
 })
 
-async function open(t, width = 1280, height = 800) {
+async function open(t, width = 1280, height = 800, site = origin) {
   const touch = width < 900
   const page = await browser.newPage({
     viewport: { width, height },
@@ -69,13 +79,13 @@ async function open(t, width = 1280, height = 800) {
   await page.route('**/*', (route) => {
     const request = route.request()
     const url = new URL(request.url())
-    if (url.origin === origin) return route.continue()
+    if (url.origin === site) return route.continue()
     if (url.origin !== 'https://discover.hermretro.com') {
       errors.push(url.href)
       return route.abort()
     }
     const headers = {
-      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Origin': site,
       'Access-Control-Allow-Headers': 'content-type',
       'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
     }
@@ -100,6 +110,43 @@ async function fits(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
 }
 
+test('Ordinary builds omit Discover from navigation, routes, assets, sitemap and policy', async (t) => {
+  assert.equal(existsSync('dist/discover'), false)
+  for (const path of readdirSync('dist', { recursive: true })) {
+    if (/\.(html|js|css|xml)$|^_headers$/.test(path))
+      assert.doesNotMatch(
+        readFileSync(join('dist', path), 'utf8'),
+        /\/discover\/|discover\.hermretro\.com|#discover\b/,
+        path,
+      )
+  }
+  const release = await preview({ preview: loopback })
+  t.after(() => release.close())
+  const site = 'http://127.0.0.1:' + release.httpServer.address().port
+  const { page, api } = await open(t, 390, 844, site)
+  await page.goto(site + '/?discover=1')
+  await page.waitForSelector('main.ready .nav [data-link=games]')
+  assert.equal(await page.getByRole('link', { name: 'Discover' }).count(), 0)
+  for (const path of ['/discover', '/discover/', '/discover/?game=1', '/discover/index.html']) {
+    const response = await page.goto(site + path)
+    assert.equal(response.status(), 404, path)
+    await page.waitForSelector('#scene[data-region="Sunset Lake"]')
+    assert.equal(await page.locator('#discover').count(), 0)
+  }
+  assert.deepEqual(api.requests, [])
+})
+
+test('The opt-in build links and permits the catalogue', () => {
+  assert.match(
+    readFileSync(join(outDir, 'sitemap.xml'), 'utf8'),
+    /<loc>https:\/\/hermretro\.com\/discover\/<\/loc>/,
+  )
+  assert.match(
+    readFileSync(join(outDir, '_headers'), 'utf8'),
+    /connect-src 'self' https:\/\/discover\.hermretro\.com/,
+  )
+})
+
 for (const [width, height] of [
   [1280, 800],
   [390, 844],
@@ -110,7 +157,9 @@ for (const [width, height] of [
   test('Discover through the homepage, gallery and real cartridge at ' + width, async (t) => {
     const { page, api } = await open(t, width, height)
     await page.goto(origin)
-    await page.locator('main.ready .nav a[href="/discover/"]').click()
+    await page.waitForSelector('main.ready .nav')
+    assert.deepEqual(api.requests, [])
+    await page.locator('.nav a[href="/discover/"]').click()
     await page.waitForSelector('#grid img[src]')
     await fits(page)
     assert.equal(await page.locator('#grid a').count(), 20)

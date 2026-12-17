@@ -73,7 +73,7 @@ The default suite builds the site, checks the cartridge and game exports, runs t
 
 The launch tests run automated axe checks at six viewport sizes through 4K. Phone profiles also cover an interrupted walkthrough and retry with reduced motion and data saving. Passive scrolling with either preference downloads only the poster until the visitor requests the studio or interacts with the video. They simulate 150 ms latency and 1.6 Mbps downloads on desktop and phone, report initial encoded bytes and load time, and verify that playback reaches a controllable game. The tests limit the cold page to 450 KiB, desktop video to 2.6 MiB, phone video to 1.65 MiB and the full site to 6 MiB. Treat those as regression limits. Run the live checks after each approved release.
 
-For additional browsers, run after building. Optional `FIREFOX_PATH` and `WEBKIT_PATH` select custom executables.
+For additional browsers, run after the default `npm run build`. Optional `FIREFOX_PATH` and `WEBKIT_PATH` select custom executables.
 
 ```sh
 npx playwright-core install firefox webkit
@@ -106,11 +106,23 @@ Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch 
 
 ## Discover
 
-The static `/discover/` page reads the public index at `https://discover.hermretro.com/catalogue.json`.
+Discover is off by default, independently of Studio and the catalogue service. The standard
+`npm run dev` and `npm run build` commands omit its navigation link and sitemap entry. Ordinary
+builds ship no Discover page or client code, restrict connections to the site and return the
+World 4-04 missing page for direct game links. A query parameter cannot turn it on.
+
+Use `npm run dev -- --mode discover` for local development or `npm run build -- --mode discover`
+followed by `npm run preview` to preview the complete static site with Discover. Preview serves
+the last build. Run `npm run build` again to restore the standard output.
+`npm test` and `npm run test:browser` check the default build and exercise Discover in a separate
+temporary build. Neither enables it for releases. A public launch requires an approved change to
+the Pages build command and the matching build in **Verify live website**.
+
+When enabled, the static `/discover/` page reads the public index at `https://discover.hermretro.com/catalogue.json`.
 Game links use `/discover/?game=<github-repository-id>`. The browser requests each file by approved digest
 and checks it before display, play or download. The catalogue and game files are independent of a website
 release. No creator code is loaded. The same emulator serves the home page and Discover.
 
-Before promoting the website, verify the catalogue and report endpoints under the live origin and confirm
+Before promoting a Discover-enabled website, verify the catalogue and report endpoints under the live origin and confirm
 one reviewed game opens by its permanent link on mobile and desktop. The isolated test suite intercepts
 those endpoints and plays a real ROM without publishing reports or using a GitHub account.
