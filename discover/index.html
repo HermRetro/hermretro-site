@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Discover – HermRetro</title>
+    <meta
+      name="description"
+      content="Browse, play and download Game Boy and Game Boy Color games made with HermRetro."
+    />
+    <link rel="canonical" href="https://hermretro.com/discover/" />
+    <link rel="icon" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#101939" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/discover/style.css" />
+  </head>
+  <body>
+    <main id="discover">
+      <header>
+        <nav aria-label="HermRetro">
+          <a class="brand" href="/">Herm<span>Retro</span></a>
+          <a id="back" href="/discover/" hidden
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg
+            >Discover</a
+          >
+        </nav>
+        <h1 id="headline">Discover</h1>
+      </header>
+      <div class="wrap">
+        <div id="state" role="status">Loading…</div>
+        <button id="reload" class="secondary" hidden>Retry</button>
+        <section id="browse" hidden>
+          <div class="filters">
+            <label>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              <input
+                type="search"
+                placeholder="Search games or creators"
+                aria-label="Search games or creators"
+                maxlength="100"
+              />
+            </label>
+            <select id="genre" aria-label="Genre">
+              <option value="">All genres</option>
+            </select>
+            <select id="sort" aria-label="Sort by">
+              <option value="title">Title A–Z</option>
+              <option value="reverse">Title Z–A</option>
+              <option value="creator">Creator A–Z</option>
+            </select>
+          </div>
+          <p id="count" role="status"></p>
+          <div id="grid"></div>
+          <nav id="pages" aria-label="Game pages">
+            <button class="secondary" id="previous">Previous</button>
+            <span></span>
+            <button class="secondary" id="next">Next</button>
+          </nav>
+        </section>
+        <section id="detail" hidden>
+          <div class="overview">
+            <div class="cart"><img id="shell" alt="" /><img id="cover" alt="" /></div>
+            <div class="info">
+              <h1 id="title"></h1>
+              <div class="byline">
+                <a id="creator"></a><span id="category"></span><span id="version"></span>
+              </div>
+              <p id="description"></p>
+              <div class="actions">
+                <button id="play" class="action">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 3v18l14-9Z" fill="currentColor" /></svg
+                  >Play
+                </button>
+                <button id="save" class="secondary">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+                  >Download
+                </button>
+              </div>
+              <div id="problem" role="alert"></div>
+            </div>
+          </div>
+          <div id="gallery" role="group" aria-label="Screenshots"></div>
+          <details>
+            <summary>Changelog</summary>
+            <p id="changes"></p>
+          </details>
+          <footer>
+            <a id="github"
+              >GitHub<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg
+            ></a>
+            <button id="flag">Report</button>
+          </footer>
+        </section>
+      </div>
+      <dialog id="zoom" aria-label="Screenshot">
+        <button class="close" aria-label="Close">×</button>
+        <img alt="" />
+      </dialog>
+      <dialog id="report" aria-labelledby="report-title">
+        <form>
+          <h2 id="report-title">Report game</h2>
+          <label
+            >Reason<select id="reason" required>
+              <option value="">Select reason</option>
+              <option>Broken game</option>
+              <option>Inappropriate content</option>
+              <option>Copyright</option>
+              <option>Spam</option>
+              <option>Other</option>
+            </select></label
+          >
+          <label>Details<textarea id="details" rows="4" maxlength="2000"></textarea></label>
+          <div role="alert"></div>
+          <div class="actions">
+            <button type="button" class="cancel">Cancel</button>
+            <button type="submit" class="action">Send report</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+    <script type="module" src="/src/discover/main.js"></script>
+  </body>
+</html>

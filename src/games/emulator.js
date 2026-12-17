@@ -49,7 +49,7 @@ export function cartridge(module, bytes, rate = 48000) {
 export const linkCable = { serialCallback() {} }
 
 let pending
-function loadCore() {
+export function loadCore() {
   if (!pending)
     pending = new Promise((resolve, reject) => {
       window['emulator'] = linkCable

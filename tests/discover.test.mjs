@@ -1,0 +1,299 @@
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { chromium, firefox, webkit } from 'playwright-core'
+import { preview } from 'vite'
+
+const files = new Map()
+function asset(path, source) {
+  const bytes = readFileSync(source)
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  files.set(sha256, bytes)
+  return { path, sha256 }
+}
+const rom = asset('build/game.gbc', 'public/roms/apex-sprint-gp.gbc')
+const screenshots = ['apex-sprint-gp', 'starling-patrol', 'clover-cup'].map((slug, i) =>
+  asset('discover/0' + (i + 1) + '.png', 'assets/screens/' + slug + '.png'),
+)
+const titles = ['Apex Sprint GP', 'Clover Cup', 'Mesa', 'Photo Finish', 'Starling Patrol']
+const games = Array.from({ length: 23 }, (_, i) => {
+  const title = titles[i % 5]
+  const slug = title.toLowerCase().replaceAll(' ', '-')
+  return {
+    id: String(i + 1),
+    title: i < 5 ? title : 'Test ' + i,
+    repository: i === 0 ? 'pixelbrook/apex-sprint-gp' : 'developer' + i + '/' + slug,
+    commit: 'a'.repeat(40),
+    version: '1.0.0',
+    genre: i === 0 ? 'Racing' : 'Arcade',
+    description: 'Race across the city in a sprint to the finish line.',
+    changelog: 'First release',
+    rom,
+    screenshots,
+    cover: asset('cover.png', 'assets/covers/' + slug + '.png'),
+  }
+})
+let browser, server, origin
+before(async () => {
+  server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+  origin = 'http://127.0.0.1:' + server.httpServer.address().port
+  const name = process.env.BROWSER || 'chromium'
+  browser = await { chrome: chromium, chromium, firefox, webkit }[name].launch({
+    executablePath:
+      process.env[name.toUpperCase() + '_PATH'] ||
+      (name === 'chromium' ? process.env.CHROME_PATH : undefined),
+  })
+})
+after(async () => {
+  await browser?.close()
+  await server?.close()
+})
+
+async function open(t, width = 1280, height = 800) {
+  const touch = width < 900
+  const page = await browser.newPage({
+    viewport: { width, height },
+    hasTouch: touch,
+    isMobile: touch && browser.browserType() !== firefox,
+    reducedMotion: 'reduce',
+  })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.setDefaultTimeout(5000)
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  const api = { data: { format: 1, games }, requests: [], reports: [], bad: new Set(), status: 200 }
+  await page.route('**/*', (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.origin === origin) return route.continue()
+    if (url.origin !== 'https://discover.hermretro.com') {
+      errors.push(url.href)
+      return route.abort()
+    }
+    const headers = {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Headers': 'content-type',
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    }
+    if (request.method() === 'OPTIONS') return route.fulfill({ headers, status: 204 })
+    api.requests.push(url.pathname)
+    if (url.pathname === '/catalogue.json') return route.fulfill({ headers, json: api.data })
+    if (url.pathname === '/reports') {
+      api.reports.push(request.postDataJSON())
+      return route.fulfill({ headers, status: api.status, json: {} })
+    }
+    const hash = url.pathname.split('/').at(-1)
+    const body = files.get(hash)
+    if (!body) return route.abort()
+    return route.fulfill({
+      headers,
+      body: api.bad.has(hash) ? Buffer.concat([body, Buffer.of(0)]) : body,
+    })
+  })
+  return { page, api }
+}
+async function fits(page) {
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+}
+
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
+  [320, 568],
+  [568, 320],
+  [2560, 1080],
+]) {
+  test('Discover through the homepage, gallery and real cartridge at ' + width, async (t) => {
+    const { page, api } = await open(t, width, height)
+    await page.goto(origin)
+    await page.locator('main.ready .nav a[href="/discover/"]').click()
+    await page.waitForSelector('#grid img[src]')
+    await fits(page)
+    assert.equal(await page.locator('#grid a').count(), 20)
+    assert.equal(await page.locator('#grid :is(.cart,canvas,video)').count(), 0)
+    assert.ok(
+      api.requests.every(
+        (path) =>
+          path === '/catalogue.json' ||
+          games.some((game) => path === '/assets/' + game.id + '/' + game.cover.sha256),
+      ),
+    )
+    if (width === 390) assert.ok(api.requests.length < 20)
+    await page.locator('#grid a').first().click()
+    await page.waitForSelector('#cover[src]')
+    await fits(page)
+    assert.equal(page.url(), origin + '/discover/?game=1')
+    assert.equal(
+      await page.locator('#github').getAttribute('href'),
+      'https://github.com/' + games[0].repository + '/tree/' + games[0].commit,
+    )
+    await page.locator('#gallery button').first().click()
+    await page.waitForSelector('#zoom[open] img')
+    await page.keyboard.press('Escape')
+    assert.ok(!api.requests.some((path) => path.endsWith(rom.sha256)))
+    await page.locator('#play').click()
+    await page.waitForSelector('#player[data-state=playing]')
+    await page.waitForFunction(
+      () =>
+        new Set(document.querySelector('canvas').getContext('2d').getImageData(0, 0, 160, 144).data)
+          .size > 5,
+    )
+    await page.keyboard.down('KeyZ')
+    await page.waitForSelector('#action.pressed')
+    await page.keyboard.up('KeyZ')
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'getGamepads', {
+        value: () => [{ mapping: 'standard', buttons: [{}, { pressed: true }], axes: [1, 0] }],
+      }),
+    )
+    await page.waitForSelector('[data-key=B].pressed')
+    await page.waitForSelector('[data-key=right].pressed')
+    await page.locator('#fullscreen').click()
+    await page.waitForSelector('#player.expanded')
+    if (await page.evaluate(() => document.fullscreenEnabled)) {
+      await page.waitForFunction(() =>
+        document.fullscreenElement?.contains(document.querySelector('canvas')),
+      )
+    }
+    await page.locator('canvas').click({ trial: true })
+    const bounds = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+    for (const selector of ['canvas', '#action', '.dpad', '[data-key=start]', '#fullscreen']) {
+      const box = await page.locator(selector).boundingBox()
+      assert.ok(
+        box.x >= -1 &&
+          box.y >= -1 &&
+          box.x + box.width <= bounds.width + 1 &&
+          box.y + box.height <= bounds.height + 1,
+        selector + JSON.stringify(box),
+      )
+    }
+    if (width < 900) await page.locator('#action').tap()
+    await page.locator('#fullscreen').click()
+    await page.locator('#player .close').click()
+    const downloading = page.waitForEvent('download')
+    await page.locator('#save').click()
+    const download = await downloading
+    assert.equal(download.suggestedFilename(), 'apex-sprint-gp.gbc')
+    assert.deepEqual(readFileSync(await download.path()), files.get(rom.sha256))
+    assert.equal(api.requests.filter((path) => path.endsWith(rom.sha256)).length, 1)
+  })
+}
+
+test('Filter, sort, paginate and return to the same results', async (t) => {
+  const { page } = await open(t)
+  await page.goto(origin + '/discover/')
+  await page.locator('#next').click()
+  assert.equal(await page.locator('#grid a').count(), 3)
+  await page.locator('#previous').click()
+  await page.locator('#sort').selectOption('reverse')
+  assert.equal(await page.locator('#grid strong').first().textContent(), 'Test 22')
+  await page.locator('#genre').selectOption('Racing')
+  assert.equal(await page.locator('#grid a').count(), 1)
+  await page.locator('input').fill('Clover')
+  assert.equal(await page.locator('#count').textContent(), 'No games found')
+  await page.locator('#genre').selectOption('')
+  assert.equal(await page.locator('#grid strong').textContent(), 'Clover Cup')
+  await page.locator('input').fill('PixelBrook')
+  await page.locator('#grid a').click()
+  await page.waitForSelector('#title')
+  await page.goBack()
+  await page.waitForSelector('#grid a')
+  assert.equal(await page.locator('#grid a').count(), 1)
+})
+
+test('Reject corrupt artwork and ROMs, recover and submit a report once', async (t) => {
+  const { page, api } = await open(t, 390, 844)
+  api.bad = new Set(files.keys())
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.goto(origin + '/discover/')
+  await page.waitForSelector('#grid img.missing')
+  assert.equal(await page.locator('#grid img[src]').count(), 0)
+  await page.locator('#grid a').first().click()
+  await page.waitForSelector('#cover.missing')
+  await page.waitForSelector('#gallery img.missing')
+  assert.equal(await page.locator('#gallery img[src], #cover[src]').count(), 0)
+  await page.locator('#save').click()
+  await page.waitForSelector('#problem:not(:empty)')
+  assert.equal(downloads, 0)
+  await page.locator('#play').click()
+  await page.waitForSelector('#player[data-state=error]')
+  api.bad.clear()
+  await page.locator('#retry').click()
+  await page.waitForSelector('#player[data-state=playing]')
+  await page.locator('#player .close').click()
+  await page.locator('#flag').click()
+  await page.locator('#reason').selectOption({ label: 'Other' })
+  await page.locator('#details').fill('Test details')
+  api.status = 503
+  await page.locator('[type=submit]').click()
+  await page.waitForSelector('#report [role=alert]:not(:empty)')
+  api.status = 200
+  await page.locator('[type=submit]').click()
+  await page.waitForSelector('#flag:disabled')
+  assert.deepEqual(api.reports[1], { id: '1', reason: 'Other', details: 'Test details' })
+})
+
+test('Invalid catalogue, missing game and untrusted metadata', async (t) => {
+  const { page, api } = await open(t)
+  api.data = { format: 2, games }
+  await page.goto(origin + '/discover/')
+  await page.waitForSelector('#reload')
+  api.data = {
+    format: 1,
+    games: [
+      { ...games[0], repository: 'evil/../../bad' },
+      { ...games[1], title: '<img src=x onerror=alert(1)>' },
+    ],
+  }
+  await page.locator('#reload').click()
+  await page.waitForSelector('#grid strong')
+  assert.equal(await page.locator('#grid strong').textContent(), api.data.games[1].title)
+  await page.goto(origin + '/discover/?game=1')
+  await page.getByText('Game unavailable').waitFor()
+  assert.ok(await page.locator('#play').isHidden())
+})
+
+test('Long metadata and a touch player without native fullscreen', async (t) => {
+  const { page, api } = await open(t, 320, 568)
+  api.data = {
+    format: 1,
+    games: [
+      {
+        ...games[0],
+        title: 'M'.repeat(64),
+        description: 'W'.repeat(500),
+        repository: 'x'.repeat(39) + '/game',
+        screenshots: [screenshots[0]],
+      },
+    ],
+  }
+  await page.addInitScript(() => Object.defineProperty(document, 'fullscreenEnabled', { value: false }))
+  await page.goto(origin + '/discover/?game=1')
+  await page.waitForSelector('#gallery button:enabled')
+  await fits(page)
+  await page.locator('#play').tap()
+  await page.waitForSelector('#player[data-state=playing]')
+  await page.locator('#fullscreen').tap()
+  await page.waitForSelector('#player.expanded')
+  await page.locator('[data-key=start]').tap()
+  await page.locator('#fullscreen').tap()
+  await page.locator('#player .close').tap()
+  await page.waitForSelector('#player', { state: 'hidden' })
+})
+
+test('When SHA-256 is unavailable, neither the images nor the ROM are usable', async (t) => {
+  const { page } = await open(t)
+  await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', { value: undefined }))
+  await page.goto(origin + '/discover/?game=1')
+  await page.waitForSelector('#cover.missing')
+  await page.waitForSelector('#gallery img.missing')
+  await page.locator('#save').click()
+  await page.waitForSelector('#problem:not(:empty)')
+  await page.locator('#play').click()
+  await page.waitForSelector('#player[data-state=error]')
+})

@@ -1,8 +1,10 @@
 import './player.css'
+import markup from './player.html?raw'
 import { $, all } from '../shared.js'
 import { demoScreen, frameSeconds, resumeDemo } from './demo.js'
 import { loadGame, sound } from './emulator.js'
 
+$('main').insertAdjacentHTML('beforeend', markup)
 export const player = $('#player')
 const screen = $('#player canvas').getContext('2d', { alpha: false })
 const controls = all('#player [data-key]')
@@ -152,24 +154,36 @@ function failed() {
   if (player.open) $('#retry').focus()
 }
 
-export async function startGame(stage, finish, demoTime = null, video = null) {
+export function startGame(stage, finish, demoTime = null, video = null) {
+  const slug = stage.dataset.rom
+  $('#download').href = '/roms/' + slug + '.gbc'
+  player.classList.toggle('horizontal', slug === 'apex-sprint-gp')
+  return playCartridge({
+    title: stage.querySelector('strong').textContent,
+    labels: actions[slug],
+    load: (signal) => loadGame(slug, signal),
+    finish,
+    demoTime,
+    video,
+  })
+}
+
+export async function playCartridge(options) {
   stop()
   session = new AbortController()
   const { signal } = session
-  const slug = stage.dataset.rom
-  const [move, a, b] = actions[slug]
+  const { title, finish, load, labels = ['Move', '', ''], demoTime = null, video } = options
+  const [move, a, b] = labels
   $('#move-label').textContent = move
-  $('#a-label').textContent = a
-  $('#b-label').textContent = b
-  $('#b-label').closest('div').hidden = !b
-  player.classList.toggle('horizontal', slug === 'apex-sprint-gp')
+  $('#a-label').textContent = a ? ' · ' + a : ''
+  $('#b-label').textContent = b ? ' · ' + b : ''
+  $('#b-label').closest('div').hidden = b === null
   // Until the artwork loads, keep the plain, labelled controls available.
   if (!shell.isConnected || shell.getAttribute('src') !== finish) {
     shell.remove()
     shell.src = finish
   }
-  $('#game-title').textContent = stage.querySelector('strong').textContent
-  $('#download').href = '/roms/' + slug + '.gbc'
+  $('#game-title').textContent = title
   player.dataset.state = 'loading'
   screen.canvas.setAttribute('aria-busy', 'true')
   screen.clearRect(0, 0, 160, 144)
@@ -181,9 +195,9 @@ export async function startGame(stage, finish, demoTime = null, video = null) {
   }
   if (!player.open) player.showModal()
   screen.canvas.focus({ preventScroll: true })
-  $('#retry').onclick = () => startGame(stage, finish, demoTime)
+  $('#retry').onclick = () => playCartridge({ ...options, video: null })
   try {
-    const next = await loadGame(slug, signal)
+    const next = await load(signal)
     if (signal.aborted) return next.close()
     game = next
     // Match the warm-up in the recording harness.

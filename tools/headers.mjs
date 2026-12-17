@@ -13,6 +13,7 @@ export function releaseHeaders(dist) {
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval'",
     ["style-src 'self'", ...styles].join(' '),
+    "connect-src 'self' https://discover.hermretro.com",
     "media-src 'self' data:",
     "img-src 'self' data:",
     "font-src 'self' data:",

@@ -103,3 +103,14 @@ Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch 
 3. **Publish website** checks the tag, the pinned game manifest digest in the release notes, the exact browser results and the latest stable release again before fast-forwarding `production` to the release SHA. Pages builds that commit even if `main` has moved ahead. If the checks were still running at publication, rerun the failed promotion after they pass. If the Pages build failed, retry that deployment in Pages.
 4. Confirm the Pages deployment ID, SHA and build result. A successful Cloudflare Pages check triggers **Verify live website**, which builds `production` and runs `npm run check:live` against hermretro.com. It compares the assets and exercises redirects, indexing headers, accessibility, playback and the hidden game. Run that workflow manually if the check event was missed. Check the production aliases against the `hermretro_production_hosts` redirect list, including a nested path and query.
 5. For recovery, obtain explicit rollback approval and use [Pages rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/) for the previous good deployment. Verify its ID and SHA, then fix forward on `main` and publish a new release when requested. Never move a published tag or force-push a branch.
+
+## Discover
+
+The static `/discover/` page reads the public index at `https://discover.hermretro.com/catalogue.json`.
+Game links use `/discover/?game=<github-repository-id>`. The browser requests each file by approved digest
+and checks it before display, play or download. The catalogue and game files are independent of a website
+release. No creator code is loaded. The same emulator serves the home page and Discover.
+
+Before promoting the website, verify the catalogue and report endpoints under the live origin and confirm
+one reviewed game opens by its permanent link on mobile and desktop. The isolated test suite intercepts
+those endpoints and plays a real ROM without publishing reports or using a GitHub account.

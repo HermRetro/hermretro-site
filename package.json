@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs",
     "import-game": "node tools/import-game.mjs",
-    "test:browser": "node --test tests/site.test.mjs",
+    "test:browser": "node --test --test-concurrency=1 tests/site.test.mjs tests/discover.test.mjs",
     "test:safari": "node tools/safari.mjs",
     "check:live": "node tests/launch.test.mjs --live",
     "release": "node tools/release.mjs"

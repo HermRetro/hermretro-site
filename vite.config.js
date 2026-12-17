@@ -11,7 +11,7 @@ function missingPage(server) {
       if (
         !req.headers.accept?.includes('text/html') ||
         !['GET', 'HEAD'].includes(req.method) ||
-        ['/index.html', '/404.html'].includes(req.url.split('?')[0])
+        ['/index.html', '/discover/index.html', '/404.html'].includes(req.url.split('?')[0])
       )
         return next()
       try {
@@ -27,6 +27,7 @@ function missingPage(server) {
 }
 export default defineConfig({
   appType: 'mpa',
+  build: { rolldownOptions: { input: ['index.html', 'discover/index.html'] } },
   plugins: [
     pagesHeaders(),
     { name: 'missing-page', configureServer: missingPage, configurePreviewServer: missingPage },

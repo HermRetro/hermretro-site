@@ -59,7 +59,7 @@
               <div class="brand">Herm<span>Retro</span></div>
               <div class="links">
                 <button class="wide" data-link="studio">Studio</button
-                ><button data-link="games">Games</button
+                ><button data-link="games">Games</button><a href="/discover/">Discover</a
                 ><a
                   aria-label="GitHub"
                   href="https://github.com/HermRetro/hermretro"
@@ -366,93 +366,6 @@
         >
       </dialog>
       <dialog id="studio-view" aria-label="Making Apex Sprint GP"></dialog>
-      <dialog id="player" aria-labelledby="game-title">
-        <button class="close" aria-label="Close">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6" /></svg>
-        </button>
-        <div class="handheld">
-          <div class="face">
-            <div class="screen">
-              <canvas
-                class="pixel"
-                width="160"
-                height="144"
-                tabindex="0"
-                aria-labelledby="game-title"
-                role="img"
-              ></canvas>
-              <button id="retry" aria-label="Retry loading game" class="smallBtn">Retry</button>
-            </div>
-            <h3 id="game-title"></h3>
-            <div class="controls" role="group" aria-label="Game controls">
-              <div class="dpad">
-                <button data-key="up" aria-label="Up">▲</button>
-                <button data-key="left" aria-label="Left">◀</button>
-                <button data-key="right" aria-label="Right">▶</button>
-                <button data-key="down" aria-label="Down">▼</button>
-              </div>
-              <button data-key="B">B</button>
-              <button id="action" data-key="A" aria-label="A">A</button>
-              <button data-key="select">Select</button>
-              <button data-key="start">Start</button>
-            </div>
-          </div>
-        </div>
-        <div class="guide">
-          <h3>Controls</h3>
-          <div class="pointer-tip">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="5" y="2" width="14" height="20" rx="7" />
-              <path d="M5 11h14M12 2v9" />
-              <path d="M6 10V8a6 6 0 0 1 5-5v7z" fill="currentColor" stroke="none" />
-            </svg>
-            <span>Click the device buttons</span><span>Tap the device buttons</span>
-          </div>
-          <dl class="bindings">
-            <div>
-              <dt id="move-label"></dt>
-              <dd>
-                <kbd data-code="ArrowLeft">←</kbd><kbd data-code="ArrowUp">↑</kbd
-                ><kbd data-code="ArrowDown">↓</kbd><kbd data-code="ArrowRight">→</kbd>
-                <span>or</span>
-                <kbd data-code="KeyW">W</kbd><kbd data-code="KeyA">A</kbd><kbd data-code="KeyS">S</kbd
-                ><kbd data-code="KeyD">D</kbd>
-              </dd>
-            </div>
-            <div>
-              <dt>A · <span id="a-label"></span></dt>
-              <dd><kbd data-code="KeyZ">Z</kbd><span>or</span><kbd data-code="Space">Space</kbd></dd>
-            </div>
-            <div>
-              <dt>B · <span id="b-label"></span></dt>
-              <dd><kbd data-code="KeyX">X</kbd></dd>
-            </div>
-            <div>
-              <dt>Start</dt>
-              <dd><kbd data-code="Enter">Enter</kbd></dd>
-            </div>
-            <div>
-              <dt>Select</dt>
-              <dd><kbd data-code="ShiftRight">Right Shift</kbd></dd>
-            </div>
-          </dl>
-          <div class="player-options">
-            <button id="sound" aria-pressed="false">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 9h4l5-4v14l-5-4H3z" />
-                <path class="muted" d="M16 10l5 5m0-5-5 5" />
-                <path class="audible" d="M16 8q4 4 0 8M19 5q7 7 0 14" /></svg
-              >Sound
-            </button>
-            <a id="download" download>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3v11m-5-5 5 5 5-5M4 15v5h16v-5" />
-              </svg>
-              Download ROM
-            </a>
-          </div>
-        </div>
-      </dialog>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>
