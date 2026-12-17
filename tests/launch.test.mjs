@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { test, before, after } from 'node:test'
 import { chromium, request } from 'playwright-core'
 import { preview } from 'vite'
@@ -59,8 +59,11 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
   const { assets, text } = releaseHeaders('dist')
   assert.equal(readFileSync('dist/_headers', 'utf8'), text)
   assert.ok(assets.length > 0)
+  const discover = existsSync('dist/discover/index.html')
+  if (live) assert.ok(discover, 'Build the public website with --mode discover')
   for (const path of [
     '/',
+    ...(discover ? ['/discover/'] : []),
     '/missing/deep/trail',
     '/assets/gone',
     '/roms/apex-sprint-gp.gbc',
@@ -97,13 +100,15 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
     assert.equal(headers.get('x-content-type-options'), 'nosniff')
     const csp = headers.get('content-security-policy')
     assert.match(csp, /frame-ancestors 'none'/)
+    if (path === '/discover/')
+      assert.ok(csp.includes("connect-src 'self' https://discover.hermretro.com"))
     assert.doesNotMatch(csp, /'unsafe-(inline|eval)'/)
     if (video) assert.match(headers.get('content-type'), /^video\/mp4/)
     if (path.endsWith('.wasm')) assert.match(headers.get('content-type'), /application\/wasm/)
     const body = await response.body()
     if (missing) assert.ok(body.equals(readFileSync('dist/404.html')), path)
     if (live && !video && !missing) {
-      const file = path === '/' ? '/index.html' : path
+      const file = path.endsWith('/') ? path + 'index.html' : path
       assert.ok(body.equals(readFileSync('dist' + file)), 'Deployment differs from build at ' + path)
     }
     if (video) {

@@ -32,6 +32,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npm run build -- --mode discover
       - name: Compare hermretro.com against the released build and exercise the site
         run: CHROME_PATH="$(command -v google-chrome)" npm run check:live

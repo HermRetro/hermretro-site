@@ -92,7 +92,7 @@ Run `npm run build` and serve `dist/`. The build generates Cloudflare Pages rule
 
 Work directly on `main`, the default branch. Pushes run the browser checks. A stable GitHub release in this repository starts publication independently of the HermRetro plugin. Drafts, prereleases and tags alone leave the live site unchanged.
 
-Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch with Node.js 24, `npm run build` and output directory `dist/`. Enable automatic production deployments only on that branch. Keep preview deployments off and the GitHub App limited to this repository. Never push to `production` by hand.
+Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch with Node.js 24, `npm run build -- --mode discover` and output directory `dist/`. Enable automatic production deployments only on that branch. Keep preview deployments off and the GitHub App limited to this repository. Never push to `production` by hand.
 
 [hermretro.com](https://hermretro.com/) serves the approved release. The proxied apex points to the Pages project. The proxied `www` record points to the apex. Permanent redirects preserve paths and queries and send HTTP and `www` requests to the HTTPS apex. Host-specific rules respect the site's cache headers and disable the injected analytics script to preserve the HTML and content security policy.
 
@@ -106,7 +106,7 @@ Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch 
 
 ## Discover
 
-Discover is off by default, independently of Studio and the catalogue service. The standard
+Discover is public on the website, independently of the Studio Labs setting. The standard local
 `npm run dev` and `npm run build` commands omit its navigation link and sitemap entry. Ordinary
 builds ship no Discover page or client code, restrict connections to the site and return the
 World 4-04 missing page for direct game links. A query parameter cannot turn it on.
@@ -115,8 +115,8 @@ Use `npm run dev -- --mode discover` for local development or `npm run build -- 
 followed by `npm run preview` to preview the complete static site with Discover. Preview serves
 the last build. Run `npm run build` again to restore the standard output.
 `npm test` and `npm run test:browser` check the default build and exercise Discover in a separate
-temporary build. Neither enables it for releases. A public launch requires an approved change to
-the Pages build command and the matching build in **Verify live website**.
+temporary build. Cloudflare Pages and **Verify live website** both run
+`npm run build -- --mode discover`. Run that build before `npm run check:live`.
 
 To test Discover in native macOS Safari without publishing, select **Actions → Website checks →
 Run workflow** on `main` and tick **Test a private Discover build**. The temporary runner reads
@@ -129,6 +129,6 @@ Game links use `/discover/?game=<github-repository-id>`. The browser requests ea
 and checks it before display, play or download. The catalogue and game files are independent of a website
 release. No creator code is loaded. The same emulator serves the home page and Discover.
 
-Before promoting a Discover-enabled website, verify the catalogue and report endpoints under the live origin and confirm
+Before promoting a website release, verify the catalogue and report endpoints under the live origin and confirm
 one reviewed game opens by its permanent link on mobile and desktop. The isolated test suite intercepts
 those endpoints and plays a real ROM without publishing reports or using a GitHub account.
