@@ -118,30 +118,56 @@ export async function checkDiscover(driver, find, click) {
     assert.equal(reads(), 0)
     console.log('Passed navigation, search, pinned source, gallery and report cancellation')
 
+    // Observe the actual frame submitted to the 2D context. Safari can restrict
+    // canvas readback even while the WebAssembly player is rendering normally.
+    await driver.executeScript(function () {
+      const context = document.querySelector('#player canvas').getContext('2d')
+      const paint = context.putImageData
+      window.renderedFrames = 0
+      context.putImageData = function (frame, ...args) {
+        paint.call(this, frame, ...args)
+        if (window.renderedFrames || new Set(frame.data).size > 5) window.renderedFrames++
+      }
+    })
     await click('#play')
     await find('#player[data-state=playing] canvas')
-    await wait(
-      `return new Set(document.querySelector('#player canvas').getContext('2d')
-      .getImageData(0, 0, 160, 144).data).size > 5`,
-      'Rendered cartridge frame',
-    )
-    await driver.actions().keyDown('z').perform()
-    await find('#action.pressed')
-    await driver.actions().keyUp('z').perform()
-    await click('#fullscreen')
-    await wait(
-      `return document.querySelector('#player').classList.contains('expanded')
-      && (!document.fullscreenEnabled || document.fullscreenElement?.contains(document.querySelector('canvas')))`,
-      'Full screen',
-    )
-    await click('#fullscreen')
-    await wait(
-      "return !document.fullscreenElement && !document.querySelector('#player.expanded')",
-      'Exit full screen',
-    )
+    await wait('return window.renderedFrames > 1', 'Rendered cartridge frames')
+    console.log('Passed cartridge startup and frame rendering')
+
+    const failures = []
+    async function check(name, run) {
+      try {
+        await run()
+        console.log('Passed', name)
+      } catch (error) {
+        console.error('Failed', name, error)
+        failures.push(error)
+      }
+    }
+    await check('keyboard input', async () => {
+      await driver.actions().keyDown('z').perform()
+      try {
+        await find('#action.pressed')
+      } finally {
+        await driver.actions().keyUp('z').perform()
+      }
+    })
+    await check('full screen', async () => {
+      await click('#fullscreen')
+      await wait(
+        `return document.querySelector('#player').classList.contains('expanded')
+          && (!document.fullscreenEnabled || document.fullscreenElement?.contains(document.querySelector('canvas')))`,
+        'Full screen',
+      )
+      await click('#fullscreen')
+      await wait(
+        "return !document.fullscreenElement && !document.querySelector('#player.expanded')",
+        'Exit full screen',
+      )
+    })
     await click('#player .close')
     await wait("return !document.querySelector('#player').open", 'Close player')
-    console.log('Passed emulator rendering, keyboard input and full screen')
+    console.log('Passed player dismissal')
 
     const downloads = join(homedir(), 'Downloads')
     const filename = 'Apex-Sprint-GP.gbc'
@@ -151,6 +177,7 @@ export async function checkDiscover(driver, find, click) {
     assert.equal(hash(readFileSync(join(downloads, filename))), game.rom.sha256)
     assert.equal(reads(), 1)
     console.log('Passed download filename, SHA-256 and single ROM read')
+    if (failures.length) throw new AggregateError(failures, 'Player checks failed')
   } finally {
     await server?.close()
     const output = readdirSync(outDir)
