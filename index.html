@@ -357,13 +357,33 @@
       </div>
       <dialog id="install" aria-labelledby="install-title">
         <button class="close" aria-label="Close">×</button>
-        <h3 id="install-title">Install in Hermes</h3>
-        <a class="action" href="hermes://plugin/install?repo=HermRetro/hermretro&amp;enable=1"
-          >Open Hermes Desktop ↗</a
-        ><button id="copy" aria-live="polite">Copy repository URL</button
-        ><a target="_blank" rel="noopener" href="https://github.com/HermRetro/hermretro#install"
-          >Installation guide ↗</a
-        >
+        <div id="install-options">
+          <h3 id="install-title">Install in Hermes</h3>
+          <div id="install-actions">
+            <a class="action" href="hermes://plugin/install?repo=HermRetro/hermretro&amp;enable=1"
+              >Open Hermes Desktop ↗</a
+            >
+            <button id="copy">Copy repository URL</button>
+            <button id="show-guide">Installation guide</button>
+          </div>
+        </div>
+        <div id="install-guide" hidden>
+          <button id="guide-back" aria-label="Back to install options">←</button>
+          <h3 id="guide-title" tabindex="-1">Installation guide</h3>
+          <div class="repository">
+            <code>https://github.com/<wbr />HermRetro/hermretro</code>
+            <button id="guide-copy" aria-live="polite">Copy</button>
+          </div>
+          <ol>
+            <li>In Hermes Desktop, open <strong>Hermes Market → Plugins</strong>.</li>
+            <li>Choose <strong>Install from Git</strong> and paste the repository URL.</li>
+            <li>Select <strong>Review repository</strong>, then <strong>Install</strong>.</li>
+            <li>
+              Open <strong>HermRetro</strong> in the sidebar and select
+              <strong>Setup&nbsp;HermRetro</strong>.
+            </li>
+          </ol>
+        </div>
       </dialog>
       <dialog id="studio-view" aria-label="Making Apex Sprint GP"></dialog>
     </main>

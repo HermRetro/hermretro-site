@@ -988,21 +988,89 @@ dialog h3 {
   margin: 0 16px 20px;
   text-transform: uppercase;
 }
-dialog a,
-dialog #copy {
-  display: block;
-  margin: 16px auto 0;
+#install {
+  padding: 16px;
 }
-#install .action {
+#install h3 {
+  margin: 0 30px 18px;
+  font-size: clamp(19px, 6.25vw, 28px);
+}
+#install-actions {
+  display: grid;
+  gap: 4px;
+}
+#install-actions > * {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+#install-actions .action {
   white-space: normal;
   height: auto;
   min-height: 58px;
   padding: 10px 12px;
+  margin-bottom: 12px;
 }
-dialog #copy {
+#install-actions > :not(.action):hover,
+#guide-back:hover {
+  color: var(--gold);
+}
+#install:has(#install-guide:not([hidden])) {
+  width: min(510px, 95vw);
+}
+#guide-back {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  font-size: 24px;
+}
+#guide-title {
+  outline: none;
+}
+.repository {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #0c1122;
+  border: 1px solid #514e70;
+  border-radius: 5px;
+  padding: 4px 4px 4px 12px;
+  text-align: left;
+  font-size: clamp(12px, 3.6vw, 14px);
+}
+.repository code {
+  flex: 1;
   overflow-wrap: anywhere;
   user-select: text;
+}
+#guide-copy {
+  min-height: 44px;
+  min-width: 64px;
+  font-size: 14px;
+  color: var(--gold);
+  font-weight: 700;
+}
+#install-guide ol {
+  margin: 20px 0 0;
+  padding-left: 28px;
+  text-align: left;
+  font-weight: 450;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+#install-guide li {
+  padding-left: 6px;
+}
+#install-guide li + li {
+  margin-top: 12px;
+}
+#install-guide li::marker {
+  color: var(--gold);
+  font-weight: 750;
+}
+#install-guide strong {
+  color: var(--gold);
 }
 .close {
   position: absolute;
@@ -1042,9 +1110,16 @@ dialog #copy {
   dialog {
     padding: 10px;
   }
-  dialog h3 {
+  #install h3 {
     font-size: 20px;
-    margin-bottom: 6px;
+    margin-bottom: 14px;
+  }
+  #install-guide ol {
+    margin-top: 12px;
+    line-height: 1.35;
+  }
+  #install-guide li + li {
+    margin-top: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1070,6 +1145,7 @@ body:has(dialog[open]) {
 .device:focus-visible {
   outline-offset: -3px;
 }
+#guide-back,
 #install .close {
   width: 44px;
   height: 44px;

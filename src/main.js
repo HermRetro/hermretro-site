@@ -6,6 +6,7 @@ import { sunset } from './scene/sunset.js'
 import { scenery, atmosphere } from './scene/world.js'
 import { coinsArt } from './scene/coins.js'
 import { idleUpdate, drawGirl } from './character/girl.js'
+import { setupInstall } from './install.js'
 import { setupStudio } from './studio.js'
 import { setupTour } from './tour.js'
 import { setupGames, takeOver } from './games/shelf.js'
@@ -241,14 +242,7 @@ window.addEventListener(
   },
   { passive: true },
 )
-all('.install').forEach((link) => {
-  link.setAttribute('aria-haspopup', 'dialog')
-  link.onclick = (event) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-    $('#install').showModal()
-    event.preventDefault()
-  }
-})
+setupInstall()
 all('.close').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
 all('dialog').forEach(
   (d) =>
@@ -256,20 +250,6 @@ all('dialog').forEach(
       if (e.target === d && e.target !== player) d.close()
     }),
 )
-$('#copy').onclick = async (e) => {
-  const button = e.currentTarget,
-    url = 'https://github.com/HermRetro/hermretro'
-  try {
-    await navigator.clipboard.writeText(url)
-    button.textContent = 'Copied'
-  } catch {
-    button.textContent = url
-    const range = document.createRange()
-    range.selectNodeContents(button)
-    getSelection().removeAllRanges()
-    getSelection().addRange(range)
-  }
-}
 all('.pixels button').forEach(
   (b, i) =>
     (b.onclick = () => {

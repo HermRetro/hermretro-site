@@ -18,9 +18,10 @@ after(async () => {
   await browser?.close()
 })
 
-async function openSite(t, width, height, dpr = 1, controlTime = false, touch = false) {
+async function openSite(t, width, height, dpr = 1, controlTime = false, touch = false, userAgent) {
   const page = await browser.newPage({
     viewport: { width, height },
+    userAgent,
     deviceScaleFactor: dpr,
     hasTouch: touch,
     isMobile: touch && browser.browserType() !== firefox,
@@ -238,15 +239,36 @@ test('Scrolling past the Chromatic lands her on the middle ledge', async (t) => 
   assert.ok(Math.abs(bounds.bottom - (10 * bounds.height) / 104 - 296) < 2)
 })
 
+for (const [platform, manual] of [
+  ['X11; Linux x86_64', true],
+  ['X11; Linux aarch64', true],
+  ['Macintosh; Intel Mac OS X 10_15_7', false],
+  ['Windows NT 10.0; Win64; x64', false],
+  ['Linux; Android 14', false],
+  ['X11; CrOS x86_64', false],
+]) {
+  test('Install options on ' + platform, async (t) => {
+    const page = await openSite(t, 1280, 800, 1, false, false, 'Mozilla/5.0 (' + platform + ')')
+    await page.locator('.copy .install').click()
+    const actions = page.locator('#install-actions > *')
+    const open = 'Open Hermes Desktop ↗'
+    const copy = 'Copy repository URL'
+    const guide = 'Installation guide'
+    assert.deepEqual(await actions.allTextContents(), manual ? [copy, guide, open] : [open, copy, guide])
+    assert.equal(await page.locator('#install-actions .action').textContent(), manual ? copy : open)
+    await page.locator('#install .close').press('Tab')
+    assert.ok(await actions.first().evaluate((el) => el === document.activeElement))
+  })
+}
+
 test('Install links and both clipboard paths', async (t) => {
   const page = await openSite(t, 320, 568)
   const repo = 'https://github.com/HermRetro/hermretro'
   await page.locator('.copy .install').click()
   assert.equal(
-    await page.locator('#install a.action').getAttribute('href'),
+    await page.locator('#install-actions a').getAttribute('href'),
     'hermes://plugin/install?repo=HermRetro/hermretro&enable=1',
   )
-  assert.equal(await page.locator('#install a').last().getAttribute('href'), repo + '#install')
   await page.evaluate(() =>
     Object.defineProperty(navigator, 'clipboard', {
       value: {
@@ -258,8 +280,21 @@ test('Install links and both clipboard paths', async (t) => {
   )
   await page.locator('#copy').click()
   assert.equal(await page.evaluate(() => window.copied), repo)
+  await page.getByRole('dialog', { name: 'Installation guide' }).waitFor()
+  assert.equal(await page.locator('#guide-copy').textContent(), 'Copied')
+  assert.equal(page.url(), 'https://site.test/')
+  assert.equal(await page.locator('#install-guide code').textContent(), repo)
+  await page.evaluate(() => (window.copied = null))
+  await page.locator('#guide-copy').click()
+  assert.equal(await page.evaluate(() => window.copied), repo)
   await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(Error('blocked'))))
+  await page.locator('#guide-copy').click()
+  assert.equal(await page.evaluate(() => getSelection().toString()), repo)
+  await page.locator('#guide-back').click()
+  assert.ok(await page.locator('#copy').evaluate((button) => button === document.activeElement))
   await page.locator('#copy').click()
+  await page.locator('#install-guide').waitFor()
+  assert.equal(await page.locator('#guide-copy').textContent(), 'Copy')
   assert.equal(await page.evaluate(() => getSelection().toString()), repo)
   assert.ok(await page.locator('#install').evaluate((el) => el.scrollWidth <= el.clientWidth))
 })
@@ -665,6 +700,11 @@ test('Keyboard navigation follows the destination and phone cartridges keep thei
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const focused = (selector) => page.locator(selector).evaluate((el) => el === document.activeElement)
   await page.locator('.copy .install').press('Enter')
+  await page.locator('#show-guide').press('Enter')
+  assert.ok(await focused('#guide-title'))
+  await page.keyboard.press('Escape')
+  await page.locator('#show-guide').waitFor()
+  assert.ok(await focused('#show-guide'))
   await page.keyboard.press('Escape')
   await page.waitForSelector('#install', { state: 'hidden' })
   assert.ok(await focused('.copy .install'))
