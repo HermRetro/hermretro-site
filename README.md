@@ -57,7 +57,7 @@ Website builds work with this repository alone. Engine and game updates never de
 
 ## Site artwork and metadata
 
-Run `npm run branding` with Playwright Chromium installed to regenerate the favicon, touch icon, social card and wide sunset illustration from the same pixel art as the homepage. Commit the PNGs in `public/` with any artwork changes. The build copies the PNGs unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
+Run `npm run branding` with Playwright Chromium installed to regenerate the favicon from `assets/hermretro-icon.svg` and the touch icon, social card and wide sunset illustration from the homepage pixel art. Commit the PNGs in `public/` with any artwork changes. The build copies the PNGs unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
 
 ## Verification
 

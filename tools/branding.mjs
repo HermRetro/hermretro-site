@@ -29,9 +29,15 @@ try {
     function save(name, ctx) {
       out[name] = ctx.canvas.toDataURL().split(',')[1]
     }
+    const icon = new Image(48, 48)
+    icon.src = '/assets/hermretro-icon.svg'
+    await icon.decode()
+    const favicon = context(48, 48)
+    favicon.drawImage(icon, 0, 0, 48, 48)
+    save('favicon', favicon)
+
     const head = context(48, 48)
     head.drawImage(girl, 0, 0, 48, 46, 0, 1, 48, 46)
-    save('favicon', head)
     const tile = context(180, 180)
     tile.fillStyle = '#1c244a'
     tile.fillRect(0, 0, 180, 180)
