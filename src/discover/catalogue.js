@@ -13,31 +13,44 @@ export const genres = [
 ]
 
 function validAsset(asset, path) {
-  return asset?.path === path && typeof asset.sha256 === 'string' && /^[a-f0-9]{64}$/.test(asset.sha256)
+  return (
+    asset?.path === path &&
+    Object.keys(asset).length === 2 &&
+    typeof asset.sha256 === 'string' &&
+    /^[a-f0-9]{64}$/.test(asset.sha256)
+  )
 }
 
-function validGame(game) {
+function validCard(game) {
   if (!game || typeof game.id !== 'string' || !/^[1-9]\d{0,19}$/.test(game.id)) return false
-  const { repository, title, description, version, commit, genre, rom, cover, screenshots, changelog } =
-    game
+  const { repository, title, genre, cover } = game
   return (
     typeof repository === 'string' &&
     /^[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?\/(?!\.{1,2}$)[\w.-]{1,100}$/i.test(repository) &&
     typeof title === 'string' &&
     title.trim() &&
     [...title].length <= 64 &&
+    !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(title) &&
+    genres.includes(genre) &&
+    validAsset(cover, 'cover.png')
+  )
+}
+
+function validGame(game) {
+  if (!validCard(game) || Object.keys(game).length !== 11) return false
+  const { description, changelog, version, commit, rom, screenshots } = game
+  return (
     typeof description === 'string' &&
     description.trim() &&
     [...description].length <= 500 &&
     typeof changelog === 'string' &&
     [...changelog].length <= 1000 &&
     typeof version === 'string' &&
-    /^\d+\.\d+\.\d+$/.test(version) &&
+    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) &&
+    !/[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(description + changelog) &&
     typeof commit === 'string' &&
     /^[a-f0-9]{40}$/.test(commit) &&
-    genres.includes(genre) &&
     (validAsset(rom, 'build/game.gb') || validAsset(rom, 'build/game.gbc')) &&
-    validAsset(cover, 'cover.png') &&
     Array.isArray(screenshots) &&
     screenshots.length > 0 &&
     screenshots.length <= 3 &&
@@ -61,7 +74,26 @@ async function request(path, options = {}) {
 
 export async function catalogue(id = null, since = '') {
   if (id !== null && !/^[1-9]\d{0,19}$/.test(id)) return { games: [], revision: '' }
-  const query = id !== null ? '?game=' + id : since ? '?since=' + since : ''
+  const query =
+    id !== null ? '?game=' + id : (since ? '?since=' + since + '&' : '?') + 'view=cards&offset=0'
+  const first = await readPage(query, since, id === null)
+  if (!first || first.total === undefined) return first
+  const { total, games, revision } = first
+  if (id !== null || !revision || !Number.isInteger(total) || total < games.length || total > 20000)
+    throw Error('Invalid catalogue size')
+  while (games.length < total) {
+    if (!games.length || games.length % 2000) throw Error('Incomplete catalogue')
+    const next = await readPage('?view=cards&offset=' + games.length + '&revision=' + revision, '', true)
+    if (!next || next.revision !== revision || next.total !== total || !next.games.length)
+      throw Error('Catalogue changed')
+    games.push(...next.games)
+  }
+  if (games.length !== total || new Set(games.map((g) => g.id)).size !== total)
+    throw Error('Invalid catalogue')
+  return first
+}
+
+async function readPage(query, since, cards) {
   const response = await request('/catalogue.json' + query)
   const data = JSON.parse(new TextDecoder().decode(await readBytes(response, 8 * 1024 * 1024)))
   if (data?.format !== 1) throw Error('Invalid catalogue')
@@ -73,10 +105,13 @@ export async function catalogue(id = null, since = '') {
     throw Error('Invalid refresh')
   }
   if (!Array.isArray(data.games)) throw Error('Invalid catalogue')
-  const games = data.games.filter(validGame)
+  const games = data.games.filter((game) =>
+    cards && data.total !== undefined ? validCard(game) : validGame(game),
+  )
   if (data.games.length && !games.length) throw Error('Invalid catalogue')
   return {
     revision,
+    total: data.total,
     games: games.map((game) => ({ ...game, creator: game.repository.split('/')[0] })),
   }
 }
@@ -163,6 +198,29 @@ function remember(key, encoded) {
 }
 
 export async function artwork(image, id, asset, signal) {
+  for (let attempt = 0; attempt < 3 && !signal.aborted; attempt++) {
+    if (attempt) {
+      await new Promise((resolve) => setTimeout(() => resolve(true), 2000 * attempt))
+      const box = image.getBoundingClientRect()
+      if (
+        signal.aborted ||
+        document.hidden ||
+        !image.isConnected ||
+        box.bottom < 0 ||
+        box.top > innerHeight + 180
+      )
+        break
+    }
+    if (await loadArtwork(image, id, asset, signal)) {
+      image.classList.remove('missing')
+      image.alt = ''
+      return true
+    }
+  }
+  return false
+}
+
+async function loadArtwork(image, id, asset, signal) {
   try {
     const key = prefix + id + ':' + asset.sha256
     const cached = await recalled(key, asset.sha256)

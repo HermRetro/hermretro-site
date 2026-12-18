@@ -463,13 +463,13 @@ test('Refresh keeps matching revisions and picks up a changed or removed list', 
     return (await done).json()
   }
   assert.deepEqual(await poll(), { format: 1, revision, unchanged: true })
-  assert.equal(api.queries.at(-1), '?since=' + revision)
+  assert.equal(api.queries.at(-1), '?since=' + revision + '&view=cards&offset=0')
   assert.equal(await page.locator('#grid strong').textContent(), games[0].title)
   api.data = { format: 1, games: [], revision: 'd'.repeat(64) }
   await poll()
   await page.waitForSelector('#grid a', { state: 'detached' })
   await poll()
-  assert.equal(api.queries.at(-1), '?since=' + api.data.revision)
+  assert.equal(api.queries.at(-1), '?since=' + api.data.revision + '&view=cards&offset=0')
 })
 
 test('Details request one game and reuse only verified artwork after navigation', async (t) => {
@@ -507,4 +507,36 @@ test('Blocked session storage leaves verified artwork usable', async (t) => {
   await page.goto(origin + '/discover/?game=1')
   await page.waitForSelector('#cover[src]')
   await page.waitForSelector('#gallery button:enabled')
+})
+
+test('A previously played cartridge cannot be downloaded after unlisting', async (t) => {
+  const { page, api } = await open(t)
+  await page.goto(origin + '/discover/?game=1')
+  await page.locator('#play').click()
+  await page.waitForSelector('#player[data-state=playing]')
+  api.data = { format: 1, games: [] }
+  await page.locator('#player .close').click()
+  await page.locator('#save').click()
+  await page.waitForSelector('#problem:not(:empty)')
+  assert.deepEqual(api.queries, ['?game=1', '?game=1'])
+  assert.equal(api.requests.filter((p) => p.endsWith(rom.sha256)).length, 1)
+})
+
+test('Compact cards retry visible artwork after a transient failure', async (t) => {
+  const { page, api } = await open(t)
+  const { id, title, repository, genre, cover } = games[0]
+  api.data = {
+    format: 1,
+    revision: 'b'.repeat(64),
+    total: 1,
+    games: [{ id, title, repository, genre, cover }],
+  }
+  api.bad.add(cover.sha256)
+  await page.clock.install()
+  await page.goto(origin + '/discover/')
+  await page.waitForSelector('#grid img.missing')
+  api.bad.clear()
+  await page.clock.fastForward(2100)
+  await page.waitForSelector('#grid img[src]:not(.missing)')
+  assert.equal(api.queries[0], '?view=cards&offset=0')
 })

@@ -1,5 +1,5 @@
 import { $ } from '../shared.js'
-import { artwork, romBytes, report } from './catalogue.js'
+import { catalogue, artwork, romBytes, report } from './catalogue.js'
 import { gameFrame, playCartridge, player } from '../games/player.js'
 import { cartridge, loadCore } from '../games/emulator.js'
 import shell from '../../assets/cartridge.png'
@@ -56,7 +56,18 @@ function setupPlayer(game) {
   // A download can outlive the player. Cancel a read only when its last caller leaves.
   async function bytes(signal) {
     signal?.throwIfAborted()
-    if (verified) return verified
+    if (verified) {
+      const snapshot = await catalogue(game.id)
+      signal?.throwIfAborted()
+      if (
+        !snapshot?.games.some(
+          (item) =>
+            item.id === game.id && item.commit === game.commit && item.rom.sha256 === game.rom.sha256,
+        )
+      )
+        throw Error('Game unavailable')
+      return verified
+    }
     if (!pending) {
       const controller = new AbortController()
       pending = { controller, readers: 0, promise: romBytes(game, controller.signal) }
