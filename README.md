@@ -127,7 +127,11 @@ the downloaded ROM. The normal release build and browser checks stay independent
 When enabled, the static `/discover/` page reads the public index at `https://discover.hermretro.com/catalogue.json`.
 The gallery checks again on return and every 30 seconds while visible. A refresh retains the
 search, sort, genre and current page when possible. A running game stays on its original version.
-Game links use `/discover/?game=<github-repository-id>`. The browser requests each file by approved digest
+While visible, the grid checks its revision every 30 seconds and on return. A matching
+`?since=<revision>` response leaves the grid untouched. Game links use
+`/discover/?game=<github-repository-id>` and request just that listing with `?game=<id>`.
+Older servers can still return the full index. The tab keeps up to 32 small verified images
+in session storage and checks their hashes again before reuse. The browser requests files by approved digest
 and checks it before display, play or download. The catalogue and game files are independent of a website
 release. No creator code is loaded. The same emulator serves the home page and Discover.
 

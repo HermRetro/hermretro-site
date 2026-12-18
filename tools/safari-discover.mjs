@@ -70,13 +70,14 @@ export async function checkDiscover(driver, find, click) {
           name: 'safari-snapshot',
           configurePreviewServer({ middlewares }) {
             middlewares.use('/_snapshot', (req, res) => {
-              if (req.method !== 'GET' || !files.has(req.url)) return res.writeHead(404).end()
+              const path = req.url.split('?')[0]
+              if (req.method !== 'GET' || !files.has(path)) return res.writeHead(404).end()
               requests.push(req.url)
               res.setHeader(
                 'Content-Type',
-                req.url === '/catalogue.json' ? 'application/json' : 'application/octet-stream',
+                path === '/catalogue.json' ? 'application/json' : 'application/octet-stream',
               )
-              res.end(files.get(req.url))
+              res.end(files.get(path))
             })
           },
         },

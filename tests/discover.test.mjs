@@ -75,7 +75,14 @@ async function open(t, width = 1280, height = 800, site = origin) {
     await page.close()
     assert.deepEqual(errors, [])
   })
-  const api = { data: { format: 1, games }, requests: [], reports: [], bad: new Set(), status: 200 }
+  const api = {
+    data: { format: 1, games },
+    requests: [],
+    queries: [],
+    reports: [],
+    bad: new Set(),
+    status: 200,
+  }
   await page.route('**/*', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -91,7 +98,15 @@ async function open(t, width = 1280, height = 800, site = origin) {
     }
     if (request.method() === 'OPTIONS') return route.fulfill({ headers, status: 204 })
     api.requests.push(url.pathname)
-    if (url.pathname === '/catalogue.json') return route.fulfill({ headers, json: api.data })
+    if (url.pathname === '/catalogue.json') {
+      api.queries.push(url.search)
+      const id = url.searchParams.get('game')
+      let json = api.data
+      if (id && !api.legacy) json = { ...json, games: json.games.filter((g) => g.id === id) }
+      if (json.revision && url.searchParams.get('since') === json.revision)
+        json = { format: 1, revision: json.revision, unchanged: true }
+      return route.fulfill({ headers, json })
+    }
     if (url.pathname === '/reports') {
       api.reports.push(request.postDataJSON())
       return route.fulfill({ headers, status: api.status, json: {} })
@@ -352,6 +367,7 @@ test('Invalid catalogue, missing game and untrusted metadata', async (t) => {
   await page.locator('#reload').click()
   await page.waitForSelector('#grid strong')
   assert.equal(await page.locator('#grid strong').textContent(), api.data.games[1].title)
+  api.legacy = true
   await page.goto(origin + '/discover/?game=1')
   await page.getByText('Game unavailable').waitFor()
   assert.ok(await page.locator('#play').isHidden())
@@ -432,4 +448,63 @@ test('Discovery updates on return and while visible without losing the search or
   })
   await page.getByText('Apex II').waitFor()
   assert.equal(reads(), 4)
+})
+
+test('Refresh keeps matching revisions and picks up a changed or removed list', async (t) => {
+  const { page, api } = await open(t)
+  const revision = 'c'.repeat(64)
+  api.data = { format: 1, games: [games[0]], revision }
+  await page.clock.install()
+  await page.goto(origin + '/discover/')
+  await page.waitForSelector('#grid img[src]')
+  const poll = async () => {
+    const done = page.waitForResponse((res) => res.url().includes('?since='))
+    await page.clock.fastForward(31_000)
+    return (await done).json()
+  }
+  assert.deepEqual(await poll(), { format: 1, revision, unchanged: true })
+  assert.equal(api.queries.at(-1), '?since=' + revision)
+  assert.equal(await page.locator('#grid strong').textContent(), games[0].title)
+  api.data = { format: 1, games: [], revision: 'd'.repeat(64) }
+  await poll()
+  await page.waitForSelector('#grid a', { state: 'detached' })
+  await poll()
+  assert.equal(api.queries.at(-1), '?since=' + api.data.revision)
+})
+
+test('Details request one game and reuse only verified artwork after navigation', async (t) => {
+  const { page, api } = await open(t)
+  const cover = games[0].cover.sha256
+  const reads = () => api.requests.filter((p) => p === '/assets/1/' + cover).length
+  await page.goto(origin + '/discover/?genre=Racing')
+  await page.waitForFunction(() =>
+    Object.keys(sessionStorage).some((k) => k.startsWith('discover:art:')),
+  )
+  await page.locator('#grid a').click()
+  await page.waitForSelector('#cover[src]')
+  assert.equal(api.queries.at(-1), '?game=1')
+  assert.equal(reads(), 1)
+  await page.evaluate((hash) => sessionStorage.setItem('discover:art:1:' + hash, 'AAAA'), cover)
+  await page.reload()
+  await page.waitForSelector('#cover[src]')
+  assert.equal(reads(), 2)
+  api.data = { format: 1, games: [] }
+  await page.reload()
+  await page.getByText('Game unavailable').waitFor()
+  assert.equal(await page.locator('#cover[src]').count(), 0)
+  assert.equal(reads(), 2)
+})
+
+test('Blocked session storage leaves verified artwork usable', async (t) => {
+  const { page } = await open(t)
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'sessionStorage', {
+      get() {
+        throw new Error('Storage disabled')
+      },
+    }),
+  )
+  await page.goto(origin + '/discover/?game=1')
+  await page.waitForSelector('#cover[src]')
+  await page.waitForSelector('#gallery button:enabled')
 })

@@ -5,7 +5,7 @@ const params = new URLSearchParams(location.search)
 const id = params.get('game')
 const pageSize = 20
 
-function browse(games) {
+function browse({ games, revision }) {
   const search = $('input')
   const genre = $('#genre')
   const sort = $('#sort')
@@ -116,7 +116,7 @@ function browse(games) {
   render()
 
   // Keep the cards and pending artwork for unchanged games. Details always load a
-  // fresh catalogue separately, so a refresh never replaces a running cartridge.
+  // single listing separately, so a refresh never replaces a running cartridge.
   let loading = false
   let timer
   function schedule() {
@@ -128,9 +128,11 @@ function browse(games) {
     if (document.hidden || loading) return
     loading = true
     try {
-      const next = await catalogue()
+      const next = await catalogue(null, revision)
+      if (!next) return
+      revision = next.revision
       const previous = new Map(games.map((game) => [game.id, game]))
-      games = next.map((game) => {
+      games = next.games.map((game) => {
         const old = previous.get(game.id)
         return old &&
           old.title === game.title &&
@@ -181,10 +183,10 @@ async function init() {
       $('#back').href = from.href
   }
   try {
-    const games = await catalogue()
-    if (id === null) browse(games)
+    const snapshot = await catalogue(id)
+    if (id === null) browse(snapshot)
     else {
-      const game = games.find((item) => item.id === id)
+      const game = snapshot.games.find((item) => item.id === id)
       if (!game) {
         state.textContent = 'Game unavailable'
         return

@@ -59,13 +59,26 @@ async function request(path, options = {}) {
   return response
 }
 
-export async function catalogue() {
-  const response = await request('/catalogue.json')
+export async function catalogue(id = null, since = '') {
+  if (id !== null && !/^[1-9]\d{0,19}$/.test(id)) return { games: [], revision: '' }
+  const query = id !== null ? '?game=' + id : since ? '?since=' + since : ''
+  const response = await request('/catalogue.json' + query)
   const data = JSON.parse(new TextDecoder().decode(await readBytes(response, 8 * 1024 * 1024)))
-  if (data?.format !== 1 || !Array.isArray(data.games)) throw Error('Invalid catalogue')
+  if (data?.format !== 1) throw Error('Invalid catalogue')
+  const revision = data.revision ?? ''
+  if (typeof revision !== 'string' || (revision && !/^[a-f0-9]{64}$/.test(revision)))
+    throw Error('Invalid revision')
+  if ('unchanged' in data) {
+    if (since && since === revision && data.unchanged === true && !('games' in data)) return null
+    throw Error('Invalid refresh')
+  }
+  if (!Array.isArray(data.games)) throw Error('Invalid catalogue')
   const games = data.games.filter(validGame)
   if (data.games.length && !games.length) throw Error('Invalid catalogue')
-  return games.map((game) => ({ ...game, creator: game.repository.split('/')[0] }))
+  return {
+    revision,
+    games: games.map((game) => ({ ...game, creator: game.repository.split('/')[0] })),
+  }
 }
 
 export async function report(id, reason, details) {
@@ -105,10 +118,14 @@ async function verified(id, asset, limit, signal) {
     signal,
   })
   const bytes = await readBytes(response, limit)
+  if (!(await matches(bytes, asset.sha256))) throw Error('Asset mismatch')
+  return bytes
+}
+
+async function matches(bytes, expected) {
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   const hex = Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('')
-  if (hex !== asset.sha256) throw Error('Asset mismatch')
-  return bytes
+  return hex === expected
 }
 
 export async function romBytes(game, signal) {
@@ -117,9 +134,39 @@ export async function romBytes(game, signal) {
   return bytes
 }
 
+// Only consult this tab's artwork after a fresh listing supplies the expected hash.
+// Session storage can be unavailable, full or modified by other scripts.
+const prefix = 'discover:art:'
+const maxEncoded = 64 * 1024
+
+async function recalled(key, hash) {
+  try {
+    const encoded = sessionStorage.getItem(key)
+    if (encoded && encoded.length <= maxEncoded) {
+      const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
+      if (await matches(bytes, hash)) return bytes
+    }
+  } catch {
+    // Fall through to the normal verified request.
+  }
+}
+
+function remember(key, encoded) {
+  if (encoded.length > maxEncoded) return
+  try {
+    const keys = Object.keys(sessionStorage).filter((k) => k.startsWith(prefix))
+    if (keys.length >= 32) sessionStorage.removeItem(keys[0])
+    sessionStorage.setItem(key, encoded)
+  } catch {
+    // The verified image remains usable without storage.
+  }
+}
+
 export async function artwork(image, id, asset, signal) {
   try {
-    const bytes = await verified(id, asset, 512 * 1024, signal)
+    const key = prefix + id + ':' + asset.sha256
+    const cached = await recalled(key, asset.sha256)
+    const bytes = cached ?? (await verified(id, asset, 512 * 1024, signal))
     const header = new DataView(bytes.buffer)
     if (
       header.getUint32(0) !== 0x89504e47 ||
@@ -134,8 +181,10 @@ export async function artwork(image, id, asset, signal) {
     let binary = ''
     for (let i = 0; i < bytes.length; i += 8192)
       binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
-    image.src = 'data:image/png;base64,' + btoa(binary)
+    const encoded = btoa(binary)
+    image.src = 'data:image/png;base64,' + encoded
     await image.decode()
+    if (!cached && !signal.aborted) remember(key, encoded)
     return true
   } catch {
     image.removeAttribute('src')
