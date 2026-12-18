@@ -125,9 +125,9 @@ serves a snapshot on loopback. It tests search, gallery, playback, keyboard, ful
 the downloaded ROM. The normal release build and browser checks stay independent of the service.
 
 When enabled, the static `/discover/` page reads the public index at `https://discover.hermretro.com/catalogue.json`.
-The gallery checks again on return and every 30 seconds while visible. A refresh retains the
+The gallery checks again on return. While visible it starts at 30–36 seconds and doubles the interval after unchanged or failed reads, up to 240–288 seconds. A refresh retains the
 search, sort, genre and current page when possible. A running game stays on its original version.
-While visible, the grid checks its revision every 30 seconds and on return. A matching
+When advertised, the grid groups up to eight visible cover requests and verifies each digest. A matching
 `?since=<revision>` response leaves the grid untouched. Game links use
 `/discover/?game=<github-repository-id>` and request just that listing with `?game=<id>`.
 Older servers can still return the full index. The tab keeps up to 32 small verified images

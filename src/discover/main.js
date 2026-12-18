@@ -5,7 +5,7 @@ const params = new URLSearchParams(location.search)
 const id = params.get('game')
 const pageSize = 20
 
-function browse({ games, revision }) {
+function browse({ games, revision, batchCovers = false }) {
   const search = $('input')
   const genre = $('#genre')
   const sort = $('#sort')
@@ -32,7 +32,8 @@ function browse({ games, revision }) {
         if (!entry.isIntersecting || !entry.target.isConnected) continue
         observer.unobserve(entry.target)
         const game = covers.get(entry.target)
-        if (game) artwork(entry.target, game.id, game.cover, cards.get(game).controller.signal)
+        if (game)
+          artwork(entry.target, game.id, game.cover, cards.get(game).controller.signal, batchCovers)
       }
     },
     { rootMargin: '180px' },
@@ -118,18 +119,22 @@ function browse({ games, revision }) {
   // Keep the cards and pending artwork for unchanged games. Details always load a
   // single listing separately, so a refresh never replaces a running cartridge.
   let loading = false
+  let delay = 30_000
   let timer
   function schedule() {
     clearTimeout(timer)
-    if (!document.hidden) timer = setTimeout(refresh, 30_000)
+    if (!document.hidden) timer = setTimeout(refresh, delay * (1 + Math.random() / 5))
   }
   async function refresh() {
     clearTimeout(timer)
     if (document.hidden || loading) return
     loading = true
+    delay = Math.min(240_000, delay * 2)
     try {
       const next = await catalogue(null, revision)
       if (!next) return
+      delay = 30_000
+      batchCovers = next.batchCovers
       revision = next.revision
       const previous = new Map(games.map((game) => [game.id, game]))
       games = next.games.map((game) => {

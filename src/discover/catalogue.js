@@ -112,6 +112,7 @@ async function readPage(query, since, cards) {
   return {
     revision,
     total: data.total,
+    batchCovers: data.batchCovers === true,
     games: games.map((game) => ({ ...game, creator: game.repository.split('/')[0] })),
   }
 }
@@ -197,10 +198,60 @@ function remember(key, encoded) {
   }
 }
 
-export async function artwork(image, id, asset, signal) {
+// Only new Workers advertise this route. Group this frame's visible misses after
+// session storage checks. Each slot is a big-endian length and a verified PNG.
+let queue = []
+function queueCover(id, asset, signal) {
+  return new Promise((resolve, reject) => {
+    if (!queue.length) queueMicrotask(flushCovers)
+    queue.push({ id, asset, signal, resolve, reject })
+  })
+}
+
+function flushCovers() {
+  const items = queue.filter((item) => {
+    if (!item.signal.aborted) return true
+    item.reject(item.signal.reason)
+    return false
+  })
+  queue = []
+  for (let i = 0; i < items.length; i += 8) void readCovers(items.slice(i, i + 8))
+}
+
+async function readCovers(items) {
+  const controller = new AbortController()
+  const cancel = () => {
+    if (items.every((item) => item.signal.aborted)) controller.abort()
+  }
+  for (const item of items) item.signal.addEventListener('abort', cancel)
+  try {
+    const keys = items.map(({ id, asset }) => id + ':' + asset.sha256)
+    const response = await request('/covers?files=' + keys.join(','), { signal: controller.signal })
+    const data = await readBytes(response, items.length * (4 + 512 * 1024))
+    const view = new DataView(data.buffer)
+    let pos = 0
+    for (const item of items) {
+      const length = view.getUint32(pos)
+      pos += 4
+      if (length > 512 * 1024 || pos + length > data.length) throw Error('Invalid cover size')
+      const image = data.slice(pos, pos + length)
+      pos += length
+      if (length && (await matches(image, item.asset.sha256))) item.resolve(image)
+      else item.reject(Error('Cover unavailable'))
+    }
+  } catch (error) {
+    for (const item of items) item.reject(error)
+  } finally {
+    for (const item of items) item.signal.removeEventListener('abort', cancel)
+  }
+}
+
+export async function artwork(image, id, asset, signal, batch = false) {
   for (let attempt = 0; attempt < 3 && !signal.aborted; attempt++) {
     if (attempt) {
-      await new Promise((resolve) => setTimeout(() => resolve(true), 2000 * attempt))
+      await new Promise((resolve) =>
+        setTimeout(() => resolve(true), 2000 * attempt * (1 + Math.random() / 5)),
+      )
       const box = image.getBoundingClientRect()
       if (
         signal.aborted ||
@@ -211,7 +262,7 @@ export async function artwork(image, id, asset, signal) {
       )
         break
     }
-    if (await loadArtwork(image, id, asset, signal)) {
+    if (await loadArtwork(image, id, asset, signal, batch && !attempt)) {
       image.classList.remove('missing')
       image.alt = ''
       return true
@@ -220,11 +271,12 @@ export async function artwork(image, id, asset, signal) {
   return false
 }
 
-async function loadArtwork(image, id, asset, signal) {
+async function loadArtwork(image, id, asset, signal, batch) {
   try {
     const key = prefix + id + ':' + asset.sha256
     const cached = await recalled(key, asset.sha256)
-    const bytes = cached ?? (await verified(id, asset, 512 * 1024, signal))
+    const bytes =
+      cached ?? (await (batch ? queueCover(id, asset, signal) : verified(id, asset, 512 * 1024, signal)))
     const header = new DataView(bytes.buffer)
     if (
       header.getUint32(0) !== 0x89504e47 ||

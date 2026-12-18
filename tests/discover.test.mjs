@@ -427,7 +427,7 @@ test('Discovery updates on return and while visible without losing the search or
       document.dispatchEvent(new Event('visibilitychange'))
     }, value)
   await visible(false)
-  await page.clock.fastForward(31_000)
+  await page.clock.fastForward(36_100)
   assert.equal(reads(), 1)
   const added = { ...games[0], id: '44', title: 'Zap' }
   api.data = { format: 1, games: [...games, added] }
@@ -438,7 +438,7 @@ test('Discovery updates on return and while visible without losing the search or
   assert.equal(covers(), 2)
   assert.equal(page.url(), origin + '/discover/?q=ap&genre=Racing&sort=reverse')
   api.data = { format: 1, games }
-  await page.clock.fastForward(31_000)
+  await page.clock.fastForward(36_100)
   await page.waitForSelector('#grid a:nth-child(2)', { state: 'detached' })
   assert.equal(covers(), 2)
   api.data = { format: 1, games: [{ ...games[0], title: 'Apex II' }] }
@@ -457,16 +457,19 @@ test('Refresh keeps matching revisions and picks up a changed or removed list', 
   await page.clock.install()
   await page.goto(origin + '/discover/')
   await page.waitForSelector('#grid img[src]')
-  const poll = async () => {
+  const poll = async (ms = 36_100) => {
     const done = page.waitForResponse((res) => res.url().includes('?since='))
-    await page.clock.fastForward(31_000)
+    await page.clock.fastForward(ms)
     return (await done).json()
   }
   assert.deepEqual(await poll(), { format: 1, revision, unchanged: true })
   assert.equal(api.queries.at(-1), '?since=' + revision + '&view=cards&offset=0')
   assert.equal(await page.locator('#grid strong').textContent(), games[0].title)
   api.data = { format: 1, games: [], revision: 'd'.repeat(64) }
-  await poll()
+  const reads = api.queries.length
+  await page.clock.fastForward(40_000)
+  assert.equal(api.queries.length, reads)
+  await poll(33_000)
   await page.waitForSelector('#grid a', { state: 'detached' })
   await poll()
   assert.equal(api.queries.at(-1), '?since=' + api.data.revision + '&view=cards&offset=0')
@@ -536,7 +539,37 @@ test('Compact cards retry visible artwork after a transient failure', async (t) 
   await page.goto(origin + '/discover/')
   await page.waitForSelector('#grid img.missing')
   api.bad.clear()
-  await page.clock.fastForward(2100)
+  await page.clock.fastForward(2500)
   await page.waitForSelector('#grid img[src]:not(.missing)')
   assert.equal(api.queries[0], '?view=cards&offset=0')
+})
+
+test('Grid batches only visible missing covers, verifies each and retries failed slots individually', async (t) => {
+  const { page, api } = await open(t)
+  api.data = { format: 1, games: games.slice(0, 5), batchCovers: true }
+  const batches = []
+  await page.route('https://discover.hermretro.com/covers?*', async (route) => {
+    const keys = new URL(route.request().url()).searchParams.get('files').split(',')
+    batches.push(keys)
+    const body = Buffer.concat(
+      keys.flatMap((key) => {
+        const [id, digest] = key.split(':')
+        const data = id === '1' ? files.get(games[1].cover.sha256) : files.get(digest)
+        const size = Buffer.alloc(4)
+        size.writeUInt32BE(data.length)
+        return [size, data]
+      }),
+    )
+    await route.fulfill({ headers: { 'Access-Control-Allow-Origin': origin }, body })
+  })
+  await page.goto(origin + '/discover/')
+  await page.waitForSelector('#grid a[href="?game=1"] img.missing')
+  await page.waitForSelector('#grid a[href="?game=1"] img[src]')
+  assert.ok(batches.some((keys) => keys.length > 1))
+  assert.ok(batches.every((keys) => keys.length <= 8))
+  assert.equal(await page.locator('#grid img[src]').count(), 5)
+  assert.deepEqual(
+    api.requests.filter((path) => path.startsWith('/assets/')),
+    ['/assets/1/' + games[0].cover.sha256],
+  )
 })
