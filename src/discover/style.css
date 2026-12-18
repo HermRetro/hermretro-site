@@ -163,6 +163,7 @@ summary:focus-visible {
 #creator,
 #back:hover,
 #github:hover,
+#license:hover,
 #flag:hover,
 summary:hover {
   color: var(--gold);
@@ -215,6 +216,10 @@ summary:hover {
   flex-wrap: wrap;
   color: var(--muted);
   gap: 10px 20px;
+}
+#license {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 #description,
 #changes {

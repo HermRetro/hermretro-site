@@ -193,6 +193,10 @@ for (const [width, height] of [
     await fits(page)
     assert.equal(page.url(), origin + '/discover/?game=1')
     assert.equal(
+      await page.locator('#license').getAttribute('href'),
+      'https://discover.hermretro.com/licenses/1/' + games[0].commit,
+    )
+    assert.equal(
       await page.locator('#github').getAttribute('href'),
       'https://github.com/' + games[0].repository + '/tree/' + games[0].commit,
     )

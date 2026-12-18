@@ -1,4 +1,8 @@
 const origin = 'https://discover.hermretro.com'
+export function licenseUrl(game) {
+  return origin + '/licenses/' + game.id + '/' + game.commit
+}
+
 export const genres = [
   'Action',
   'Adventure',

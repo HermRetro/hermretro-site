@@ -1,5 +1,5 @@
 import { $ } from '../shared.js'
-import { catalogue, artwork, romBytes, report } from './catalogue.js'
+import { catalogue, artwork, romBytes, report, licenseUrl } from './catalogue.js'
 import { gameFrame, playCartridge, player } from '../games/player.js'
 import { cartridge, loadCore } from '../games/emulator.js'
 import shell from '../../assets/cartridge.png'
@@ -179,6 +179,7 @@ export function detail(game) {
   $('#version').textContent = 'v' + game.version
   $('#creator').textContent = '@' + game.creator
   $('#creator').href = '?q=' + encodeURIComponent('@' + game.creator)
+  $('#license').href = licenseUrl(game)
   $('#github').href = 'https://github.com/' + game.repository + '/tree/' + game.commit
   $('details').hidden = !game.changelog.trim()
   $('#changes').textContent = game.changelog
