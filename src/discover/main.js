@@ -54,7 +54,7 @@ function browse(games) {
     if (genre.value) url.searchParams.set('genre', genre.value)
     if (sort.value !== 'title') url.searchParams.set('sort', sort.value)
     if (page > 1) url.searchParams.set('page', String(page))
-    history.replaceState(null, '', url)
+    if (url.href !== location.href) history.replaceState(null, '', url)
     $('#count').textContent = matches.length
       ? matches.length + (matches.length === 1 ? ' game' : ' games')
       : 'No games found'
@@ -68,9 +68,11 @@ function browse(games) {
       card.link.remove()
       cards.delete(game)
     }
-    for (const game of visible) {
+    const focused = document.activeElement
+    for (const [index, game] of visible.entries()) {
       if (cards.has(game)) {
-        grid.append(cards.get(game).link)
+        const { link } = cards.get(game)
+        if (grid.children[index] !== link) grid.insertBefore(link, grid.children[index] ?? null)
         continue
       }
       const link = document.createElement('a')
@@ -82,11 +84,13 @@ function browse(games) {
       const creator = document.createElement('span')
       creator.textContent = '@' + game.creator
       link.append(image, label, creator)
-      grid.append(link)
+      grid.insertBefore(link, grid.children[index] ?? null)
       cards.set(game, { link, image, controller: new AbortController() })
       covers.set(image, game)
       observer.observe(image)
     }
+    if (focused instanceof HTMLElement && grid.contains(focused) && document.activeElement !== focused)
+      focused.focus({ preventScroll: true })
     $('#pages').hidden = total <= 1
     $('#pages span').textContent = page + ' / ' + total
     previous.disabled = page === 1
@@ -110,6 +114,57 @@ function browse(games) {
   sort.onchange = filter
   $('#browse').hidden = false
   render()
+
+  // Keep the cards and pending artwork for unchanged games. Details always load a
+  // fresh catalogue separately, so a refresh never replaces a running cartridge.
+  let loading = false
+  let timer
+  function schedule() {
+    clearTimeout(timer)
+    if (!document.hidden) timer = setTimeout(refresh, 30_000)
+  }
+  async function refresh() {
+    clearTimeout(timer)
+    if (document.hidden || loading) return
+    loading = true
+    try {
+      const next = await catalogue()
+      const previous = new Map(games.map((game) => [game.id, game]))
+      games = next.map((game) => {
+        const old = previous.get(game.id)
+        return old &&
+          old.title === game.title &&
+          old.creator === game.creator &&
+          old.genre === game.genre &&
+          old.cover.sha256 === game.cover.sha256
+          ? old
+          : game
+      })
+      render()
+    } catch {
+      // Keep the last successful list through a temporary outage.
+    } finally {
+      loading = false
+      schedule()
+    }
+  }
+  // Some browsers focus the window as the first control receives focus on load.
+  let away = false
+  window.addEventListener('blur', () => {
+    away = true
+  })
+  window.addEventListener('focus', () => {
+    if (away) void refresh()
+    away = false
+  })
+  document.addEventListener('visibilitychange', () => {
+    away = false
+    void refresh()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) void refresh()
+  })
+  schedule()
 }
 
 async function init() {

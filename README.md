@@ -125,6 +125,8 @@ serves a snapshot on loopback. It tests search, gallery, playback, keyboard, ful
 the downloaded ROM. The normal release build and browser checks stay independent of the service.
 
 When enabled, the static `/discover/` page reads the public index at `https://discover.hermretro.com/catalogue.json`.
+The gallery checks again on return and every 30 seconds while visible. A refresh retains the
+search, sort, genre and current page when possible. A running game stays on its original version.
 Game links use `/discover/?game=<github-repository-id>`. The browser requests each file by approved digest
 and checks it before display, play or download. The catalogue and game files are independent of a website
 release. No creator code is loaded. The same emulator serves the home page and Discover.

@@ -396,3 +396,40 @@ test('When SHA-256 is unavailable, neither the images nor the ROM are usable', a
   await page.locator('#play').click()
   await page.waitForSelector('#player[data-state=error]')
 })
+
+test('Discovery updates on return and while visible without losing the search or reloading covers', async (t) => {
+  const { page, api } = await open(t)
+  await page.clock.install()
+  await page.goto(origin + '/discover/?q=ap&genre=Racing&sort=reverse')
+  await page.waitForSelector('#grid img[src]')
+  await page.locator('#grid a').focus()
+  const reads = () => api.requests.filter((path) => path === '/catalogue.json').length
+  const covers = () => api.requests.filter((path) => path.startsWith('/assets/')).length
+  const visible = (value) =>
+    page.evaluate((show) => {
+      Object.defineProperty(document, 'hidden', { value: !show, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, value)
+  await visible(false)
+  await page.clock.fastForward(31_000)
+  assert.equal(reads(), 1)
+  const added = { ...games[0], id: '44', title: 'Zap' }
+  api.data = { format: 1, games: [...games, added] }
+  await visible(true)
+  await page.waitForSelector('#grid a[href="?game=44"] img[src]')
+  assert.deepEqual(await page.locator('#grid strong').allTextContents(), ['Zap', 'Apex Sprint GP'])
+  assert.equal(await page.locator('#grid a:focus strong').textContent(), 'Apex Sprint GP')
+  assert.equal(covers(), 2)
+  assert.equal(page.url(), origin + '/discover/?q=ap&genre=Racing&sort=reverse')
+  api.data = { format: 1, games }
+  await page.clock.fastForward(31_000)
+  await page.waitForSelector('#grid a:nth-child(2)', { state: 'detached' })
+  assert.equal(covers(), 2)
+  api.data = { format: 1, games: [{ ...games[0], title: 'Apex II' }] }
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'))
+    window.dispatchEvent(new Event('focus'))
+  })
+  await page.getByText('Apex II').waitFor()
+  assert.equal(reads(), 4)
+})
