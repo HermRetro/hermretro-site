@@ -99,7 +99,7 @@
   font-weight: 600;
   color: var(--muted);
 }
-.plan .studio-actions {
+.guided .studio-actions {
   border-top: 1px solid #41414c;
   padding-top: 0.7em;
   margin-top: 0.85em;

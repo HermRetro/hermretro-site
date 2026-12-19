@@ -149,6 +149,9 @@ test('Phone playtest respects reduced motion and leaves the selected cartridge i
 })
 test('Studio, cartridge selection and playable demos', async (t) => {
   const page = await openSite(t, 1280, 800)
+  assert.equal(await page.locator('.chapters button').nth(1).textContent(), 'Guided')
+  assert.match(await page.locator('.steps button').first().textContent(), /Guided/)
+  assert.equal(await page.locator('#phase').textContent(), 'Guided')
   await page.locator('#next').click()
   assert.equal(await page.locator('#prompt').textContent(), 'How long is a race?')
   await page.locator('#decide').click()

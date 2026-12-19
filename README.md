@@ -1,6 +1,6 @@
 # HermRetro site
 
-The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Apex Sprint GP planning session. From Idea to Game follows the recorded questions and build, then loops the recorded race in Playtest. The site runs entirely in the browser.
+The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Apex Sprint GP session in Guided mode. From Idea to Game follows the recorded questions and build, then loops the recorded race in Playtest. The site runs entirely in the browser.
 
 ## Local development
 
@@ -25,9 +25,9 @@ The player loads the selected ROM and Binjgb on demand. The player files and lic
 
 ## Studio walkthrough
 
-The desktop and phone clips in `assets/tour` are separate recordings of the HermRetro sandbox with Custom games enabled. A scripted model asks the planning questions and runs the build tools against a sandbox copy of the Apex Sprint GP sources. The phone recording hides secondary toolbar actions to keep the current step readable. Each 25-second edit keeps the real studio interactions, with waits shortened and a pointer or touch indicator added for visibility.
+The desktop and phone clips in `assets/tour` are separate recordings of the HermRetro sandbox with Custom games enabled. A scripted model asks the Guided questions and runs the build tools against a sandbox copy of the Apex Sprint GP sources. The phone recording hides secondary toolbar actions to keep the current step readable. Each 25-second edit keeps the real studio interactions, with waits shortened and a pointer or touch indicator added for visibility.
 
-Record at 1432×828 or 512×828. Align the source clips’ Idea, Plan, Style, Build and Play chapters to 0, 5.5, 13, 19.5 and 25 seconds. Check that the build counts through all four tasks, then click Play at the end. The reading pauses in `tools/tour.mjs` extend the studio footage to 40 seconds. The finished 45-second walkthrough starts each chapter at 0, 7, 23, 31 and 40 seconds. The final five seconds show the opening straight and first bend at Clover Park running at normal speed in Binjgb. The video and **Take over** share the display bounds, inputs and timing in `src/games/demo.js`.
+Record at 1432×828 or 512×828. Align the source clips’ Idea, Guided, Style, Build and Play chapters to 0, 5.5, 13, 19.5 and 25 seconds. Check that the build counts through all four tasks, then click Play at the end. The reading pauses in `tools/tour.mjs` extend the studio footage to 40 seconds. The finished 45-second walkthrough starts each chapter at 0, 7, 23, 31 and 40 seconds. The final five seconds show the opening straight and first bend at Clover Park running at normal speed in Binjgb. The video and **Take over** share the display bounds, inputs and timing in `src/games/demo.js`.
 
 After changing the captures, demo inputs or Apex Sprint GP ROM, run `npm run tour` with FFmpeg and its libx264 encoder installed. Commit both MP4s and their first-frame posters in `assets/studio` with the source changes. The regular Vite build uses these files directly. Pages returns the complete MP4 for byte range requests. The walkthrough fetches only the visible layout's cut and plays it from an in-memory data URL so every chapter is seekable. The poster stays visible during download. The CSP allows data URLs only for media and images.
 

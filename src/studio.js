@@ -135,11 +135,11 @@ export function setupStudio() {
   const dialogs = new MutationObserver(sync)
   for (const dialog of all('dialog')) dialogs.observe(dialog, { attributeFilter: ['open'] })
 
-  function plan() {
-    show('.plan', 0, 'Planning')
+  function guided() {
+    show('.guided', 0, 'Guided')
     ask(0)
   }
-  steps[0].onclick = plan
+  steps[0].onclick = guided
   steps[1].onclick = covers
   steps[2].onclick = () => watch(true)
   $('#next').onclick = () => answer(false)
@@ -172,5 +172,5 @@ export function setupStudio() {
     running = !running
     sync()
   }
-  plan()
+  guided()
 }

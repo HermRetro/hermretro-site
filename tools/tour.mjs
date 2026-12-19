@@ -11,7 +11,7 @@ const duration = 45
 // speed for the pointer, clicks, scrolls and the final dissolve into gameplay.
 const readingTime = [
   [1.2, 3.5, 1.2], // Type the idea
-  [4.1, 4.3, 0.3], // Plan first
+  [4.1, 4.3, 0.3], // Guided
   [5.9, 6.2, 0.6], // First question
   [6.2, 7.2, 0.4],
   [7.23, 7.3, 0.75], // Completed answer
