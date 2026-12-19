@@ -1,5 +1,5 @@
 import { pagesHeaders } from './tools/headers.mjs'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
@@ -33,30 +33,6 @@ function missingPage(server) {
     })
 }
 
-function discoverPage(enabled) {
-  const link = enabled ? '<a href="/discover/">Discover</a>' : ''
-  const sitemap = readFileSync(new URL('./public/sitemap.xml', import.meta.url), 'utf8').replace(
-    '</urlset>',
-    '  <url><loc>https://hermretro.com/discover/</loc></url>\n</urlset>',
-  )
-  return {
-    name: 'discover-page',
-    transformIndexHtml(html) {
-      return html.replace('<!-- discover-link -->', link)
-    },
-    generateBundle() {
-      if (enabled) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap })
-    },
-    configureServer(server) {
-      if (enabled)
-        server.middlewares.use('/sitemap.xml', (req, res) => {
-          res.setHeader('Content-Type', 'application/xml')
-          res.end(sitemap)
-        })
-    },
-  }
-}
-
 export default defineConfig(({ mode }) => {
   const discover = mode === 'discover'
   const input = discover ? ['index.html', 'discover/index.html'] : ['index.html']
@@ -64,7 +40,6 @@ export default defineConfig(({ mode }) => {
     appType: 'mpa',
     build: { rolldownOptions: { input } },
     plugins: [
-      discoverPage(discover),
       pagesHeaders(),
       { name: 'missing-page', configureServer: missingPage, configurePreviewServer: missingPage },
     ],

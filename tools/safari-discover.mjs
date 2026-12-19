@@ -85,8 +85,7 @@ export async function checkDiscover(driver, find, click) {
     })
     const origin = 'http://127.0.0.1:' + server.httpServer.address().port
     const wait = (script, message) => driver.wait(() => driver.executeScript(script), 15000, message)
-    await driver.get(origin)
-    await click('main.ready .nav a[href="/discover/"]')
+    await driver.get(origin + '/discover/')
     await find('#grid img[src]')
     await (await find('input[type=search]')).sendKeys('@ThePickle31')
     await wait(

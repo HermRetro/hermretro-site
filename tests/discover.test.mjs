@@ -152,8 +152,8 @@ test('Ordinary builds omit Discover from navigation, routes, assets, sitemap and
   assert.deepEqual(api.requests, [])
 })
 
-test('The opt-in build links and permits the catalogue', () => {
-  assert.match(
+test('The opt-in build keeps the catalogue out of the sitemap and permits direct access', () => {
+  assert.doesNotMatch(
     readFileSync(join(outDir, 'sitemap.xml'), 'utf8'),
     /<loc>https:\/\/hermretro\.com\/discover\/<\/loc>/,
   )
@@ -170,12 +170,15 @@ for (const [width, height] of [
   [568, 320],
   [2560, 1080],
 ]) {
-  test('Discover through the homepage, gallery and real cartridge at ' + width, async (t) => {
+  test('Unlisted Discover page, gallery and real cartridge at ' + width, async (t) => {
     const { page, api } = await open(t, width, height)
     await page.goto(origin)
     await page.waitForSelector('main.ready .nav')
     assert.deepEqual(api.requests, [])
-    await page.locator('.nav a[href="/discover/"]').click()
+    assert.equal(await page.locator('a[href^="/discover"]').count(), 0)
+    assert.equal(await page.locator('meta[name=robots][content*=noindex]').count(), 0)
+    await page.goto(origin + '/discover/')
+    assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex')
     await page.waitForSelector('#grid img[src]')
     await fits(page)
     assert.equal(await page.locator('#grid a').count(), 20)

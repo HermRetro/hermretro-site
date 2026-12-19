@@ -106,10 +106,10 @@ Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch 
 
 ## Discover
 
-Discover is public on the website, independently of the Studio Labs setting. The standard local
-`npm run dev` and `npm run build` commands omit its navigation link and sitemap entry. Ordinary
-builds ship no Discover page or client code, restrict connections to the site and return the
-World 4-04 missing page for direct game links. A query parameter cannot turn it on.
+Discover is unlisted on the website. Anyone with the catalogue or game URL can open it.
+The homepage and sitemap omit Discover, and the page requests `noindex`. The Studio Labs setting
+is independent. Standard local builds ship no Discover page or client code, restrict connections
+to the site and return the World 4-04 missing page for direct game links. A query parameter cannot turn it on.
 
 Use `npm run dev -- --mode discover` for local development or `npm run build -- --mode discover`
 followed by `npm run preview` to preview the complete static site with Discover. Preview serves
