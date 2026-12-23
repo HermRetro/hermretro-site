@@ -29,7 +29,7 @@ The page runs from sunset to sunrise. The three squares in the opening scene cho
 
 The horses, bee and side-view race car in `src/scene/cameos.js` belong to the three shelf games. Reduced motion shows them standing still. The lighthouse stays dark until Nous Girl reaches the last ledge.
 
-Clicking the lake makes ripples, clicking a cottage window or lantern switches it, and clicking anywhere else sends up a shooting star. Fireflies gather around a mouse or pen. With reduced motion only the windows respond.
+Clicking the lake makes ripples, clicking a cottage window or lantern switches it, and clicking anywhere else sends up a shooting star. With reduced motion only the windows respond.
 
 The speaker button turns on generated water, crickets and chimes. Sound is off on every visit, pauses while a dialog is open or the tab is hidden, and the button stays on screen while sound is on. No audio files are shipped.
 

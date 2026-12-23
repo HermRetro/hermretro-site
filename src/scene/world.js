@@ -4,7 +4,7 @@ import { pixels } from '../pixels.js'
 import { themes, tint } from './palette.js'
 import { shiftSky, meteors } from './sunset.js'
 import { cameos } from './cameos.js'
-import { gather, lure, ripple, wish, wakes } from './touch.js'
+import { ripple, wish, wakes } from './touch.js'
 let stars = [],
   flies = [],
   lamps = [],
@@ -286,7 +286,6 @@ export function atmosphere(viewTop, tm, pen, layout, beacon) {
     B = viewTop + sceneHeight + 40,
     time = reduce ? 0 : tm
   const rect = pixels(pen)
-  gather(viewTop, time, layout)
   for (const [x, y, k, big] of stars) {
     if (y < L || y > B) continue
     const a = 0.65 + 0.35 * Math.sin(time * (0.8 + k * 0.19) + k)
@@ -299,19 +298,13 @@ export function atmosphere(viewTop, tm, pen, layout, beacon) {
   }
   for (const [x, y, k] of flies) {
     if (y < L || y > B) continue
-    const [X, Y, near] = lure(
-      x + Math.sin(time * 0.87 + k) * 14,
-      y + Math.cos(time * 0.6 + k) * 9,
-      k,
-      time,
-    )
-    const a = lerp(0.5 + 0.5 * Math.sin(time * (1 + k * 0.11) + k), 1, near * 0.8),
-      halo = 3 + Math.round(near) * 2,
-      core = 3 + Math.round(near)
-    pen.globalAlpha = a * lerp(0.15, 0.3, near)
-    rect('#ffbf60', X - halo, Y - halo, core + halo * 2, core + halo * 2)
+    const a = 0.5 + 0.5 * Math.sin(time * (1 + k * 0.11) + k),
+      X = x + Math.sin(time * 0.87 + k) * 14,
+      Y = y + Math.cos(time * 0.6 + k) * 9
+    pen.globalAlpha = a * 0.15
+    rect('#ffbf60', X - 3, Y - 3, 9, 9)
     pen.globalAlpha = a
-    rect('#ffe290', X, Y, core, core)
+    rect('#ffe290', X, Y, 3, 3)
   }
   for (const { x, y, w, h, k, off } of lamps) {
     if (y < L || y > B) continue

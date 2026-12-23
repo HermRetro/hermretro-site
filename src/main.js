@@ -4,7 +4,6 @@ import { measure } from './layout.ts'
 import { makeRoute } from './route.js'
 import { sunset } from './scene/sunset.js'
 import { scenery, atmosphere, touch } from './scene/world.js'
-import { follow, leave } from './scene/touch.js'
 import { coinsArt } from './scene/coins.js'
 import { setupAmbience, mix, rest, coinSound, beaconSound } from './scene/ambience.js'
 import { idleUpdate, drawGirl } from './character/girl.js'
@@ -284,10 +283,7 @@ all('[data-link]').forEach(
     }),
 )
 
-const spacer = $('#spacer')
-spacer.addEventListener('pointermove', follow, { passive: true })
-spacer.addEventListener('pointerleave', leave)
-spacer.addEventListener('click', ({ target, clientX, clientY }) => {
+$('#spacer').addEventListener('click', ({ target, clientX, clientY }) => {
   if (target.closest('button, a, input, .window, #work')) return
   const { zoom, rise, W, stageWidth } = layout
   touch((clientX - (stageWidth - W * zoom) / 2) / zoom, (clientY + scrollY) / zoom - rise, tm)
