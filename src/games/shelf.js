@@ -6,6 +6,7 @@ import apex from '../../assets/screens/apex-sprint-gp.png'
 import starling from '../../assets/screens/starling-patrol.png'
 import clover from '../../assets/screens/clover-cup.png'
 import { startGame } from './player.js'
+import { liftOff } from './flight.js'
 
 const screens = { 'apex-sprint-gp': apex, 'starling-patrol': starling, 'clover-cup': clover }
 const stages = all('.game')
@@ -94,7 +95,12 @@ export function setupGames() {
   all('.label button').forEach((button, i) => {
     button.onclick = () => pick(gameId + (i ? 1 : -1))
   })
-  const playDevice = () => startGame(stages[gameId], $('.device img').src)
+  const playDevice = () => {
+    const device = $('.device')
+    const [shell, still] = device.querySelectorAll('img')
+    startGame(stages[gameId], shell.src, { still })
+    liftOff(device)
+  }
   $('.slot .launch').onclick = playDevice
   $('.device').onclick = playDevice
   const arrival = new IntersectionObserver(
@@ -109,5 +115,5 @@ export function setupGames() {
 }
 
 export function takeOver(seconds, video) {
-  startGame(stages[0], finish, seconds, video)
+  startGame(stages[0], finish, { demoTime: seconds, video })
 }

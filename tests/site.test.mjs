@@ -311,6 +311,9 @@ test('Portrait tablets keep the guide below the handheld and in view', async (t)
   const page = await openSite(t, 768, 1024)
   await page.locator('.slot .launch').click()
   await page.waitForSelector('#player[data-state=playing] img')
+  await page
+    .locator('.handheld')
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
   const device = await page.locator('.handheld').boundingBox()
   const guide = await page.locator('.guide').boundingBox()
   assert.ok(device.y >= 0 && device.y + device.height <= guide.y)
@@ -638,6 +641,154 @@ test('Take over the opening straight from the expanded phone view without native
   await page.locator('#player .close').tap()
   await page.waitForSelector('#E #tour')
   assert.equal(await page.locator('#tour video').evaluate((v) => v.paused), true)
+})
+
+test('The handheld lifts off the page, lands in the player and returns', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.locator('.device').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const launch = () =>
+    page.evaluate(() => {
+      const device = document.querySelector('.device')
+      const home = device.getBoundingClientRect()
+      document.querySelector('.slot .launch').click()
+      const flights = document.querySelector('.handheld').getAnimations()
+      for (const flight of flights) flight.pause()
+      const face = document.querySelector('#player .face').getBoundingClientRect()
+      for (const flight of flights) flight.finish()
+      return {
+        flights: flights.length,
+        gap: Math.hypot(face.x - home.x, face.y - home.y, face.width - home.width),
+        hidden: device.style.opacity,
+      }
+    })
+  const opened = await launch()
+  assert.equal(opened.flights, 1)
+  assert.ok(opened.gap < 1, JSON.stringify(opened))
+  assert.equal(opened.hidden, '0')
+  await page.waitForSelector('#player[data-state=playing]')
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => {
+    const device = document.querySelector('.device')
+    return device.style.opacity === '' && device.getAnimations().length === 0
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const still = await launch()
+  assert.equal(still.flights, 0)
+  assert.equal(still.hidden, '')
+})
+
+test('Moonlight and Rose color the whole journey', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  const scenery = async (sky) => {
+    await page.getByRole('button', { name: sky }).click()
+    return page.evaluate(() =>
+      ['.back', '#sky', '#dawn'].map((name) => document.querySelector(name).toDataURL()),
+    )
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const sunset = await scenery('Sunset')
+  const moonlight = await scenery('Moonlight')
+  const rose = await scenery('Rose')
+  for (const i of [0, 1, 2]) assert.equal(new Set([sunset[i], moonlight[i], rose[i]]).size, 3)
+  assert.deepEqual(await scenery('Sunset'), sunset)
+})
+
+const levelPixel = (page, x, y) =>
+  page.evaluate(
+    ([x, y]) => {
+      const level = document.querySelector('#level')
+      const top = parseFloat(level.style.top)
+      return [
+        ...level.getContext('2d').getImageData(Math.floor(x / 2), Math.floor((y - top) / 2), 1, 1).data,
+      ]
+    },
+    [x, y],
+  )
+
+test('The lighthouse stays dark until she arrives', async (t) => {
+  const page = await openSite(t, 1280, 800, 1, true)
+  const lantern = [1034, 4352]
+  await page.evaluate(() => {
+    window.advance()
+    scrollTo(0, document.documentElement.scrollHeight)
+    window.advance()
+  })
+  assert.deepEqual(await levelPixel(page, ...lantern), [0, 0, 0, 0])
+  await page.evaluate(() => {
+    for (let i = 0; i < 800; i++) window.advance()
+  })
+  const [red, green, blue, alpha] = await levelPixel(page, ...lantern)
+  assert.ok(red > 240 && green > 220 && blue > 160 && alpha === 255)
+})
+
+test('Clicks ripple the lake and switch cottage windows, even with reduced motion', async (t) => {
+  const page = await openSite(t, 1280, 800, 1, true)
+  const painted = () =>
+    page.evaluate(() => {
+      const { data } = document.querySelector('#level').getContext('2d').getImageData(440, 360, 60, 40)
+      return data.reduce((sum, value) => sum + value, 0)
+    })
+  await page.evaluate(() => window.advance())
+  const calm = await painted()
+  await page.mouse.click(940, 700)
+  await page.evaluate(() => {
+    for (let i = 0; i < 8; i++) window.advance()
+  })
+  assert.ok((await painted()) > calm + 10000)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const pane = await page.evaluate(() => {
+    const sky = document.querySelector('#sky')
+    const { data, width } = sky.getContext('2d').getImageData(0, 0, sky.width, sky.height)
+    const lit = (x, y) => {
+      const i = 4 * (y * width + x)
+      return data[i] === 255 && data[i + 1] === 216 && data[i + 2] === 138
+    }
+    for (let y = 0; y < sky.height; y++)
+      for (let x = 100; x < 400; x++)
+        if (lit(x, y) && lit(x + 1, y) && lit(x + 1, y + 1)) return [x * 2.5 + 2, 800 + y * 2.5 + 2]
+  })
+  await page.evaluate((y) => scrollTo(0, y - 400), pane[1])
+  const click = async () => {
+    await page.evaluate(() => window.advance())
+    await page.mouse.click(pane[0], 400)
+    await page.evaluate(() => window.advance())
+    return (await levelPixel(page, ...pane))[3]
+  }
+  const dark = await click()
+  assert.ok(dark > 200, 'Alpha ' + dark)
+  assert.ok((await click()) < 100)
+})
+
+test('Scenery sound is optional and rests while a game is open', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  await page.evaluate(() => {
+    const Native = window.AudioContext
+    window.contexts = []
+    window.AudioContext = class extends Native {
+      constructor(options) {
+        super(options)
+        window.contexts.push(this)
+      }
+    }
+  })
+  const states = () => page.evaluate(() => window.contexts.map((context) => context.state))
+  const settles = (state) => page.waitForFunction((s) => window.contexts[0]?.state === s, state)
+  const toggle = page.getByRole('button', { name: 'Scenery sound' })
+  assert.deepEqual(await states(), [])
+  await toggle.click()
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+  await settles('running')
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  assert.ok(await toggle.isVisible())
+  await page.locator('.device').click()
+  await settles('suspended')
+  await page.keyboard.press('Escape')
+  await settles('running')
+  await toggle.click()
+  await settles('suspended')
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+  assert.equal((await states()).length, 1)
 })
 
 test('The production page exposes crawlable metadata and full-size share art', async (t) => {

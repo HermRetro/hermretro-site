@@ -372,6 +372,7 @@ a:focus-visible,
   position: relative;
   overflow: clip;
   width: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 article {
   width: 1280px;
@@ -970,6 +971,36 @@ img.missing {
   width: 42px;
   height: 42px;
 }
+#ambience {
+  position: absolute;
+  z-index: 8;
+  top: calc(100svh - 62px);
+  right: 18px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #ffffff80;
+  border-radius: 50%;
+  background: #0b102dcc;
+}
+#ambience[aria-pressed='true'] {
+  position: fixed;
+  top: auto;
+  bottom: 18px;
+  color: var(--gold);
+}
+#ambience svg {
+  width: 22px;
+  height: 22px;
+}
+#ambience[aria-pressed='true'] .muted,
+#ambience[aria-pressed='false'] .audible {
+  display: none;
+}
+main:has(#ambience[aria-pressed='true']) .top {
+  translate: 0 -70px;
+}
 dialog {
   padding: 24px;
   color: #fff5db;
@@ -1163,6 +1194,7 @@ main:not(.ready) #F {
   min-height: 100svh;
 }
 main:not(.ready) article > :not(#F),
+main:not(.ready) #ambience,
 main:not(.ready) #F :is(button, canvas, .pixels) {
   display: none;
 }

@@ -154,7 +154,7 @@ function failed() {
   if (player.open) $('#retry').focus()
 }
 
-export function startGame(stage, finish, demoTime = null, video = null) {
+export function startGame(stage, finish, opening) {
   const slug = stage.dataset.rom
   $('#download').href = '/roms/' + slug + '.gbc'
   player.classList.toggle('horizontal', slug === 'apex-sprint-gp')
@@ -163,8 +163,7 @@ export function startGame(stage, finish, demoTime = null, video = null) {
     labels: actions[slug],
     load: (signal) => loadGame(slug, signal),
     finish,
-    demoTime,
-    video,
+    ...opening,
   })
 }
 
@@ -172,7 +171,7 @@ export async function playCartridge(options) {
   stop()
   session = new AbortController()
   const { signal } = session
-  const { title, finish, load, labels = ['Move', '', ''], demoTime = null, video } = options
+  const { title, finish, load, labels = ['Move', '', ''], demoTime = null, video, still } = options
   const [move, a, b] = labels
   $('#move-label').textContent = move
   $('#a-label').textContent = a ? ' · ' + a : ''
@@ -187,6 +186,7 @@ export async function playCartridge(options) {
   player.dataset.state = 'loading'
   screen.canvas.setAttribute('aria-busy', 'true')
   screen.clearRect(0, 0, 160, 144)
+  if (still?.naturalWidth) screen.drawImage(still, 0, 0)
   // Keep the paused game visible while the ROM and emulator load on the first visit.
   if (video && !video.seeking && video.readyState >= 2) {
     const { x, y, width, height } = demoScreen(video.videoWidth === 512)

@@ -3,8 +3,10 @@ import { clamp, lerp } from './math.js'
 import { measure } from './layout.ts'
 import { makeRoute } from './route.js'
 import { sunset } from './scene/sunset.js'
-import { scenery, atmosphere } from './scene/world.js'
+import { scenery, atmosphere, touch } from './scene/world.js'
+import { follow, leave } from './scene/touch.js'
 import { coinsArt } from './scene/coins.js'
+import { setupAmbience, mix, rest, coinSound, beaconSound } from './scene/ambience.js'
 import { idleUpdate, drawGirl } from './character/girl.js'
 import { setupInstall } from './install.js'
 import { setupStudio } from './studio.js'
@@ -25,6 +27,7 @@ let t = 0,
   walk = 0,
   dir = 0,
   landing = 0,
+  beacon = 0,
   dust = []
 
 function fit() {
@@ -54,7 +57,7 @@ function fit() {
   pen.imageSmoothingEnabled = false
   const redraw = previous?.phone !== phone || previous.pad !== pad
   if (redraw || previous.rise !== rise) sunset(layout, theme)
-  if (redraw) scenery(layout)
+  if (redraw) scenery(layout, theme)
   path = makeRoute(layout)
   if (saved) {
     const { route, coins } = path
@@ -116,7 +119,7 @@ function paint() {
   layer.style.top = offset * 2 + 'px'
   pen.setTransform(0.5, 0, 0, 0.5, 0, -offset)
   pen.clearRect(0, offset * 2, W, 2 * layer.height)
-  atmosphere(top, tm, pen, layout)
+  atmosphere(top, tm, pen, layout, beacon)
   const rect = (color, x, y, w, h) => {
     pen.fillStyle = color
     pen.fillRect(
@@ -204,6 +207,7 @@ function tick(dt) {
       if (!c.got && c.t >= Math.min(t, prev) && c.t <= Math.max(t, prev)) {
         c.got = true
         burst(c.x, c.y)
+        coinSound()
       }
     for (const v of route)
       if ((walk > 0 && prev < v.t && t >= v.t) || (walk < 0 && prev > v.t && t <= v.t)) {
@@ -214,6 +218,8 @@ function tick(dt) {
       }
     if (t >= total) dir = 0
   }
+  if (!beacon && t >= total) beaconSound()
+  if (beacon || t >= total) beacon = reduce ? 1 : Math.min(1, beacon + dt * 1.6)
   if (reduce) {
     walk = 0
     landing = 0
@@ -230,9 +236,11 @@ function tick(dt) {
   dust = dust.filter((a) => a.age < a.life)
 
   paint()
+  mix(progress)
 }
 setupGames()
 setupStudio()
+setupAmbience()
 const tour = setupTour(takeOver)
 window.addEventListener(
   'scroll',
@@ -256,6 +264,7 @@ all('.pixels button').forEach(
       all('.pixels button').forEach((k) => k.setAttribute('aria-pressed', b === k))
       theme = i
       sunset(layout, theme)
+      scenery(layout, theme)
       paint()
     }),
 )
@@ -274,6 +283,16 @@ all('[data-link]').forEach(
       })
     }),
 )
+
+const spacer = $('#spacer')
+spacer.addEventListener('pointermove', follow, { passive: true })
+spacer.addEventListener('pointerleave', leave)
+spacer.addEventListener('click', ({ target, clientX, clientY }) => {
+  if (target.closest('button, a, input, .window, #work')) return
+  const { zoom, rise, W, stageWidth } = layout
+  touch((clientX - (stageWidth - W * zoom) / 2) / zoom, (clientY + scrollY) / zoom - rise, tm)
+  wake()
+})
 
 fit()
 root.classList.add('ready')
@@ -294,6 +313,7 @@ function schedule() {
 }
 function wake() {
   last = null
+  rest()
   schedule()
 }
 const dialogs = new MutationObserver(wake)

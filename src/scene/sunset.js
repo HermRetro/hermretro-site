@@ -1,7 +1,10 @@
 import { $, motion } from '../shared.js'
 import { clamp } from '../math.js'
 import { canvas, pixels } from '../pixels.js'
-let phone, pad
+import { themes, tint } from './palette.js'
+let phone,
+  pad,
+  shade = tint(0)
 let backdrop = [],
   lastScroll = -1
 // Scenery is drawn in whole pixels, independently of the character's frame rate.
@@ -52,7 +55,7 @@ function flock(ctx, time, base, bats) {
     const y = base + Math.sin(time * (bats ? 3 : 1.1) + j * 0.73) * (bats ? 3 : 2.3) + [0, -5, 5, -10][j]
     const wing = [-1, 0, 1, 0][Math.floor(time * (bats ? 11 : 6) + j * 1.6) % 4]
     ctx.globalAlpha = fade
-    const color = bats ? '#080e22' : '#523957'
+    const color = shade(bats ? '#080e22' : '#523957')
     dot(color, x - 1, y, 3, bats ? 2 : 1)
     for (const side of [-1, 1]) {
       dot(color, x + 2 * side, y + wing)
@@ -111,10 +114,10 @@ export function shiftSky(y, tm, travel = 0, sky = null) {
       const x = ((i * 107 + time * (0.81 + (i % 3) * 0.53) + 23) % (W + 86)) - 69
       const cy = skyY + y0 - 55 - ((i * 17) % 29)
       ctx.globalAlpha = 0.34
-      dot('#925573', x, cy, 28 + (i % 4) * 6, 2)
-      dot('#925573', x + 10, cy - 2, 13 + (i % 3) * 5, 2)
-      dot('#fcaa85', x + 5, cy + 2, 27)
-      dot('#ffc58e', x + 38, cy + 2, 7)
+      dot(shade('#925573'), x, cy, 28 + (i % 4) * 6, 2)
+      dot(shade('#925573'), x + 10, cy - 2, 13 + (i % 3) * 5, 2)
+      dot(shade('#fcaa85'), x + 5, cy + 2, 27)
+      dot(shade('#ffc58e'), x + 38, cy + 2, 7)
     }
     ctx.globalAlpha = 1
     meteors(ctx, time, skyY + (phone ? 34 : 28), phone ? clamp((H - 290) * 0.29, 13, 38) : 50)
@@ -161,6 +164,7 @@ export function sunset(layout, variant = 0) {
   pad = layout.pad
   const rise = layout.rise
   const stage = layout.stage
+  shade = tint(variant)
   let m = cv.closest('.phone'),
     W = (cv.width = stage?.width ?? (m ? 195 : 512) + 2 * pad),
     H = (cv.height = stage?.height ?? (m ? 370 + rise / 2 : 320)),
@@ -184,13 +188,8 @@ export function sunset(layout, variant = 0) {
       ct.fillStyle = c
       ct.fillRect(I(x), I(y), I(w), I(h))
     }
-  let pal = [
-      ['#101939', '#1c244a', '#292d57', '#433a62', '#684768', '#9c5d72', '#da806d', '#ffae72'],
-      ['#101936', '#16204c', '#222c66', '#303d79', '#445988', '#607d99', '#88abbd', '#aed4c4'],
-      ['#291e4e', '#402663', '#673273', '#9b4679', '#ce567d', '#e27e88', '#f2a099', '#ffdaab'],
-    ][variant],
-    sun = variant === 1 ? '#fff9dc' : '#ffdb91',
-    glow = variant === 1 ? '#b4cae2' : '#ffb678'
+  const { sky: pal, sun, glow } = themes[variant]
+  const land = (color, ...box) => f(shade(color), ...box)
   for (let j = 0; j < 8; j++) {
     let y = I((y0 * j) / 8)
     f(pal[j], 0, y, W, Math.ceil(y0 / 8) + 1)
@@ -237,23 +236,24 @@ export function sunset(layout, variant = 0) {
         s = t - i
       noise = noise * 0.93 + (R() - 0.5) * 1.85
       let Y = points[i] * (1 - s) + points[i + 1] * s + noise + phase * Math.sin(x * 0.048)
-      f(c, x, Y, 1, y0 - Y + 1)
-      if (light && points[i] > points[i + 1] && R() > 0.15) f(light, x, Y, 1, I((1 - s) * 6 + R() * 4))
+      land(c, x, Y, 1, y0 - Y + 1)
+      if (light && points[i] > points[i + 1] && R() > 0.15)
+        land(light, x, Y, 1, I((1 - s) * 6 + R() * 4))
     }
   }
   saveLayer()
-  ridge(y0, 41, 38, variant === 1 ? '#485079' : '#785471', variant === 1 ? '#8490a6' : '#e49379', 3)
+  ridge(y0, 41, 38, '#785471', '#e49379', 3)
   saveLayer()
   ridge(y0 + 7, 38, 48, '#41406a', '#79617e', 5)
   ridge(y0 + 6, 30, 53, '#2a3154', '#43476a', 4)
   function pine(x, y, h, col) {
     let w = h * 0.145
-    f(col, x, y - h, 1, h)
+    land(col, x, y - h, 1, h)
     for (let j = 0; j < 5; j++) {
       let a = h * (0.03 + j * 0.155)
       for (let k = 0; k < h * 0.245; k++) {
         let b = I((k / h) * w * (2.4 + j * 0.66) + R())
-        f(col, x - b, y - h + a + k, 2 * b + 1)
+        land(col, x - b, y - h + a + k, 2 * b + 1)
       }
     }
   }
@@ -262,12 +262,12 @@ export function sunset(layout, variant = 0) {
     pine(j, y0, h, '#222946')
   }
   saveLayer()
-  f('#202841', 0, y0, W, H - y0)
-  f('#726486', 0, y0, W, 2)
+  land('#202841', 0, y0, W, H - y0)
+  land('#726486', 0, y0, W, 2)
   for (let j = 0; j < W * 1.8; j++) {
     let x = R() * W,
       y = y0 + R() * (H - y0)
-    f(j % 3 ? '#313955' : '#535173', x, y, 1 + R() * 11)
+    land(j % 3 ? '#313955' : '#535173', x, y, 1 + R() * 11)
   }
   const water = stage ? canvas(W, H) : null
   if (water) water.getContext('2d').drawImage(cv, 0, 0)
@@ -275,7 +275,7 @@ export function sunset(layout, variant = 0) {
     let k = R(),
       w = 4 + R() * sz * 0.35,
       x = sx + (R() - 0.5) * (sz * 1.46 - k * 18)
-    f([glow, sun, pal[5], '#ae7780'][j % 4], x - w / 2, y0 + 3 + k * 90, w, 1 + R())
+    f([glow, sun, pal[5], shade('#ae7780')][j % 4], x - w / 2, y0 + 3 + k * 90, w, 1 + R())
   }
   saveLayer()
   let cliff = stage ? Math.round(0.22 * W) : (m ? 80 : 259) + pad,
@@ -283,12 +283,12 @@ export function sunset(layout, variant = 0) {
   for (let x = 0; x < cliff; x++) {
     let u = Math.sin(x * 0.052) * 1.3 + Math.sin(x * 0.21) * 0.9
     if (x > cliff - 68) u = 0
-    f('#131a35', x, gy + u, 1, 56)
-    f('#656088', x, gy + u, 1, 5 + R() * 3)
-    f('#ffba82', x, gy + u, 1, 1 + R())
-    if (R() > 0.73) f('#ed9781', x, gy + u - R() * 4, 1, 3)
+    land('#131a35', x, gy + u, 1, 56)
+    land('#656088', x, gy + u, 1, 5 + R() * 3)
+    land('#ffba82', x, gy + u, 1, 1 + R())
+    if (R() > 0.73) land('#ed9781', x, gy + u - R() * 4, 1, 3)
   }
-  for (let j = 0; j < 7; j++) f('#131a35', cliff - 13 - j * 5, gy + 8 + j * 5, 15, 6)
+  for (let j = 0; j < 7; j++) land('#131a35', cliff - 13 - j * 5, gy + 8 + j * 5, 15, 6)
   saveLayer()
   for (let j = 0; j < 32 + pad / 6; j++) {
     let x = R() * (cliff - 48)

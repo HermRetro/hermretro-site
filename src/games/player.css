@@ -25,6 +25,17 @@
   background: radial-gradient(ellipse at 45% 38%, #070d25b8, #04091ede 84%);
   backdrop-filter: blur(2px);
 }
+@media (prefers-reduced-motion: no-preference) {
+  #player[open]::backdrop,
+  #player[open] :is(.guide, .close) {
+    animation: arrive 0.3s ease-out;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
 #player svg {
   width: 1.3em;
   height: 1.3em;
@@ -35,7 +46,7 @@
   stroke-linejoin: round;
 }
 #player .close {
-  z-index: 1;
+  z-index: 2;
   top: max(12px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
   display: grid;
@@ -53,6 +64,7 @@
 .handheld {
   flex: none;
   position: relative;
+  z-index: 1;
   overflow: clip;
   width: var(--unit);
   aspect-ratio: 1021 / 1746;

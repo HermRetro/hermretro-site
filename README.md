@@ -23,6 +23,18 @@ Use the arrow keys or WASD to steer, Z or Space for A, X for B, Enter for Start 
 
 The player loads the selected ROM and Binjgb on demand. The player files and licenses live in `public/player`. Game projects stay in HermRetro. The site ships the verified `build/game.gbc` files and license notices in `public/roms`, with the original labels in `assets/covers`. The Starling Patrol build is the library project **Starling Patrol 20**, with the bee between two clouds. The checksums in `tests/rom.test.mjs` identify the three builds. After a deliberate ROM update, check the checksum against the library, update the test, and run `node games/screens.mjs` with ImageMagick 7 to capture fresh gameplay previews.
 
+## Scenery
+
+The page runs from sunset to sunrise. The three squares in the opening scene choose Sunset, Moonlight or Rose for the whole journey. Draw scenery in sunset colors and `src/scene/palette.js` derives the other two skies.
+
+The horses, bee and side-view race car in `src/scene/cameos.js` belong to the three shelf games. Reduced motion shows them standing still. The lighthouse stays dark until Nous Girl reaches the last ledge.
+
+Clicking the lake makes ripples, clicking a cottage window or lantern switches it, and clicking anywhere else sends up a shooting star. Fireflies gather around a mouse or pen. With reduced motion only the windows respond.
+
+The speaker button turns on generated water, crickets and chimes. Sound is off on every visit, pauses while a dialog is open or the tab is hidden, and the button stays on screen while sound is on. No audio files are shipped.
+
+**Play game** grows the Chromatic on the page into the player and closing it returns the handheld to its place.
+
 ## Studio walkthrough
 
 The desktop and phone clips in `assets/tour` are separate recordings of the HermRetro sandbox with Custom games enabled. A scripted model asks the Guided questions and runs the build tools against a sandbox copy of the Apex Sprint GP sources. The phone recording hides secondary toolbar actions to keep the current step readable. Each 25-second edit keeps the real studio interactions, with waits shortened and a pointer or touch indicator added for visibility.
