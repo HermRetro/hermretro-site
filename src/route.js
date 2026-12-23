@@ -18,7 +18,7 @@ export function makeRoute({ phone, W, S, rise, sceneHeight, heroSize, finish }) 
         [20, 1381, 24, 37, 1],
         [22, 1555, 23, 38, 1],
         [47, 1640, 20, 72, 1],
-        [23, 1774, 16, 39, 1],
+        [20, 1774, 16, 37, 1],
         [57, 1947, 15, 0, 0],
         [195, 1947, 0, 0, 2],
         [309, 1947, 0, 0, 2],
@@ -38,7 +38,7 @@ export function makeRoute({ phone, W, S, rise, sceneHeight, heroSize, finish }) 
         [349, 3675, 24, 65, 1],
         [356, 3856, 20, 60, 1],
         [243, 3970, 30, 68, 1],
-        [264, 4140, 20, 58, 1],
+        [318, 4110, 20, 58, 1],
         [210, 4310, 26, 74, 0],
         [188, 4424, 34, 0, 2],
         [115, 4424, 0, 0, 1],
@@ -80,6 +80,8 @@ export function makeRoute({ phone, W, S, rise, sceneHeight, heroSize, finish }) 
         [518, 4640, 32, 0, 2],
         [396, 4640, 0, 0, 1],
       ]
+  const spots = phone ? { 20: 0.93, 29: 0.45, 30: 0.93 } : { 3: 0.91 }
+  const underStudio = phone ? [] : [10, 11]
   const route = [],
     platforms = [],
     coins = []
@@ -101,18 +103,12 @@ export function makeRoute({ phone, W, S, rise, sceneHeight, heroSize, finish }) 
       } else v.duration = Math.max(0.14, Math.abs(dx) / (phone ? 214 : 375))
       total += v.duration
       for (let j = 0; j < count; j++) {
-        const u =
-          phone && i === 29
-            ? 0.45
-            : !phone && i === 3
-              ? 0.91
-              : i === 2
-                ? 0.22 + 0.205 * j
-                : count === 1 && dy > 100
-                  ? 0.8
-                  : (j + 1) / (count + 1)
+        const spread = count === 1 && dy > 100 ? 0.8 : (j + 1) / (count + 1)
+        const u = spots[i] ?? (i === 2 ? 0.22 + 0.205 * j : spread)
         const pt = position(prev, v, u)
-        const coinY = !phone && i === 2 ? 658 - 15 * j : pt.y - S * 17
+        const above = pt.y - S * 17
+        const coinY =
+          !phone && i === 2 ? 658 - 15 * j : underStudio.includes(i) ? Math.max(above, 1686) : above
         coins.push({
           x: pt.x,
           y: coinY,

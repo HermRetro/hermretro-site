@@ -2,8 +2,11 @@ import { $, all, motion } from './shared.js'
 import { clamp, lerp } from './math.js'
 import { measure } from './layout.ts'
 import { makeRoute } from './route.js'
+import { pixels } from './pixels.js'
+import { tint } from './scene/palette.js'
 import { sunset } from './scene/sunset.js'
 import { scenery, atmosphere, touch } from './scene/world.js'
+import { prepare } from './scene/layers.js'
 import { coinsArt } from './scene/coins.js'
 import { setupAmbience, mix, rest, coinSound, beaconSound } from './scene/ambience.js'
 import { idleUpdate, drawGirl } from './character/girl.js'
@@ -19,6 +22,7 @@ const root = $('main'),
 let layout,
   path,
   theme = 0,
+  shade = tint(theme),
   manual = null,
   progress = 0
 let t = 0,
@@ -49,10 +53,10 @@ function fit() {
   style.setProperty('--target', Math.ceil(25 / zoom) + 'px')
   style.setProperty('--wing', pad * unit + 'px')
   style.setProperty('--rise', rise + 'px')
-  layer.width = W / 2
+  layer.width = W / unit + 2 * pad
   // Keep the moving layer close to the viewport size, even on the long phone route.
-  layer.height = Math.ceil(sceneHeight / 2) + 64
-  layer.style.height = 2 * layer.height + 'px'
+  layer.height = Math.ceil(sceneHeight / unit) + 52
+  layer.style.height = unit * layer.height + 'px'
   pen.imageSmoothingEnabled = false
   const redraw = previous?.phone !== phone || previous.pad !== pad
   if (redraw || previous.rise !== rise) sunset(layout, theme)
@@ -84,7 +88,7 @@ function burst(x, y, land = false) {
         y,
         dx: (i % 2 ? 1 : -1) * S * (14 + i * 4),
         dy: -S * (17 + i * 3),
-        c: i % 3 ? '#e6aa86' : '#ffe1ad',
+        c: shade(i % 3 ? '#e6aa86' : '#ffe1ad'),
         age: 0,
         life: 0.14 + i * 0.023,
       })
@@ -109,42 +113,36 @@ function burst(x, y, land = false) {
 }
 
 function paint() {
-  const { W, zoom, phone, rise, sceneHeight, S } = layout
+  const { zoom, phone, rise, sceneHeight, S, unit, pad } = layout
   const { coins, platforms, pose } = path
   const top = scrollY / zoom - rise,
     bottom = top + sceneHeight,
     p = pose(t)
-  const offset = Math.floor(top / 2) - 32
-  layer.style.top = offset * 2 + 'px'
-  pen.setTransform(0.5, 0, 0, 0.5, 0, -offset)
-  pen.clearRect(0, offset * 2, W, 2 * layer.height)
+  const offset = Math.floor(top / unit) - 26
+  layer.style.top = offset * unit + 'px'
+  pen.setTransform(1, 0, 0, 1, pad, -offset)
+  pen.clearRect(-pad, offset, layer.width, layer.height)
   atmosphere(top, tm, pen, layout, beacon)
-  const rect = (color, x, y, w, h) => {
-    pen.fillStyle = color
-    pen.fillRect(
-      Math.round(x / 2) * 2,
-      Math.round(y / 2) * 2,
-      Math.round(w / 2) * 2,
-      Math.round(h / 2) * 2,
-    )
-  }
+  const rect = pixels(pen, unit)
   for (const v of platforms) {
     const x = v.x - v.pw / 2,
       w = v.pw,
-      y = v.y,
-      k = phone ? 2 : 3
+      y = v.y
     if (y < top - 36 || y > bottom) continue
-    rect('#10152c', x, y, w, 8 * k)
-    rect('#56527a', x + k, y + k, w - 2 * k, 5 * k)
-    rect('#ffd194', x, y, w, k)
-    rect('#ad7674', x + k, y + k, w - 2 * k, k)
-    for (let i = 3 * k; i < w - 4 * k; i += 7 * k) {
-      rect('#34304f', x + i, y + 3 * k, 2 * k, 2 * k)
-      rect('#afa0b3', x + i, y + 3 * k, k, k)
+    const ledge = (color, left, row, width, height) =>
+      rect(shade(color), x + left * unit, y + row * unit, width * unit, height * unit)
+    const across = Math.round(w / unit)
+    ledge('#10152c', 0, 0, across, 8)
+    ledge('#56527a', 1, 1, across - 2, 5)
+    ledge('#ffd194', 0, 0, across, 1)
+    ledge('#ad7674', 1, 1, across - 2, 1)
+    for (let i = 3; i < across - 4; i += 7) {
+      ledge('#34304f', i, 3, 2, 2)
+      ledge('#afa0b3', i, 3, 1, 1)
     }
-    for (const a of [x + 2 * k, x + w - 5 * k]) {
-      rect('#383857', a, y + 7 * k, k * 3, k * 2)
-      rect('#282b49', a + k, y + 9 * k, k, k * 2)
+    for (const i of [2, across - 5]) {
+      ledge('#383857', i, 7, 3, 2)
+      ledge('#282b49', i + 1, 9, 1, 2)
     }
   }
 
@@ -155,10 +153,10 @@ function paint() {
       z = phone ? 1.5 : 2.5
     pen.drawImage(
       im,
-      Math.round(c.x - 6 * z),
-      Math.round(c.y - 8 * z + Math.sin(tm * 3 + c.phase) * 2),
-      12 * z,
-      16 * z,
+      Math.round((c.x - 6 * z) / unit),
+      Math.round((c.y - 8 * z + Math.sin(tm * 3 + c.phase) * 2) / unit),
+      (12 * z) / unit,
+      (16 * z) / unit,
     )
   }
 
@@ -169,6 +167,15 @@ function paint() {
     rect(a.c, a.x, a.y, 2 * S, 2 * S)
   }
   pen.globalAlpha = 1
+}
+function changeSky(i) {
+  theme = i
+  shade = tint(theme)
+  root.dataset.sky = String(theme)
+  root.style.setProperty('--night', shade('#171b39'))
+  sunset(layout, theme)
+  scenery(layout, theme)
+  paint()
 }
 // A section link can request a specific landing.
 // Match in scene coordinates so resizing the phone browser bar keeps it in place.
@@ -261,10 +268,8 @@ all('.pixels button').forEach(
   (b, i) =>
     (b.onclick = () => {
       all('.pixels button').forEach((k) => k.setAttribute('aria-pressed', b === k))
-      theme = i
-      sunset(layout, theme)
-      scenery(layout, theme)
-      paint()
+      if (motion.matches || !document.startViewTransition) changeSky(i)
+      else document.startViewTransition(() => changeSky(i)).ready.catch(() => {})
     }),
 )
 all('[data-link]').forEach(
@@ -328,6 +333,7 @@ function loop(ms) {
     last = ms
     lastScroll = scrollY
     tick(dt)
+    if (!walk && !scrolling) prepare()
   }
   if (!motion.matches || player.open) schedule()
 }

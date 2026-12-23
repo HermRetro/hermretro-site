@@ -26,10 +26,11 @@ function sprite(rows, map, outline = '') {
   return c
 }
 
-function pixels(ctx) {
-  return (color, x, y, w = 1, h = 1) => {
+function pixels(ctx, unit = 1) {
+  const snap = (length) => Math.round(length / unit)
+  return (color, x, y, w = unit, h = unit) => {
     ctx.fillStyle = color
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h))
+    ctx.fillRect(snap(x), snap(y), snap(w), snap(h))
   }
 }
 export { canvas, sprite, pixels }

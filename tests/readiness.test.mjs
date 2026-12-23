@@ -121,6 +121,8 @@ test('Idle animations keep changing without growing the canvas pool', async (t) 
   await controlClock(page)
   await page.goto(origin)
   const result = await page.evaluate(() => {
+    const scenes = 5
+    for (let i = 0; i <= scenes; i++) window.advance()
     const create = document.createElement.bind(document)
     let allocations = 0
     document.createElement = (tag, ...args) => {

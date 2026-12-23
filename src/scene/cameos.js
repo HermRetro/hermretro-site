@@ -1,5 +1,4 @@
 import { pixels, sprite } from '../pixels.js'
-import { clamp } from '../math.js'
 
 const beeRows = [
   [
@@ -109,35 +108,61 @@ const [car] = draw(carRows, {
   G: '#c5c8de',
 })
 
-export function cameos(pen, time, still, visible, { phone, W }, { hills, village }) {
-  const size = phone ? 2 : 4
-  function stamp(image, x, y) {
-    pen.globalAlpha = clamp(Math.min(x, W - x) / 40, 0, 1)
-    const w = image.width * size,
-      h = image.height * size
-    pen.drawImage(image, 2 * Math.round((x - w / 2) / 2), 2 * Math.round((y - h) / 2), w, h)
-  }
-  const rect = pixels(pen)
-  const passing = (period, speed, lag, rest) =>
-    still ? W * rest : ((time + period - lag) % period) * speed
+const dirt = '#e6b39a'
 
-  if (visible(hills))
-    herd.forEach((frames, i) => {
-      const x = passing(19, phone ? 88 : 210, 2 + i * (phone ? 0.42 : 0.36), 0.2 + i * 0.09)
-      const stride = Math.floor(time * 9 + i) % 2
-      stamp(frames[stride], x, hills + 2 + (i % 2) * 6)
-    })
-  if (visible(village)) {
-    const x = passing(23, phone ? 120 : 300, 4, 0.64),
-      y = village + 10
-    stamp(car, x, y)
-    const nose = x + (car.width / 2) * size
-    for (let i = 0; i < 8; i++) {
-      pen.globalAlpha = 0.24 * (1 - i / 8)
-      rect('#ffe7a5', nose + i * 3 * size, y - (4 + i * 0.3) * size, 3 * size, (3 + i * 0.6) * size)
+export function cameos(pen, time, still, visible, layout, { track, road, hive, shade }) {
+  const { phone, W, unit, pad } = layout
+  const edge = (pad + 24) * unit
+  const rect = pixels(pen, unit)
+  function stamp(image, x, y) {
+    pen.globalAlpha = 1
+    const { width, height } = image
+    pen.drawImage(image, Math.round(x / unit - width / 2), Math.round(y / unit) - height)
+  }
+  function shadow(x, y, width) {
+    pen.globalAlpha = 0.45
+    rect('#070b1e', x - (width / 2) * unit, y - unit, width * unit, 2 * unit)
+  }
+  function trail(x, y, seed) {
+    if (still) return
+    for (let i = 0; i < 6; i++) {
+      const age = (time * 1.7 + i / 6 + seed) % 1
+      const size = Math.ceil(1 + 2 * age) * unit
+      pen.globalAlpha = 0.5 * (1 - age)
+      rect(
+        shade(dirt),
+        x - (age * 15 + (i % 3)) * unit,
+        y - (1 + age * (3 + (i % 3) * 2)) * unit,
+        size,
+        size,
+      )
     }
   }
-  const hive = hills + (village - hills) * 0.33
+  const passing = (period, speed, lag, rest) =>
+    still ? W * rest : ((time + period - lag) % period) * speed - edge
+
+  if (visible(track))
+    herd.forEach((frames, i) => {
+      const x = passing(22, phone ? 78 : 160, 2 + i * (phone ? 0.5 : 0.34), 0.2 + i * 0.09)
+      const y = track + ((i % 2) * 2 - 1) * unit
+      if (x > W + edge) return
+      shadow(x, y, 13)
+      trail(x - 6 * unit, y, i * 0.31)
+      stamp(frames[Math.floor(time * 9 + i) % 2], x, y)
+    })
+  if (visible(road)) {
+    const x = passing(23, phone ? 110 : 210, 4, 0.64)
+    if (x < W + edge) {
+      shadow(x, road, 27)
+      trail(x - 13 * unit, road, 0)
+      stamp(car, x, road)
+      const nose = x + (car.width / 2) * unit
+      for (let i = 0; i < 9; i++) {
+        pen.globalAlpha = 0.3 * (1 - i / 9)
+        rect('#ffe7a5', nose + i * 3 * unit, road - (4 + i * 0.3) * unit, 3 * unit, (3 + i * 0.5) * unit)
+      }
+    }
+  }
   if (visible(hive)) {
     const x = W * (0.5 + 0.4 * Math.sin(time * 0.23 + 2.1) + 0.05 * Math.sin(time * 1.1))
     const y = hive + (phone ? 34 : 60) * Math.sin(time * 0.61) + 6 * Math.sin(time * 5)

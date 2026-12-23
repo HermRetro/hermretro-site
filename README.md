@@ -27,7 +27,9 @@ The player loads the selected ROM and Binjgb on demand. The player files and lic
 
 The page runs from sunset to sunrise. The three squares in the opening scene choose Sunset, Moonlight or Rose for the whole journey. Draw scenery in sunset colors and `src/scene/palette.js` derives the other two skies.
 
-The horses, bee and side-view race car in `src/scene/cameos.js` belong to the three shelf games. Reduced motion shows them standing still. The lighthouse stays dark until Nous Girl reaches the last ledge.
+All scenery and everything moving in it shares one pixel grid, `unit` in `src/layout.ts`. `src/scene/land.js` paints the skies and `src/scene/scenes.js` paints the land in far, middle and near layers. `src/scene/layers.js` paints each scene in an idle moment or as the visitor approaches, and redraws it only when its hills shift by a pixel. Keep it to one scenery canvas on the page: every extra visible canvas slows scrolling.
+
+The horses, bee and side-view race car in `src/scene/cameos.js` belong to the three shelf games. Reduced motion shows them standing still and holds the hills in place. The lighthouse stays dark until Nous Girl reaches the last ledge.
 
 Clicking the lake makes ripples, clicking a cottage window or lantern switches it, and clicking anywhere else sends up a shooting star. With reduced motion only the windows respond.
 

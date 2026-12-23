@@ -30,7 +30,7 @@ function streak(rect, pen, { x, y }, u, unit) {
   }
 }
 export function wakes(pen, time, unit) {
-  const rect = pixels(pen)
+  const rect = pixels(pen, unit)
   marks = marks.filter((mark) => time - mark.time < mark.life)
   for (const mark of marks) mark.draw(rect, pen, mark, (time - mark.time) / mark.life, unit)
   pen.globalAlpha = 1

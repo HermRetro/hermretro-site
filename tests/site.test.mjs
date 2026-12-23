@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { readFile } from 'node:fs/promises'
 import { releaseHeaders } from '../tools/headers.mjs'
 import { boot } from '../games/harness.mjs'
+import { measure } from '../src/layout.ts'
+import { makeRoute } from '../src/route.js'
 
 const { common } = releaseHeaders('dist')
 let browser
@@ -682,16 +684,105 @@ test('Moonlight and Rose color the whole journey', async (t) => {
   const scenery = async (sky) => {
     await page.getByRole('button', { name: sky }).click()
     return page.evaluate(() =>
-      ['.back', '#sky', '#dawn'].map((name) => document.querySelector(name).toDataURL()),
+      [...document.querySelectorAll('.back, #sky, #level')].map((layer) => layer.toDataURL()),
     )
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => scrollTo(0, 1800))
   const sunset = await scenery('Sunset')
   const moonlight = await scenery('Moonlight')
   const rose = await scenery('Rose')
-  for (const i of [0, 1, 2]) assert.equal(new Set([sunset[i], moonlight[i], rose[i]]).size, 3)
+  for (const i of sunset.keys()) assert.equal(new Set([sunset[i], moonlight[i], rose[i]]).size, 3)
   assert.deepEqual(await scenery('Sunset'), sunset)
 })
+
+test('A new sky fades in without blocking the page, and swaps at once with reduced motion', async (t) => {
+  const page = await openSite(t, 1280, 800)
+  const fading = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .some((animation) => animation.effect.pseudoElement?.startsWith('::view-transition')),
+    )
+  if (await page.evaluate(() => 'startViewTransition' in document)) {
+    await page.getByRole('button', { name: 'Rose' }).click()
+    await page.waitForFunction(() => document.querySelector('main').dataset.sky === '2')
+    assert.ok(await fading())
+  }
+  await page.getByRole('button', { name: 'Moonlight' }).click()
+  await page.locator('.copy .install').click()
+  assert.ok(await page.locator('#install').isVisible())
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.querySelector('main').dataset.sky === '1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => document.getAnimations().length === 0)
+  await page.getByRole('button', { name: 'Sunset' }).click()
+  assert.equal(await page.locator('main').getAttribute('data-sky'), '0')
+  assert.equal(await fading(), false)
+})
+
+test('Distant hills trail the page, and stay put with reduced motion', async (t) => {
+  const page = await openSite(t, 1280, 800, 1, true)
+  const grove = (top) =>
+    page.evaluate((top) => {
+      scrollTo(0, top)
+      window.advance()
+      const pen = document.querySelector('#sky').getContext('2d')
+      const ground = (1640 - 800) / 2.5
+      return [ground - 60, ground + 2].map((row) => pen.getImageData(0, row, 512, 20).data.join())
+    }, top)
+  const [level, soil] = await grove(1240)
+  const [passed, sameSoil] = await grove(1640)
+  assert.notEqual(passed, level)
+  assert.equal(sameSoil, soil)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal((await grove(1640))[0], level)
+})
+
+for (const [width, height, dpr] of [
+  [1280, 800, 1],
+  [390, 844, 3],
+]) {
+  test('Coins and ledges leave headings and controls clear at ' + width, async (t) => {
+    const page = await openSite(t, width, height, dpr)
+    const layout = measure(width, height, dpr)
+    const boxes = await page.evaluate((zoom) => {
+      const article = document.querySelector('article').getBoundingClientRect()
+      const text = document.createRange()
+      return [
+        ...document.querySelectorAll(
+          'article :is(h1, h2, .window, .cart, .row > *, .steps button, .skin)',
+        ),
+      ]
+        .filter((element) => element.checkVisibility())
+        .flatMap((element) => {
+          text.selectNodeContents(element)
+          const heading = element.matches('h1, h2')
+          const rects = heading ? [...text.getClientRects()] : [element.getBoundingClientRect()]
+          return rects.map((rect) => ({
+            name: element.textContent.trim() || element.ariaLabel || element.className,
+            left: (rect.left - article.left) / zoom,
+            right: (rect.right - article.left) / zoom,
+            top: (rect.top - article.top) / zoom,
+            bottom: (rect.bottom - article.top) / zoom,
+          }))
+        })
+    }, layout.zoom)
+    const { platforms, coins } = makeRoute(layout)
+    const coin = layout.phone ? 9 : 15
+    const art = [
+      ...platforms.map(({ x, y, pw }) => [x - pw / 2, x + pw / 2, y, y + 11 * layout.unit]),
+      ...coins.map(({ x, y }) => [x - coin, x + coin, y - coin * 1.4, y + coin * 1.4]),
+    ]
+    assert.ok(boxes.length > 10)
+    for (const [left, right, top, bottom] of art) {
+      const hit = boxes.find(
+        (box) => left < box.right && right > box.left && top < box.bottom && bottom > box.top,
+      )
+      assert.equal(hit?.name, undefined, 'Art at ' + [left, top].map(Math.round))
+    }
+  })
+}
 
 const levelPixel = (page, x, y) =>
   page.evaluate(
@@ -699,7 +790,8 @@ const levelPixel = (page, x, y) =>
       const level = document.querySelector('#level')
       const top = parseFloat(level.style.top)
       return [
-        ...level.getContext('2d').getImageData(Math.floor(x / 2), Math.floor((y - top) / 2), 1, 1).data,
+        ...level.getContext('2d').getImageData(Math.floor(x / 2.5), Math.floor((y - top) / 2.5), 1, 1)
+          .data,
       ]
     },
     [x, y],
@@ -725,7 +817,7 @@ test('Clicks ripple the lake and switch cottage windows, even with reduced motio
   const page = await openSite(t, 1280, 800, 1, true)
   const painted = () =>
     page.evaluate(() => {
-      const { data } = document.querySelector('#level').getContext('2d').getImageData(440, 360, 60, 40)
+      const { data } = document.querySelector('#level').getContext('2d').getImageData(352, 292, 48, 32)
       return data.reduce((sum, value) => sum + value, 0)
     })
   await page.evaluate(() => window.advance())
@@ -738,6 +830,8 @@ test('Clicks ripple the lake and switch cottage windows, even with reduced motio
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const pane = await page.evaluate(() => {
+    scrollTo(0, 2900)
+    window.advance()
     const sky = document.querySelector('#sky')
     const { data, width } = sky.getContext('2d').getImageData(0, 0, sky.width, sky.height)
     const lit = (x, y) => {

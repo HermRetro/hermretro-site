@@ -268,7 +268,9 @@ a:focus-visible,
   font: normal 78px/0.99 var(--hr);
   letter-spacing: -0.028em;
   text-transform: uppercase;
-  text-shadow: 0 6px #191c40;
+  text-shadow:
+    var(--outline),
+    0 6px var(--night);
 }
 #F em {
   font-style: normal;
@@ -283,15 +285,15 @@ a:focus-visible,
   border-radius: 2px;
   box-shadow:
     0 4px #82564e,
-    0 7px #1a1a32;
+    0 7px var(--night);
 }
 #F .watch {
   display: flex;
   align-items: center;
   gap: 10px;
   font-weight: 700;
-  text-shadow: 0 2px 4px #13162e;
-  background: #1b1c3dbb;
+  text-shadow: 0 2px 4px var(--night);
+  background: var(--veil);
   padding: 17px 21px;
   border-radius: 3px;
 }
@@ -391,21 +393,13 @@ article canvas {
   display: block;
 }
 #sky,
-#level,
-#dawn {
+#level {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-#sky {
-  top: 800px;
-  height: 1670px;
-}
-#level {
-  z-index: 5;
 }
 #F {
   position: absolute;
@@ -473,6 +467,16 @@ a {
 }
 main {
   --gold: #ffce8a;
+  --night: #171b39;
+  --veil: color-mix(in srgb, var(--night) 78%, transparent);
+  --edge: color-mix(in srgb, var(--night) 62%, #fff);
+  --outline: 0 0 transparent;
+}
+main[data-sky='2'] {
+  --outline: 0 -3px var(--night), 3px 0 var(--night), -3px 0 var(--night);
+}
+main[data-sky='2'].phone {
+  --outline: 0 -2px var(--night), 2px 0 var(--night), -2px 0 var(--night);
 }
 button,
 a {
@@ -487,7 +491,7 @@ a {
 }
 article #F .back,
 article #sky,
-article #dawn {
+article #level {
   left: calc(-1 * var(--wing));
   width: calc(100% + 2 * var(--wing));
 }
@@ -501,12 +505,6 @@ article #dawn {
 }
 #level {
   z-index: 0;
-}
-#dawn {
-  top: 4060px;
-}
-.phone #dawn {
-  top: 3890px;
 }
 #F .links > *:hover,
 .watch:hover,
@@ -552,7 +550,9 @@ article #dawn {
   text-transform: uppercase;
   letter-spacing: -0.012em;
   margin: 0;
-  text-shadow: 0 5px #131735;
+  text-shadow:
+    var(--outline),
+    0 5px var(--night);
 }
 #create h2,
 #chromatic h2 {
@@ -572,8 +572,8 @@ article #dawn {
 .smallBtn {
   font: 650 19px system-ui;
   padding: 14px 18px;
-  background: #131930;
-  border: 2px solid #595678;
+  background: var(--night);
+  border: 2px solid var(--edge);
   border-radius: 5px;
 }
 .steps button.on,
@@ -633,7 +633,7 @@ article #dawn {
   color: #241d36;
   box-shadow:
     0 4px #82564e,
-    0 7px #11142e;
+    0 7px var(--night);
   font-weight: 700;
   height: 58px;
   font-size: 19px;
@@ -752,9 +752,6 @@ img.missing {
   isolation: isolate;
   padding: 124px 0 0 115px;
 }
-.end #dawn {
-  z-index: -1;
-}
 .end h2 {
   font-size: 84px;
 }
@@ -775,19 +772,29 @@ img.missing {
 }
 .end .watch {
   color: #fff3d4;
-  background: #171b39cc;
+  background: var(--veil);
   box-shadow: none;
 }
 .top,
-.label button {
-  background: #0b102d80;
-  border-radius: 50%;
-  border: 1px solid #ffffff80;
-  width: 53px;
-  height: 53px;
+.label button,
+#ambience {
+  --step: 3px;
   display: grid;
   place-items: center;
-  font-size: 26px;
+  width: 47px;
+  height: 47px;
+  background: var(--veil);
+  box-shadow:
+    0 calc(-1 * var(--step)) var(--edge),
+    0 var(--step) var(--edge),
+    calc(-1 * var(--step)) 0 var(--edge),
+    var(--step) 0 var(--edge);
+}
+.top svg,
+.label svg,
+#ambience svg {
+  width: 24px;
+  height: 24px;
 }
 .top {
   position: absolute;
@@ -839,7 +846,9 @@ img.missing {
 .phone #chromatic h2 {
   font-size: 36px;
   text-align: center;
-  text-shadow: 0 3px #141638;
+  text-shadow:
+    var(--outline),
+    0 3px var(--night);
 }
 .phone #E .window {
   left: 56px;
@@ -976,23 +985,14 @@ img.missing {
   z-index: 8;
   top: calc(100svh - 62px);
   right: 18px;
-  display: grid;
-  place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid #ffffff80;
-  border-radius: 50%;
-  background: #0b102dcc;
 }
 #ambience[aria-pressed='true'] {
   position: fixed;
   top: auto;
   bottom: 18px;
   color: var(--gold);
-}
-#ambience svg {
-  width: 22px;
-  height: 22px;
 }
 #ambience[aria-pressed='true'] .muted,
 #ambience[aria-pressed='false'] .audible {
@@ -1157,6 +1157,13 @@ dialog h3 {
   * {
     transition: none !important;
   }
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.6s;
 }
 
 html {

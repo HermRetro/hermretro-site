@@ -102,8 +102,7 @@
             </div>
           </section>
           <canvas aria-hidden="true" id="sky" class="pixel"></canvas>
-          <canvas aria-hidden="true" id="dawn" class="pixel"></canvas
-          ><canvas id="level" aria-hidden="true" class="pixel"></canvas>
+          <canvas id="level" aria-hidden="true" class="pixel"></canvas>
           <section class="scene" id="E">
             <h2 tabindex="-1">Inside <em>the studio</em></h2>
             <div class="window">
@@ -274,33 +273,15 @@
             <div class="slot">
               <div class="label">
                 <button aria-label="Previous cartridge">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                  >
-                    <path d="M15 5l-7 7 7 7" />
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                    <path d="M14 3H17V6H14V9H11V15H14V18H17V21H14V18H11V15H8V9H11V6H14Z" />
                   </svg>
                 </button>
                 <div class="tray"></div>
                 <b aria-live="polite">Apex Sprint GP</b
                 ><button aria-label="Next cartridge">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                  >
-                    <path d="M9 5l7 7-7 7" />
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                    <path d="M10 3H7V6H10V9H13V15H10V18H7V21H10V18H13V15H16V9H13V6H10Z" />
                   </svg>
                 </button>
               </div>
@@ -350,7 +331,11 @@
                 >GitHub ↗</a
               >
             </div>
-            <button data-link="home" aria-label="Back to top" class="top">↑</button>
+            <button data-link="home" aria-label="Back to top" class="top">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M10 3H14V6H17V9H20V12H14V21H10V12H4V9H7V6H10Z" />
+              </svg>
+            </button>
           </section>
         </article>
         <canvas id="avatar" aria-hidden="true"></canvas>

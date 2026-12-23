@@ -1,5 +1,5 @@
 import { $, motion } from '../shared.js'
-import { clamp } from '../math.js'
+import { clamp, lerp } from '../math.js'
 import { canvas, pixels } from '../pixels.js'
 import { themes, tint } from './palette.js'
 let phone,
@@ -7,6 +7,8 @@ let phone,
   shade = tint(0)
 let backdrop = [],
   lastScroll = -1
+export const lakeEdges = (phone) =>
+  phone ? { left: 90, right: 173, sun: 138 } : { left: 272, right: 448, sun: 380 }
 // Scenery is drawn in whole pixels, independently of the character's frame rate.
 let horizon,
   skyFrame = -1
@@ -169,7 +171,8 @@ export function sunset(layout, variant = 0) {
     W = (cv.width = stage?.width ?? (m ? 195 : 512) + 2 * pad),
     H = (cv.height = stage?.height ?? (m ? 370 + rise / 2 : 320)),
     y0 = stage ? Math.round(H * 0.7) : m ? H - 76 : 231,
-    sx = stage ? Math.round(W / 2 + Math.min(W * (m ? 0.3 : 0.325), 146)) : (m ? 138 : 380) + pad,
+    lake = lakeEdges(!!m),
+    sx = stage ? Math.round(W / 2 + Math.min(W * (m ? 0.3 : 0.325), 146)) : lake.sun + pad,
     sy = stage ? Math.round(H * (m ? 0.535 : 0.492)) : m ? H - 137 : 139,
     sz = stage ? Math.round(H * (m ? 0.106 : 0.146)) : m ? 39 : 61,
     ct = cv.getContext('2d')
@@ -283,12 +286,21 @@ export function sunset(layout, variant = 0) {
   for (let x = 0; x < cliff; x++) {
     let u = Math.sin(x * 0.052) * 1.3 + Math.sin(x * 0.21) * 0.9
     if (x > cliff - 68) u = 0
-    land('#131a35', x, gy + u, 1, 56)
+    land('#11172f', x, gy + u, 1, 56)
     land('#656088', x, gy + u, 1, 5 + R() * 3)
     land('#ffba82', x, gy + u, 1, 1 + R())
     if (R() > 0.73) land('#ed9781', x, gy + u - R() * 4, 1, 3)
   }
-  for (let j = 0; j < 7; j++) land('#131a35', cliff - 13 - j * 5, gy + 8 + j * 5, 15, 6)
+  for (let y = gy + 5; y < H; y++) {
+    const edge = lerp(cliff, lake.left + pad, (y - gy) / (H - gy)) + R() * 2
+    land('#11172f', cliff - 1, y, edge - cliff + 1)
+    land('#4a4770', edge - 1, y, 2)
+  }
+  for (let x = lake.right + pad; x < W; x++) {
+    const high = 19 * (1 - Math.exp((lake.right + pad - x) / 24)) + 2 * Math.sin(x * 0.11) + R() * 2
+    land('#11172e', x, H - high, 1, high)
+    if (R() > 0.5) land('#4a4770', x, H - high, 1, 1 + R() * 2)
+  }
   saveLayer()
   for (let j = 0; j < 32 + pad / 6; j++) {
     let x = R() * (cliff - 48)
