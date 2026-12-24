@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { boot } from '../games/harness.mjs'
+import { boot, core } from '../games/harness.mjs'
 
 // Library builds, including Starling Patrol 20 among the similarly named projects.
 const builds = {
@@ -46,4 +46,15 @@ test('Apex race runs from the starting grid through the first bend', async (t) =
   }
   // The starting lights stay red for the first sample.
   assert.ok(snapshots.size >= 9, 'Only ' + snapshots.size + ' different pictures')
+})
+test('Cartridges can be swapped in one player without running it out of memory', async () => {
+  const player = await core()
+  const size = player.HEAPU8.length
+  const [apex, starling, clover] = Object.keys(builds)
+  for (let turn = 0; turn < 24; turn++)
+    for (const slug of [clover, apex, starling, apex, clover, starling]) {
+      const game = await boot(slug, player)
+      game.close()
+    }
+  assert.equal(player.HEAPU8.length, size)
 })

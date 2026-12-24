@@ -10,8 +10,9 @@ const init = runInNewContext(file('player/binjgb.js').toString() + ';Binjgb', {
   document: { currentScript: { src: 'https://site.test/player/binjgb.js' } },
   TextDecoder,
 })
-export async function boot(slug) {
-  const module = await init({ wasmBinary: file('player/binjgb.wasm'), print: () => {} })
+export const core = () => init({ wasmBinary: file('player/binjgb.wasm'), print: () => {} })
+export async function boot(slug, shared) {
+  const module = shared ?? (await core())
   const game = cartridge(module, file('roms/' + slug + '.gbc'))
   let frame
   function step(count, ...keys) {

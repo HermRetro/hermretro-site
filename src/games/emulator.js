@@ -38,9 +38,9 @@ export function cartridge(module, bytes, rate = 48000) {
       if (render) return new Uint8ClampedArray(module.HEAP8.buffer, video, 160 * 144 * 4)
     },
     close() {
+      // The core frees its ROM as well.
       module._emulator_delete(core)
       module._joypad_delete(joypad)
-      module._free(ptr)
     },
   }
 }
