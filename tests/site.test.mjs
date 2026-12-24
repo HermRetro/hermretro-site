@@ -60,6 +60,8 @@ for (const [width, height, dpr] of [
     })
     assert.ok(
       await page.evaluate(() => {
+        // The widest of the usual system fonts.
+        document.querySelector('.needs').style.fontFamily = 'DejaVu Sans'
         const [girl, label] = ['#avatar', '.needs'].map((s) =>
           document.querySelector(s).getBoundingClientRect(),
         )
@@ -420,7 +422,7 @@ test('A new sky fades in without blocking the page, and swaps at once with reduc
   await hold(page)
   await page.waitForFunction(() => document.getAnimations().length === 0)
   await page.locator('.pixels').getByRole('button', { name: 'Sunset' }).click()
-  assert.equal(await page.locator('main').getAttribute('data-sky'), '0')
+  await page.waitForFunction(() => document.querySelector('main').dataset.sky === '0')
   assert.equal(await fading(), false)
 })
 
@@ -539,10 +541,21 @@ test('Scenery sound is optional and rests while a game is open', async (t) => {
         super(options)
         window.contexts.push(this)
       }
+      resume() {
+        this.asked = 'running'
+        return super.resume()
+      }
+      suspend() {
+        this.asked = 'suspended'
+        return super.suspend()
+      }
     }
   })
-  const states = () => page.evaluate(() => window.contexts.map((context) => context.state))
-  const settles = (state) => page.waitForFunction((s) => window.contexts[0]?.state === s, state)
+  // Firefox never starts a context on a machine without a sound device.
+  const key = browser.browserType().name() === 'firefox' ? 'asked' : 'state'
+  const states = () => page.evaluate((key) => window.contexts.map((context) => context[key]), key)
+  const settles = (state) =>
+    page.waitForFunction(([key, state]) => window.contexts[0]?.[key] === state, [key, state])
   const toggle = page.getByRole('button', { name: 'Scenery sound' })
   assert.deepEqual(await states(), [])
   await toggle.click()
