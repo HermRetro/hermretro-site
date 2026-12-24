@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { boot } from '../games/harness.mjs'
-import { demoInput, gridFrames, frameSeconds } from '../src/games/demo.js'
 
 // Library builds, including Starling Patrol 20 among the similarly named projects.
 const builds = {
@@ -35,14 +34,16 @@ for (const [slug, expected] of Object.entries(builds)) {
     if (slug !== 'apex-sprint-gp') assert.ok(!moving.equals(await run(['A', 'left', 'down'])))
   })
 }
-test('Apex race continues from the starting grid through the first bend', async (t) => {
+test('Apex race runs from the starting grid through the first bend', async (t) => {
   const game = await boot('apex-sprint-gp')
   t.after(game.close)
+  game.step(7, 'start')
+  game.step(68, 'A')
   const snapshots = new Set()
-  for (let i = 0; i < gridFrames + Math.round(5 / frameSeconds); i++) {
-    const pixels = game.step(1, ...demoInput(i))
-    if (i >= gridFrames && i % 30 === 0) snapshots.add(pixels.toString('base64'))
+  for (let frame = 75; frame < 375; frame += 30) {
+    const bend = frame >= 255 && frame < 315 ? ['right'] : []
+    snapshots.add(game.step(30, 'A', ...bend).toString('base64'))
   }
-  // The starting lights stay red for the first two samples.
-  assert.equal(snapshots.size, 9)
+  // The starting lights stay red for the first sample.
+  assert.ok(snapshots.size >= 9, 'Only ' + snapshots.size + ' different pictures')
 })

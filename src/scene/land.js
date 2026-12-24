@@ -3,33 +3,17 @@ import { lerp } from '../math.js'
 import { pixels } from '../pixels.js'
 import { themes, tint } from './palette.js'
 import { brushes } from './brushes.js'
-import { painters } from './scenes.js'
-import { plan, depth } from './layers.js'
+import { painters, coastline, depth } from './scenes.js'
+import { plan } from './layers.js'
 import { lakeEdges } from './sunset.js'
+import { plan as page } from '../plan.js'
 
 const skies = {
-  lake: ['#11172f', '#151c38', '#1c2448', '#282952', '#39335d', '#55416a', '#74516a'],
-  grove: ['#101832', '#141e3e', '#232953', '#343361', '#524268', '#875970', '#cf7c78'],
-  hills: ['#121832', '#182043', '#232852', '#322c5a', '#51406a', '#794866', '#ad636f'],
-  village: ['#0e142d', '#131a34', '#1b2344', '#20294f', '#27315d', '#35416e'],
-  sunrise: ['#101832', '#1b2450', '#343468', '#65497a', '#a45f7c', '#e38b74', '#ffc489'],
+  bank: ['#11172f'],
+  sunrise: ['#0e142d', '#1b2450', '#343468', '#65497a', '#a45f7c', '#e38b74', '#ffc489'],
 }
-const places = {
-  phone: { skyTop: 740, grove: 1580, hills: 2340, village: 3090, end: 3890, sea: 239, lakeTop: 588 },
-  desktop: { skyTop: 800, grove: 1640, hills: 2440, village: 3260, end: 4060, sea: 199, lakeTop: 578 },
-}
-
-function coastline(m) {
-  const { tx, ty, gy, shore, mx, my, r } = m
-    ? { tx: 151, ty: -59, gy: 28, shore: 122, mx: 146, my: -32, r: 30 }
-    : { tx: 415, ty: -74, gy: 33, shore: 292, mx: 392, my: -40, r: 46 }
-  const bank = (y) => shore + (m ? 12 : 24) * (1 - Math.exp((gy - y) / 9)) + (y - gy) * (m ? 0.3 : 0.7)
-  const island = (x) => 38 * Math.exp(-(((x - tx) / 39) ** 2))
-  return { tx, ty, gy, shore, mx, my, r, bank, island }
-}
-
 export function paintLand({ phone: m, W, H, unit, pad }, theme) {
-  const { skyTop, grove, hills, village, end, sea, lakeTop } = places[m ? 'phone' : 'desktop']
+  const { lakeTop, skyTop, bank, bottom: end, sea } = page(m)
   const span = W / unit,
     left = -pad,
     right = span + pad,
@@ -40,9 +24,7 @@ export function paintLand({ phone: m, W, H, unit, pad }, theme) {
   const { sun, glow } = themes[theme]
   const stars = [],
     flies = [],
-    lamps = [],
-    waves = [],
-    smoke = []
+    waves = []
   let seed = 95201
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 
@@ -106,11 +88,8 @@ export function paintLand({ phone: m, W, H, unit, pad }, theme) {
   }
 
   onto(scenery, skyTop, 0)
-  sky(0, row(grove), skies.lake)
+  sky(0, row(bank), skies.bank)
   lakeBed()
-  sky(row(grove), row(hills), skies.grove)
-  sky(row(hills), row(village), skies.hills)
-  sky(row(village), row(end), skies.village)
   for (let i = 0; i < 80; i++) flies.push([rand() * W, skyTop + rand() * (end - skyTop), rand() * 9])
   onto(scenery, end, row(end))
   sunrise()
@@ -118,24 +97,17 @@ export function paintLand({ phone: m, W, H, unit, pad }, theme) {
   const floor = (H - horizon) / unit
   const at = (y) => Math.round(y) * unit + from
   const paint = painters(
-    { m, w, pad, left, right, span, unit, floor, at, dot, raw, rand, brush, lamps, smoke, waves },
+    { m, w, pad, left, right, span, unit, floor, at, dot, raw, rand, brush, waves },
     coast,
   )
-  const scene = (foot, draw) => ({
-    foot,
-    row: row(foot),
+  plan({
+    foot: horizon,
+    row: row(horizon),
     paint(layer) {
-      seed = foot
-      draw((kind, top, bottom) => onto(layer(kind, top, bottom), foot, -top))
+      seed = horizon
+      paint.shoreline((kind, top, bottom) => onto(layer(kind, top, bottom), horizon, -top))
     },
   })
-  plan([
-    scene(grove, (layer) => paint.forest(layer, w * 0.135)),
-    scene(hills, paint.racecourse),
-    scene(village, paint.town),
-    scene(end, (layer) => paint.forest(layer, w / 20)),
-    scene(horizon, paint.shoreline),
-  ])
 
   function water(x, y) {
     const at = x / unit
@@ -148,17 +120,12 @@ export function paintLand({ phone: m, W, H, unit, pad }, theme) {
   return {
     stars,
     flies,
-    lamps,
     waves,
-    smoke,
     water,
     shade,
     skyTop,
     end,
     horizon,
-    track: hills - 3 * unit,
-    road: village + unit,
-    hive: lerp(hills, village, 0.33),
     lighthouse: { x: coast.tx * unit, y: horizon + (coast.ty - 10) * unit },
   }
 }

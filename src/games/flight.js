@@ -30,10 +30,11 @@ export function liftOff(device) {
       if (motion.matches || width !== innerWidth) return
       const home = device.getBoundingClientRect()
       const frames = between(face, home, home, home.width / device.offsetWidth)
+      device.classList.add('landing')
       device.animate(
         frames.map((frame) => ({ ...frame, zIndex: 7 })),
         flight,
-      )
+      ).onfinish = () => device.classList.remove('landing')
     },
     { once: true },
   )

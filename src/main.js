@@ -1,5 +1,6 @@
 import { $, all, motion } from './shared.js'
 import { clamp, lerp } from './math.js'
+import { plan } from './plan.js'
 import { measure } from './layout.ts'
 import { makeRoute } from './route.js'
 import { pixels } from './pixels.js'
@@ -7,23 +8,22 @@ import { tint } from './scene/palette.js'
 import { sunset } from './scene/sunset.js'
 import { scenery, atmosphere, touch } from './scene/world.js'
 import { prepare } from './scene/layers.js'
-import { coinsArt } from './scene/coins.js'
+import { drawLedge, drawCoin } from './scene/pieces.js'
 import { setupAmbience, mix, rest, coinSound, beaconSound } from './scene/ambience.js'
 import { idleUpdate, drawGirl } from './character/girl.js'
 import { setupInstall } from './install.js'
-import { setupStudio } from './studio.js'
-import { setupTour } from './tour.js'
-import { setupGames, takeOver } from './games/shelf.js'
+import * as story from './worlds/story.js'
+import { setupGames } from './games/shelf.js'
 import { player, gameFrame } from './games/player.js'
 
 const root = $('main'),
   layer = $('#level'),
+  avatar = $('#avatar'),
   pen = layer.getContext('2d')
 let layout,
   path,
   theme = 0,
   shade = tint(theme),
-  manual = null,
   progress = 0
 let t = 0,
   tm = 0,
@@ -39,7 +39,6 @@ function fit() {
   const previous = layout
   layout = measure(document.documentElement.clientWidth, innerHeight, devicePixelRatio || 1)
   const { W, H, phone, zoom, sceneHeight, rise, pad, unit, stageWidth: width } = layout
-  tour.layout(phone)
   root.classList.toggle('phone', phone)
   root.classList.toggle('compact', !phone && zoom < 0.73)
   root.classList.toggle('small', phone && sceneHeight < 688)
@@ -61,7 +60,8 @@ function fit() {
   const redraw = previous?.phone !== phone || previous.pad !== pad
   if (redraw || previous.rise !== rise) sunset(layout, theme)
   if (redraw) scenery(layout, theme)
-  path = makeRoute(layout)
+  path = makeRoute(layout, story.stops(phone))
+  story.fitStory(layout, redraw)
   if (saved) {
     const { route, coins } = path
     const j = Math.min(route.length - 1, saved.b.i)
@@ -113,7 +113,7 @@ function burst(x, y, land = false) {
 }
 
 function paint() {
-  const { zoom, phone, rise, sceneHeight, S, unit, pad } = layout
+  const { zoom, rise, sceneHeight, S, unit, pad } = layout
   const { coins, platforms, pose } = path
   const top = scrollY / zoom - rise,
     bottom = top + sceneHeight,
@@ -123,43 +123,33 @@ function paint() {
   pen.setTransform(1, 0, 0, 1, pad, -offset)
   pen.clearRect(-pad, offset, layer.width, layer.height)
   atmosphere(top, tm, pen, layout, beacon)
+  story.paintStory(top, motion.matches ? 0 : tm)
   const rect = pixels(pen, unit)
+  // Outline a piece as far as it is still a sketch. Returns whether to draw it as well.
+  const outlined = (y, ...box) => {
+    const rough = story.sketched(y)
+    pen.globalAlpha = rough
+    if (rough) sketch(...box)
+    pen.globalAlpha = 1 - rough
+    return rough < 1
+  }
   for (const v of platforms) {
-    const x = v.x - v.pw / 2,
-      w = v.pw,
-      y = v.y
-    if (y < top - 36 || y > bottom) continue
-    const ledge = (color, left, row, width, height) =>
-      rect(shade(color), x + left * unit, y + row * unit, width * unit, height * unit)
-    const across = Math.round(w / unit)
-    ledge('#10152c', 0, 0, across, 8)
-    ledge('#56527a', 1, 1, across - 2, 5)
-    ledge('#ffd194', 0, 0, across, 1)
-    ledge('#ad7674', 1, 1, across - 2, 1)
-    for (let i = 3; i < across - 4; i += 7) {
-      ledge('#34304f', i, 3, 2, 2)
-      ledge('#afa0b3', i, 3, 1, 1)
-    }
-    for (const i of [2, across - 5]) {
-      ledge('#383857', i, 7, 3, 2)
-      ledge('#282b49', i + 1, 9, 1, 2)
-    }
+    if (v.y <= top - 36 || v.y >= bottom) continue
+    if (outlined(v.y, v.x - v.pw / 2, v.y, v.pw, 20)) drawLedge(pen, v, unit, shade)
   }
-
+  pen.globalAlpha = 1
   for (const c of coins) {
-    if (c.got) continue
-    if (c.y < top - 24 || c.y > bottom + 24) continue
-    const im = coinsArt[[0, 0, 0, 1, 2, 3, 0, 0][Math.floor(tm * 8 + c.phase * 0.86) % 8]],
-      z = phone ? 1.5 : 2.5
-    pen.drawImage(
-      im,
-      Math.round((c.x - 6 * z) / unit),
-      Math.round((c.y - 8 * z + Math.sin(tm * 3 + c.phase) * 2) / unit),
-      (12 * z) / unit,
-      (16 * z) / unit,
-    )
+    if (c.got || c.y <= top - 24 || c.y >= bottom + 24) continue
+    if (outlined(c.y, c.x - 12, c.y - 16, 24, 32)) drawCoin(pen, c, tm, layout)
   }
+  pen.globalAlpha = 1
 
+  story.drawStory(pen, p, motion.matches ? 1e6 : tm, { coins, walk })
+  const riding = p.b.s !== undefined && (p.a.s !== undefined || p.u > 0.999)
+  const aboard = riding && story.aboard()
+  avatar.hidden = riding && !aboard
+  if (aboard) return drawGirl({ ...p, y: p.y + aboard, jump: 1, dy: 0 }, layout, 1, dir, landing, tm)
+  if (riding) return
   if (!walk || !p.jump) rect('#090e2266', p.x - 8 * S, p.y - 2, S * 16, 4)
   drawGirl(p, layout, walk, dir, landing, tm)
   for (const a of dust) {
@@ -168,6 +158,11 @@ function paint() {
   }
   pen.globalAlpha = 1
 }
+function sketch(x, y, w, h) {
+  const { unit } = layout
+  pen.strokeStyle = '#8098dc'
+  pen.strokeRect(...[x, y, w, h].map((n, i) => Math.round(n / unit) + (i < 2 ? 0.5 : -1)))
+}
 function changeSky(i) {
   theme = i
   shade = tint(theme)
@@ -175,17 +170,8 @@ function changeSky(i) {
   root.style.setProperty('--night', shade('#171b39'))
   sunset(layout, theme)
   scenery(layout, theme)
+  story.recolor()
   paint()
-}
-// A section link can request a specific landing.
-// Match in scene coordinates so resizing the phone browser bar keeps it in place.
-function preferredStop(viewTop) {
-  if (!manual) return
-  if (Math.abs(viewTop - manual.top) * layout.zoom <= 1) {
-    manual.pending = false
-    return manual.index
-  }
-  if (!manual.pending) manual = null
 }
 function tick(dt) {
   if (player.open) {
@@ -193,17 +179,16 @@ function tick(dt) {
     return
   }
   const { finish, zoom, rise } = layout
-  const { route, coins, nearest, total, pose, followStep } = path
+  const { route, coins, goal, total, pose, followStep } = path
   const y = clamp(scrollY / zoom, 0, finish),
-    prev = t,
-    goal = nearest(y, preferredStop(y - rise))
+    prev = t
   const reduce = motion.matches
-  let target = route[goal].t
+  let target = goal(y)
   const here = pose(t)
   // Finish an airborne jump before reversing direction.
   if (!reduce && here.jump && here.u > 0.00001 && here.u < 0.99999 && walk * (target - t) < 0)
     target = walk > 0 ? here.b.t : here.a.t
-  t = reduce ? target : t + followStep(dt, y - rise, target, t)
+  t = reduce ? target : t + followStep(dt, y - rise, target, t, here)
   const p = pose(t)
   walk = Math.abs(t - prev) > 1e-7 ? Math.sign(t - prev) : 0
   if (walk) {
@@ -232,7 +217,7 @@ function tick(dt) {
   }
   landing = Math.max(0, landing - dt)
   if (!reduce) tm += dt
-  idleUpdate(dt, walk, t >= total, tm, p.y === route[5].y && tour.playing())
+  idleUpdate(dt, walk, t >= total, tm)
   for (const a of dust) {
     a.age += dt
     a.dy += dt * 310
@@ -245,9 +230,7 @@ function tick(dt) {
   mix(progress)
 }
 setupGames()
-setupStudio()
 setupAmbience()
-const tour = setupTour(takeOver)
 window.addEventListener(
   'scroll',
   () => {
@@ -266,36 +249,48 @@ all('dialog').forEach(
 )
 all('.pixels button').forEach(
   (b, i) =>
-    (b.onclick = () => {
+    (b.onclick = async () => {
       all('.pixels button').forEach((k) => k.setAttribute('aria-pressed', b === k))
+      await story.foresee(i)
+      if (b.getAttribute('aria-pressed') !== 'true') return
       if (motion.matches || !document.startViewTransition) changeSky(i)
       else document.startViewTransition(() => changeSky(i)).ready.catch(() => {})
     }),
 )
+const headings = { home: '.nav', games: '.shelf h2', studio: '.step h2' }
 all('[data-link]').forEach(
   (b) =>
     (b.onclick = () => {
-      const [n, target] = { home: [0, '.nav'], studio: [5, '#E h2'], games: [19, '.shelf h2'] }[
-        b.dataset.link
-      ]
-      $(target).focus({ preventScroll: true })
-      const top = path.route[n].scroll
-      manual = { index: n, top: top - layout.rise, pending: true }
+      const { link } = b.dataset
+      $(headings[link]).focus({ preventScroll: true })
+      const top = plan(layout.phone).links[link]
       window.scrollTo({
-        top: top * layout.zoom,
+        top: top && (top + layout.rise) * layout.zoom,
         behavior: motion.matches ? 'instant' : 'smooth',
       })
     }),
 )
+// The way around the page follows once the opening has scrolled off.
+new IntersectionObserver(([entry]) =>
+  $('.bar').classList.toggle('shown', !entry.isIntersecting),
+).observe($('.copy .install'))
 
 $('#spacer').addEventListener('click', ({ target, clientX, clientY }) => {
-  if (target.closest('button, a, input, .window, #work')) return
+  if (target.closest('button, a, .step')) return
   const { zoom, rise, W, stageWidth } = layout
   touch((clientX - (stageWidth - W * zoom) / 2) / zoom, (clientY + scrollY) / zoom - rise, tm)
   wake()
 })
 
 fit()
+// Take the way through a newly picked world, from where the page is now.
+story.begin(() => {
+  path = makeRoute(layout, story.stops(layout.phone))
+  t = path.goal(clamp(scrollY / layout.zoom, 0, layout.finish))
+  walk = 0
+  dust = []
+  wake()
+}, wake)
 root.classList.add('ready')
 window.addEventListener('resize', fit)
 motion.addEventListener('change', () => {
@@ -320,15 +315,15 @@ function wake() {
 const dialogs = new MutationObserver(wake)
 for (const dialog of all('dialog')) dialogs.observe(dialog, { attributeFilter: ['open'] })
 document.addEventListener('visibilitychange', wake)
-document.addEventListener('fullscreenchange', wake)
 
 function loop(ms) {
   scheduled = false
-  if (document.hidden || $('#install').open || $('#studio-view').open || document.fullscreenElement)
-    return
+  if (document.hidden || $('#install').open) return
   const dt = last === null ? 0 : Math.min(0.06, (ms - last) / 1000)
   const scrolling = lastScroll !== scrollY
-  const interval = player.open || walk || scrolling ? 0.014 : 0.032
+  // Moving things keep up with the screen, or they shake against the scrolling page.
+  const moving = !player.open && (walk || scrolling)
+  const interval = moving ? 0 : player.open || story.lively() ? 0.014 : 0.032
   if (last === null || dt >= interval || (scrolling && motion.matches)) {
     last = ms
     lastScroll = scrollY

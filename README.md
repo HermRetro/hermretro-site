@@ -1,6 +1,6 @@
 # HermRetro site
 
-The standalone sunset journey for hermretro.com. The studio views are captures of HermRetro running a scripted Apex Sprint GP session in Guided mode. From Idea to Game follows the recorded questions and build, then loops the recorded race in Playtest. The site runs entirely in the browser.
+The standalone site for hermretro.com. After the opening, the visitor picks one of three games and the page becomes that game's world. Scrolling down follows the game from idea to change while it is drawn, built and altered around the text. With no game picked, the page is a platformer. The site runs entirely in the browser.
 
 ## Local development
 
@@ -13,7 +13,7 @@ npm run dev
 
 ## Cartridges
 
-The shelf contains the original Apex Sprint GP, Starling Patrol and Clover Cup builds. The shelf is display-only. In Play on Chromatic, use the arrows to change the cartridge and handheld preview, then choose Play game or the handheld. The three Apex cover designs change the build and Chromatic labels and share one ROM.
+The shelf contains the original Apex Sprint GP, Starling Patrol and Clover Cup builds. Pick a cartridge to enter its world and pick it again to put it back. The cartridges beside the handheld do the same. **Play game** and the handheld start the picked game. An empty handheld offers each game in turn. The three Apex looks are also its cover designs and share one ROM.
 
 Use the arrow keys or WASD to steer, Z or Space for A, X for B, Enter for Start and Right Shift for Select. On touchscreens, slide one thumb across the D-pad to steer diagonally while holding A with the other. A standard gamepad also works.
 
@@ -25,25 +25,31 @@ The player loads the selected ROM and Binjgb on demand. The player files and lic
 
 ## Scenery
 
-The page runs from sunset to sunrise. The three squares in the opening scene choose Sunset, Moonlight or Rose for the whole journey. Draw scenery in sunset colors and `src/scene/palette.js` derives the other two skies.
+The platformer runs from sunset to sunrise. The three squares in the opening scene choose Sunset, Moonlight or Rose for the whole journey. Draw scenery in sunset colors and `src/scene/palette.js` derives the other two skies.
 
-All scenery and everything moving in it shares one pixel grid, `unit` in `src/layout.ts`. `src/scene/land.js` paints the skies and `src/scene/scenes.js` paints the land in far, middle and near layers. `src/scene/layers.js` paints each scene in an idle moment or as the visitor approaches, and redraws it only when its hills shift by a pixel. Keep it to one scenery canvas on the page: every extra visible canvas slows scrolling.
+All scenery and everything moving in it shares one pixel grid, `unit` in `src/layout.ts`. `src/scene/land.js` paints the lake and the shore on either side of the game's world, and `src/scene/scenes.js` paints the land in far, middle and near layers. `src/scene/layers.js` redraws the shore only when its hills shift by a pixel.
 
-The horses, bee and side-view race car in `src/scene/cameos.js` belong to the three shelf games. Reduced motion shows them standing still and holds the hills in place. The lighthouse stays dark until Nous Girl reaches the last ledge.
+The horses, bee and side-view race car in `src/scene/cameos.js` belong to the three shelf games. Reduced motion shows them standing still and holds the hills in place. The lighthouse stays dark until Nous Girl reaches the last ledge in every world.
 
-Clicking the lake makes ripples, clicking a cottage window or lantern switches it, and clicking anywhere else sends up a shooting star. With reduced motion only the windows respond.
+Clicking the lake or the sea makes ripples and clicking anywhere else sends up a shooting star. With reduced motion neither responds.
 
 The speaker button turns on generated water, crickets and chimes. Sound is off on every visit, pauses while a dialog is open or the tab is hidden, and the button stays on screen while sound is on. No audio files are shipped.
 
 **Play game** grows the Chromatic on the page into the player and closing it returns the handheld to its place.
 
-## Studio walkthrough
+## Worlds
 
-The desktop and phone clips in `assets/tour` are separate recordings of the HermRetro sandbox with Custom games enabled. A scripted model asks the Guided questions and runs the build tools against a sandbox copy of the Apex Sprint GP sources. The phone recording hides secondary toolbar actions to keep the current step readable. Each 25-second edit keeps the real studio interactions, with waits shortened and a pointer or touch indicator added for visibility.
+`src/worlds/story.js` turns the page into the picked game and moves it through its stages: the sketch, the game, and the game with the requested change. `src/plan.js` holds where the steps and the world stand on the desktop and phone pages. A picked game is also a link, such as `/#clover-cup`.
 
-Record at 1432×828 or 512×828. Align the source clips’ Idea, Guided, Style, Build and Play chapters to 0, 5.5, 13, 19.5 and 25 seconds. Check that the build counts through all four tasks, then click Play at the end. The reading pauses in `tools/tour.mjs` extend the studio footage to 40 seconds. The finished 45-second walkthrough starts each chapter at 0, 7, 23, 31 and 40 seconds. The final five seconds show the opening straight and first bend at Clover Park running at normal speed in Binjgb. The video and **Take over** share the display bounds, inputs and timing in `src/games/demo.js`.
+Each folder in `src/worlds` is one world:
 
-After changing the captures, demo inputs or Apex Sprint GP ROM, run `npm run tour` with FFmpeg and its libx264 encoder installed. Commit both MP4s and their first-frame posters in `assets/studio` with the source changes. The regular Vite build uses these files directly. Pages returns the complete MP4 for byte range requests. The walkthrough fetches only the visible layout's cut and plays it from an in-memory data URL so every chapter is seekable. The poster stays visible during download. The CSP allows data URLs only for media and images.
+- `map.js` holds its route down the page and the names of its sheets. It loads no images, so the route tests run in Node.
+- `paint.js` paints one sheet.
+- `main.js` holds its words and looks, and draws what moves.
+
+The backdrop of a world is a few large sheets. `src/worlds/worker.js` paints them away from the page, so scrolling and picking stay smooth. In a browser whose workers cannot paint, the page paints them itself. The games load when the shelf comes into view, with the sheets a pick shows first. `src/worlds/backdrop.js` keeps those sheets ready and forgets the rest. A pick only fades finished sheets, so keep painting out of the click. Do not draw the sheets through a `bitmaprenderer` canvas, which crashes Firefox when the sky fades.
+
+Art taken from the games is in `assets/worlds`, with the place of each piece in `src/worlds/sheets.json` and `src/worlds/drive/park.json`.
 
 ## World 4-04
 
@@ -83,9 +89,9 @@ npx playwright-core install chromium --only-shell
 npm test
 ```
 
-The default suite builds the site, checks the cartridge and game exports, runs the browser scenarios and starts a temporary loopback preview. The preview uses the same policy as the Cloudflare Pages `_headers` file. The browser scenarios cover the desktop and phone routes, keyboard, touch, reduced motion, retries, saved discoveries and the video handoff.
+The default suite builds the site, checks the cartridge and game exports, runs the browser scenarios and starts a temporary loopback preview. The preview uses the same policy as the Cloudflare Pages `_headers` file. The browser scenarios cover the desktop and phone routes, every world and look, keyboard, touch, reduced motion, retries and saved discoveries.
 
-The launch tests run automated axe checks at six viewport sizes through 4K. Phone profiles also cover an interrupted walkthrough and retry with reduced motion and data saving. Passive scrolling with either preference downloads only the poster until the visitor requests the studio or interacts with the video. They simulate 150 ms latency and 1.6 Mbps downloads on desktop and phone, report initial encoded bytes and load time, and verify that playback reaches a controllable game. The tests limit the cold page to 450 KiB, desktop video to 2.6 MiB, phone video to 1.65 MiB and the full site to 6 MiB. Treat those as regression limits. Run the live checks after each approved release.
+The launch tests run automated axe checks at six viewport sizes through 4K and in every world. They simulate 150 ms latency and 1.6 Mbps downloads on desktop and phone, report the initial encoded bytes, load time and time to the first picked world, and verify that the picked game is controllable. The tests limit the cold page to 200 KiB and the full site to 2.5 MiB. Treat those as regression limits. Run the live checks after each approved release.
 
 For additional browsers, run after the default `npm run build`. Optional `FIREFOX_PATH` and `WEBKIT_PATH` select custom executables.
 

@@ -44,41 +44,23 @@ try {
   const link = await find('#install[open] a.action')
   assert.match(await link.getAttribute('href'), /^hermes:\/\/plugin\/install/)
   await click('#install .close')
-  await click('.copy .watch')
-  await click('.chapters [data-time="23"]')
-  await driver.wait(
-    () =>
-      driver.executeScript(`
-    const video = document.querySelector('#tour video')
-    return video.readyState >= 2 && !video.seeking && video.currentTime >= 22.9 && video.currentTime < 31
-  `),
-    20000,
-    'Seek to Style',
-  )
-  await click('.chapters [data-time="40"]')
-  await driver.wait(
-    () =>
-      driver.executeScript(`
-    const video = document.querySelector('#tour video')
-    return video.readyState >= 2 && !video.seeking && video.currentTime >= 39.9
-  `),
-    20000,
-    'Decoded walkthrough',
-  )
-  await click('#take-over')
-  await find('#player[data-state=playing] canvas')
-  assert.match(await (await find('#download')).getAttribute('href'), /\/roms\/apex-sprint-gp\.gbc$/)
-  await click('#player .close')
-  await click('[aria-label="Previous cartridge"]')
-  await click('.slot .launch')
-  await find('#player[data-state=playing] canvas')
-  assert.match(await (await find('#download')).getAttribute('href'), /\/roms\/clover-cup\.gbc$/)
-  await click('#player .close')
+  for (const [i, slug] of [
+    [3, 'clover-cup'],
+    [1, 'apex-sprint-gp'],
+  ]) {
+    await click('.game:nth-child(' + i + ') button')
+    await find('main[data-world="' + slug + '"]')
+    await click('.shelf .launch')
+    await find('#player[data-state=playing] canvas')
+    assert.ok((await (await find('#download')).getAttribute('href')).endsWith('/roms/' + slug + '.gbc'))
+    await click('#player .close')
+    await driver.wait(until.elementIsNotVisible(await driver.findElement(By.css('#player'))), 5000)
+  }
   await driver.get(origin + '/missing/deep/trail')
   await find('#scene[data-region="Sunset Lake"]')
   await click('#map')
   await find('#journal[open]')
-  console.log('Passed homepage, install, video, takeover and 404 map')
+  console.log('Passed homepage, install, picking and playing two games and 404 map')
   if (process.env.DISCOVER_SMOKE === 'true') {
     const { checkDiscover } = await import('./safari-discover.mjs')
     await checkDiscover(driver, find, click)

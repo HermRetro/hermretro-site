@@ -16,7 +16,6 @@ export function releaseHeaders(dist) {
     existsSync(join(dist, 'discover/index.html'))
       ? "connect-src 'self' https://discover.hermretro.com"
       : "connect-src 'self'",
-    "media-src 'self' data:",
     "img-src 'self' data:",
     "font-src 'self' data:",
     "object-src 'none'",

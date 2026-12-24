@@ -375,3 +375,7 @@
     grid-column: 1 / -1;
   }
 }
+main .device.landing,
+main .device.landing::after {
+  pointer-events: none;
+}

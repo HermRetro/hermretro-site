@@ -3,7 +3,6 @@ import { pixels } from '../pixels.js'
 import { paintLand } from './land.js'
 import { drift } from './layers.js'
 import { shiftSky, meteors } from './sunset.js'
-import { cameos } from './cameos.js'
 import { ripple, wish, wakes } from './touch.js'
 let land
 
@@ -11,17 +10,9 @@ export function scenery(layout, theme = 0) {
   land = paintLand(layout, theme)
 }
 
-const windowReach = 26
-function lampNear(x, y) {
-  const distance = (lamp) => Math.hypot(lamp.x + lamp.w / 2 - x, lamp.y + lamp.h / 2 - y)
-  const near = land.lamps.filter((lamp) => distance(lamp) < windowReach)
-  return near.sort((a, b) => distance(a) - distance(b))[0]
-}
 export function touch(x, y, time) {
-  const lamp = lampNear(x, y)
-  if (lamp) lamp.off = !lamp.off
-  else if (motion.matches) return
-  else if (land.water(x, y)) ripple(x, y, time)
+  if (motion.matches) return
+  if (land.water(x, y)) ripple(x, y, time)
   else wish(x, y, time)
 }
 const steps = 7
@@ -74,7 +65,7 @@ function shine(rect, pen, time, { phone, unit }, beacon) {
 }
 export function atmosphere(viewTop, tm, pen, layout, beacon) {
   const { rise, sceneHeight, unit, pad } = layout
-  const { skyTop, end, stars, flies, lamps, smoke, waves, shade } = land
+  const { skyTop, end, stars, flies, waves, shade } = land
   const reduce = motion.matches
   if (viewTop < skyTop) shiftSky(reduce ? 0 : Math.max(0, viewTop + rise), tm)
   drift(viewTop, reduce, layout)
@@ -102,19 +93,6 @@ export function atmosphere(viewTop, tm, pen, layout, beacon) {
     pen.globalAlpha = a
     rect('#ffe290', X, Y)
   }
-  for (const { x, y, w, h, k, off } of lamps) {
-    if (y < L || y > B) continue
-    pen.globalAlpha = off ? 0.86 : 0.1 + 0.07 * Math.sin(time * 2 + k)
-    if (off) rect('#1c1a33', x, y, w, h)
-    else rect('#ffb660', x - 2 * unit, y - 2 * unit, w + 4 * unit, h + 4 * unit)
-  }
-  for (const [x, y, k] of smoke)
-    if (y > L && y < B + 90)
-      for (let j = 0; j < 6; j++) {
-        const a = (time * 0.29 + k + j / 6) % 1
-        pen.globalAlpha = 0.33 * (1 - a)
-        rect(shade('#e4b0ac'), x + a * 17 + 4 * Math.sin(k + a * 8), y - a * 66, 6 + 8 * a, 5 + 7 * a)
-      }
   if (B > end) {
     for (const [x, y, k] of waves) {
       if (y < L || y > B) continue
@@ -123,7 +101,6 @@ export function atmosphere(viewTop, tm, pen, layout, beacon) {
     }
     if (beacon) shine(rect, pen, time, layout, beacon)
   }
-  cameos(pen, time, reduce, (y) => y > L - 120 && y < B + 120, layout, land)
   wakes(pen, time, unit)
   pen.globalAlpha = 1
   if (viewTop > skyTop && !reduce) {

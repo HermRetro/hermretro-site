@@ -1,0 +1,204 @@
+/* The shelf */
+.shelf {
+  top: 800px;
+  height: 640px;
+}
+.shelf h2 {
+  margin: 58px 0 0 73px;
+  font-size: 66px;
+}
+.picks {
+  position: absolute;
+  top: 208px;
+  left: 88px;
+  display: flex;
+  gap: 74px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  user-select: none;
+}
+.game {
+  width: 196px;
+  color: #fff3dc;
+}
+.game button {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  width: 100%;
+  text-align: center;
+}
+.game .cart {
+  display: block;
+  filter: drop-shadow(0 7px 5px #0a112b88);
+  transition: translate 0.25s ease-out;
+}
+.game button:hover .cart {
+  translate: 0 -8px;
+}
+.game [aria-pressed='true'] .cart {
+  translate: 0 8px;
+}
+.game strong {
+  display: block;
+  width: fit-content;
+  margin: 18px auto 0;
+  padding: 5px 11px 6px;
+  background: var(--night);
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.game [aria-pressed='true'] strong {
+  background: var(--gold);
+  color: #241d36;
+}
+.peek {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 114px;
+  width: 300px;
+  height: 280px;
+  translate: -50% -50%;
+  background: url(../../assets/worlds/peeks.png) 0 0 / 300% 100%;
+  image-rendering: pixelated;
+  clip-path: circle(80px);
+  transition:
+    clip-path 0.6s ease-in-out,
+    opacity 0.3s;
+}
+.game:nth-child(2) .peek {
+  background-position-x: 50%;
+}
+.game:nth-child(3) .peek {
+  background-position-x: 100%;
+}
+.open .peek {
+  clip-path: circle(124px);
+}
+button:is(:hover, :focus-visible) > .peek {
+  clip-path: circle(140px);
+}
+[aria-pressed='true'] > .peek {
+  opacity: 0;
+}
+.go {
+  position: absolute;
+  top: 526px;
+  left: 88px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.go .action {
+  width: 196px;
+}
+[data-world='starling-patrol'] .go .action {
+  margin-left: 270px;
+}
+[data-world='clover-cup'] .go .action {
+  margin-left: 540px;
+}
+main:not([data-world='']) .go {
+  visibility: visible;
+  opacity: 1;
+}
+
+.phone .shelf {
+  top: 740px;
+  height: 400px;
+}
+.phone .shelf h2 {
+  margin: 52px 0 0 24px;
+  font-size: 37px;
+}
+.phone .picks {
+  top: 134px;
+  left: 0;
+  width: 100%;
+  justify-content: center;
+  gap: 16px;
+}
+.phone .game {
+  width: 104px;
+}
+.phone .game strong {
+  margin-top: 9px;
+  padding: 3px 6px 4px;
+  font-size: 12.5px;
+  letter-spacing: -0.04em;
+}
+.phone .peek {
+  top: 60px;
+  width: 136px;
+  height: 127px;
+  clip-path: circle(40px);
+}
+.phone .open .peek {
+  clip-path: circle(60px);
+}
+.phone button:is(:hover, :focus-visible) > .peek {
+  clip-path: circle(63px);
+}
+.phone .go {
+  top: 296px;
+  left: 24px;
+}
+.phone .go .action {
+  width: 342px;
+  height: 44px;
+  margin: 0;
+}
+
+/* The world behind everything */
+.backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.backdrop canvas {
+  position: absolute;
+  image-rendering: pixelated;
+}
+.rider {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+  will-change: transform;
+}
+#hud {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  top: 9px;
+  width: min(340px, 26vw);
+  translate: -50% -60px;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 4px #101830;
+  transition: translate 0.4s ease-out;
+  pointer-events: none;
+}
+.phone #hud {
+  top: auto;
+  bottom: 14px;
+  width: 320px;
+  translate: -50% 80px;
+}
+main.racing #hud {
+  translate: -50%;
+}
+.phone.near :is(#ambience[aria-pressed='false'], .pixels) {
+  display: none;
+}
+.phone.near #ambience {
+  bottom: 62px;
+}

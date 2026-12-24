@@ -1,7 +1,7 @@
 // Boot the exact core shipped to the browser. No hardware or user profile is involved.
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
-import { cartridge, linkCable } from '../src/games/emulator.js'
+import { cartridge, frameSeconds, linkCable } from '../src/games/emulator.js'
 
 const file = (path) => readFileSync(new URL('../public/' + path, import.meta.url))
 const init = runInNewContext(file('player/binjgb.js').toString() + ';Binjgb', {
@@ -16,7 +16,7 @@ export async function boot(slug) {
   let frame
   function step(count, ...keys) {
     game.input(new Set(keys))
-    const image = game.advance((count * 70224) / 4194304)
+    const image = game.advance(count * frameSeconds)
     if (image) frame = Buffer.from(image)
     return frame
   }

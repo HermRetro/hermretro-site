@@ -1,8 +1,7 @@
 import './player.css'
 import markup from './player.html?raw'
 import { $, all } from '../shared.js'
-import { demoScreen, frameSeconds, resumeDemo } from './demo.js'
-import { loadGame, sound } from './emulator.js'
+import { frameSeconds, loadGame, sound } from './emulator.js'
 
 $('main').insertAdjacentHTML('beforeend', markup)
 export const player = $('#player')
@@ -171,7 +170,7 @@ export async function playCartridge(options) {
   stop()
   session = new AbortController()
   const { signal } = session
-  const { title, finish, load, labels = ['Move', '', ''], demoTime = null, video, still } = options
+  const { title, finish, load, labels = ['Move', '', ''], still } = options
   const [move, a, b] = labels
   $('#move-label').textContent = move
   $('#a-label').textContent = a ? ' · ' + a : ''
@@ -187,23 +186,15 @@ export async function playCartridge(options) {
   screen.canvas.setAttribute('aria-busy', 'true')
   screen.clearRect(0, 0, 160, 144)
   if (still?.naturalWidth) screen.drawImage(still, 0, 0)
-  // Keep the paused game visible while the ROM and emulator load on the first visit.
-  if (video && !video.seeking && video.readyState >= 2) {
-    const { x, y, width, height } = demoScreen(video.videoWidth === 512)
-    screen.drawImage(video, x, y, width, height, 0, 0, 160, 144)
-    player.dataset.state = 'handoff'
-  }
   if (!player.open) player.showModal()
   screen.canvas.focus({ preventScroll: true })
-  $('#retry').onclick = () => playCartridge({ ...options, video: null })
+  $('#retry').onclick = () => playCartridge(options)
   try {
     const next = await load(signal)
     if (signal.aborted) return next.close()
     game = next
-    // Match the warm-up in the recording harness.
     const opening = game.advance(60 * frameSeconds)
-    const pixels = demoTime !== null ? resumeDemo(game, demoTime) : null
-    screen.putImageData(new ImageData(pixels ?? opening, 160, 144), 0, 0)
+    screen.putImageData(new ImageData(opening, 160, 144), 0, 0)
     player.dataset.state = 'playing'
     screen.canvas.removeAttribute('aria-busy')
   } catch (error) {

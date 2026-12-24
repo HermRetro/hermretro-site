@@ -1,19 +1,23 @@
-import { far, middle, near, depth } from './layers.js'
+export const far = { speed: 0.07, reach: 12 },
+  middle = { speed: 0.035, reach: 6 },
+  near = { speed: 0, reach: 0 }
+export const depth = 28
+export function coastline(m, gy = m ? 28 : 33) {
+  const { tx, ty, shore, mx, my, r } = m
+    ? { tx: 151, ty: -59, shore: 122, mx: 146, my: -32, r: 30 }
+    : { tx: 415, ty: -74, shore: 292, mx: 392, my: -40, r: 46 }
+  const bank = (y) => shore + (m ? 12 : 24) * (1 - Math.exp((gy - y) / 9)) + (y - gy) * (m ? 0.3 : 0.7)
+  const island = (x) => 38 * Math.exp(-(((x - tx) / 39) ** 2))
+  return { tx, ty, gy, shore, mx, my, r, bank, island }
+}
 
 export function painters(kit, { tx, ty, gy, shore, mx, r, bank, island }) {
   const { m, w, pad, left, right, span, unit, floor, at } = kit
-  const { dot, raw, rand, lamps, smoke, waves } = kit
+  const { dot, raw, rand, lamps, waves } = kit
   const { pine, ridge, mist, soil } = kit.brush
 
   function lamp(x, y, w, h) {
-    lamps.push({
-      x: Math.round(x) * unit,
-      y: at(y),
-      w: w * unit,
-      h: h * unit,
-      k: rand() * 6,
-      off: false,
-    })
+    lamps.push({ x: Math.round(x) * unit, y: at(y), w: w * unit, h: h * unit, k: rand() * 6 })
   }
   function cottage(x, y, d, lit) {
     const high = Math.round(d * 0.76),
@@ -21,7 +25,6 @@ export function painters(kit, { tx, ty, gy, shore, mx, r, bank, island }) {
     dot('#121632', x - d, roof, 2 * d, high + 4)
     dot('#29233e', x - d + 1, roof + 1, d - 1, high)
     dot('#11152d', x + d * 0.47, roof - d * 0.6, 4, d * 0.75)
-    if (lit) smoke.push([(x + d * 0.47) * unit, at(roof - d * 0.6), rand() * 10])
     for (let j = 0; j < d * 0.76; j++) {
       const r = Math.floor(j * 1.54)
       dot('#171732', x - r, roof - d * 0.76 + j, 2 * r + 1, 2)
@@ -158,5 +161,5 @@ export function painters(kit, { tx, ty, gy, shore, mx, r, bank, island }) {
     }
   }
 
-  return { forest, racecourse, town, shoreline }
+  return { forest, racecourse, town, shoreline, cottage }
 }

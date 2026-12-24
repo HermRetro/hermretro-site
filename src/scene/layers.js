@@ -1,18 +1,16 @@
 import { $ } from '../shared.js'
 import { clamp } from '../math.js'
 import { canvas } from '../pixels.js'
+import { near, depth } from './scenes.js'
 
-export const far = { speed: 0.07, reach: 12 },
-  middle = { speed: 0.035, reach: 6 },
-  near = { speed: 0, reach: 0 }
-export const depth = 28
 const highest = 132
-let scenes = []
+let scene
 
-export function plan(list) {
-  scenes = list
+/** The one scene whose hills trail the page: where it stands and how to paint its layers. */
+export function plan(next) {
+  scene = next
 }
-function open(scene) {
+function open() {
   const { width } = $('#sky')
   const image = canvas(width, highest + depth)
   image.getContext('2d').drawImage($('#sky'), 0, highest - scene.row)
@@ -23,31 +21,28 @@ function open(scene) {
     return layer.image
   })
 }
-function compose({ row, layers }) {
+function compose() {
   const ctx = $('#sky').getContext('2d')
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  for (const { image, top, shift } of layers) ctx.drawImage(image, 0, row + top + shift)
+  for (const { image, top, shift } of scene.layers) ctx.drawImage(image, 0, scene.row + top + shift)
 }
 export function prepare() {
-  const next = scenes.find((scene) => !scene.layers)
-  if (!next) return
-  open(next)
-  compose(next)
+  if (scene.layers) return
+  open()
+  compose()
 }
 export function drift(viewTop, still, { H, sceneHeight, unit }) {
   const half = sceneHeight / 2,
     center = viewTop + half
-  for (const scene of scenes) {
-    if (Math.abs(center - scene.foot) > sceneHeight + highest * unit) continue
-    const passed = still ? 0 : center - Math.min(scene.foot, H - half)
-    let changed = !scene.layers
-    if (changed) open(scene)
-    for (const layer of scene.layers) {
-      const shift = clamp(Math.round((passed * layer.speed) / unit), -layer.reach, layer.reach)
-      if (shift === layer.shift) continue
-      layer.shift = shift
-      changed = true
-    }
-    if (changed) compose(scene)
+  if (Math.abs(center - scene.foot) > sceneHeight + highest * unit) return
+  const passed = still ? 0 : center - Math.min(scene.foot, H - half)
+  let changed = !scene.layers
+  if (changed) open()
+  for (const layer of scene.layers) {
+    const shift = clamp(Math.round((passed * layer.speed) / unit), -layer.reach, layer.reach)
+    if (shift === layer.shift) continue
+    layer.shift = shift
+    changed = true
   }
+  if (changed) compose()
 }

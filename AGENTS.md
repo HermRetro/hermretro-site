@@ -14,6 +14,8 @@ This repository owns hermretro.com. The HermRetro plugin and HermRetro Recorder 
 
 - Keep the desktop and phone layouts distinct. Check both, including short landscape and ultrawide viewports.
 - Preserve crisp pixel art, the original run and jump frames, the short firefly reach and the single dance on arrival.
+- Keep picking a game smooth: a pick fades finished sheets and never waits for painting on the page.
+- Nothing follows the pointer and nothing scrolls sideways.
 - Keep visible movement independent of scroll speed. Ease off the catch-up speed before the character returns to view.
 - Respect reduced motion and keep navigation, installation and games usable by keyboard and touch.
 - Keep labels concise. Do not add supporting UI copy without a request.

@@ -1,8 +1,16 @@
+/** @returns {HTMLCanvasElement} */
 function canvas(w, h) {
+  if (!globalThis.document) return offscreen(w, h)
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
   return c
+}
+// Keep a worker's painting off the graphics card, which is busy with the page.
+function offscreen(w, h) {
+  const c = new OffscreenCanvas(w, h)
+  c.getContext('2d', { willReadFrequently: true })
+  return /** @type {any} */ (c)
 }
 // Derive the one-pixel outline from the source grid. Safari can reject
 // getImageData on a newly drawn canvas during startup.

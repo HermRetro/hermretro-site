@@ -55,7 +55,7 @@ async function open(t, width, height) {
   return page
 }
 
-test('Pages headers protect nested errors, deliver video and cache only fingerprinted assets', async () => {
+test('Pages headers protect nested errors and cache only fingerprinted assets', async () => {
   const { assets, text } = releaseHeaders('dist')
   assert.equal(readFileSync('dist/_headers', 'utf8'), text)
   assert.ok(assets.length > 0)
@@ -77,17 +77,14 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
     '/apple-touch-icon.png',
     ...assets,
   ]) {
-    const video = path.endsWith('.mp4')
     const missing = path === '/missing/deep/trail' || path === '/assets/gone'
     const response = await client.get(origin + path, {
       maxRedirects: 0,
-      headers: video ? { Range: 'bytes=0-31' } : { Accept: 'text/html' },
+      headers: { Accept: 'text/html' },
     })
     const headers = new Headers(response.headers())
     if (live && !missing) assert.doesNotMatch(headers.get('x-robots-tag') ?? '', /noindex|none/i)
-    // A cold Pages edge can send the full MP4. A warm edge can honor Range.
-    const partial = video && (!live || response.status() === 206)
-    assert.equal(response.status(), missing ? 404 : partial ? 206 : 200, path)
+    assert.equal(response.status(), missing ? 404 : 200, path)
     assert.equal(
       headers.get('cache-control'),
       missing && live
@@ -103,40 +100,22 @@ test('Pages headers protect nested errors, deliver video and cache only fingerpr
     if (path === '/discover/')
       assert.ok(csp.includes("connect-src 'self' https://discover.hermretro.com"))
     assert.doesNotMatch(csp, /'unsafe-(inline|eval)'/)
-    if (video) assert.match(headers.get('content-type'), /^video\/mp4/)
     if (path.endsWith('.wasm')) assert.match(headers.get('content-type'), /application\/wasm/)
     const body = await response.body()
     if (missing) assert.ok(body.equals(readFileSync('dist/404.html')), path)
-    if (live && !video && !missing) {
+    if (live && !missing) {
       const file = path.endsWith('/') ? path + 'index.html' : path
       assert.ok(body.equals(readFileSync('dist' + file)), 'Deployment differs from build at ' + path)
-    }
-    if (video) {
-      const bytes = readFileSync('dist' + path)
-      if (partial) {
-        assert.equal(headers.get('content-range'), 'bytes 0-31/' + bytes.length, path)
-        assert.ok(body.equals(bytes.subarray(0, 32)), path)
-      }
-      if (!partial || live) {
-        const full = partial ? await client.get(origin + path, { maxRedirects: 0 }) : response
-        assert.equal(full.status(), 200, path)
-        assert.ok((await full.body()).equals(bytes), path)
-      }
     }
   }
 })
 
-test('Both walkthroughs, game and site fit the release size budgets', () => {
-  const paths = readdirSync('dist', { recursive: true })
-  const bytes = paths
+test('The games and the site fit the release size budget', () => {
+  const bytes = readdirSync('dist', { recursive: true })
     .map((path) => statSync('dist/' + path))
     .filter((s) => s.isFile())
     .reduce((sum, s) => sum + s.size, 0)
-  assert.ok(bytes < 6 * 1024 * 1024, 'Website size ' + bytes)
-  const videos = paths.filter((path) => path.endsWith('.mp4'))
-  assert.equal(videos.length, 2)
-  for (const path of videos)
-    assert.ok(statSync('dist/' + path).size < (path.includes('phone') ? 1.65 : 2.6) * 1024 * 1024, path)
+  assert.ok(bytes < 2.5 * 1024 * 1024, 'Website size ' + bytes)
 })
 
 async function audit(page, state) {
@@ -178,7 +157,13 @@ for (const [width, height] of [
       await audit(page, 'installation guide')
       await page.locator('#guide-back').click()
       await page.keyboard.press('Escape')
-      await page.locator('.slot .launch').click()
+      for (const game of await page.locator('.game').all()) {
+        await game.locator('button').click()
+        const slug = await game.getAttribute('data-rom')
+        await page.waitForSelector('main[data-world="' + slug + '"]')
+        await audit(page, slug)
+      }
+      await page.locator('.shelf .launch').click()
       await page.waitForSelector('#player[data-state=playing]')
       await audit(page, 'player')
     }
@@ -192,12 +177,12 @@ for (const [width, height] of [
   })
 }
 
-for (const [width, height, videoWidth] of [
-  [1280, 800, 1432],
-  [390, 844, 512],
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
 ]) {
   test(
-    'Cold start and playable video handoff at 1.6 Mbps on ' + width + '×' + height,
+    'Cold start, first pick and play at 1.6 Mbps on ' + width + '×' + height,
     { timeout: 60000 },
     async (t) => {
       const page = await open(t, width, height)
@@ -214,36 +199,28 @@ for (const [width, height, videoWidth] of [
       page.on('request', (r) => requests.push(r.url()))
       await page.goto(origin)
       await page.waitForSelector('main.ready h1')
-      const metrics = await page.evaluate(() => {
-        const entries = performance
-          .getEntriesByType('navigation')
-          .concat(performance.getEntriesByType('resource'))
-        return {
-          bytes: entries.reduce((sum, e) => sum + e.encodedBodySize, 0),
-          loadMs: Math.round(entries[0].loadEventEnd),
-        }
-      })
-      t.diagnostic(JSON.stringify(metrics))
-      assert.ok(metrics.bytes > 0 && metrics.bytes < 450 * 1024)
-      assert.ok(!requests.some((url) => /\.mp4|\/player\/|\/roms\/|world-404/.test(url)))
-      await page.locator('.copy .watch').click()
-      await page.locator('#tour-toggle').click()
-      await page.waitForFunction(() => document.querySelector('video').currentTime > 0.15)
-      const downloads = requests.filter((url) => url.endsWith('.mp4'))
-      assert.equal(downloads.length, 1)
-      assert.equal(downloads[0].includes('tour-phone-'), videoWidth === 512)
-      assert.ok(await page.locator('video').evaluate((v) => v.src.startsWith('data:video/mp4;')))
-      assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), videoWidth)
-      await page.locator('#tour-toggle').click()
-      await page.locator('.chapters button').last().click()
-      await page.waitForFunction(() => {
-        const v = document.querySelector('video')
-        return v.paused && !v.seeking && v.readyState >= 2 && Math.abs(v.currentTime - 40) < 0.1
-      })
-      await page.locator('#take-over').click()
+      const loaded = () =>
+        page.evaluate(() => {
+          const entries = performance
+            .getEntriesByType('navigation')
+            .concat(performance.getEntriesByType('resource'))
+          return {
+            bytes: entries.reduce((sum, e) => sum + e.encodedBodySize, 0),
+            loadMs: Math.round(entries[0].loadEventEnd),
+          }
+        })
+      const metrics = await loaded()
+      assert.ok(metrics.bytes > 0 && metrics.bytes < 200 * 1024)
+      assert.ok(!requests.some((url) => /\/player\/|\/roms\/|world-404/.test(url)))
+      const start = Date.now()
+      await page.locator('.game button').last().click()
+      await page.waitForSelector('[data-world=clover-cup]', { timeout: 15000 })
+      const pickMs = Date.now() - start
+      t.diagnostic(JSON.stringify({ ...metrics, pickMs, picked: (await loaded()).bytes }))
+      await page.locator('.shelf .launch').click()
       await page.waitForSelector('#player[data-state=playing]')
       const frame = await page.locator('#player canvas').evaluate((c) => c.toDataURL())
-      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('Enter')
       await page.waitForFunction(
         (before) => document.querySelector('#player canvas').toDataURL() !== before,
         frame,

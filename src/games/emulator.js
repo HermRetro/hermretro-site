@@ -3,6 +3,7 @@ const FRAME = 1,
   AUDIO = 2,
   UNTIL = 4
 const TICKS_PER_SECOND = 4194304
+export const frameSeconds = 70224 / TICKS_PER_SECOND
 const SAMPLES = 1024
 
 export function cartridge(module, bytes, rate = 48000) {

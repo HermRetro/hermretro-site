@@ -29,8 +29,7 @@ a:focus-visible,
   outline-offset: 5px;
 }
 #F .action:focus-visible,
-.end .action:focus-visible,
-.steps button.on:focus-visible {
+.end .action:focus-visible {
   outline: 3px solid #241d36;
   outline-offset: -5px;
 }
@@ -174,7 +173,7 @@ a:focus-visible,
 .device > img:first-child {
   width: 100%;
 }
-.device > img + img,
+.device > :is(img + img, .live),
 #player .screen {
   position: absolute;
   top: 14.82%;
@@ -182,11 +181,6 @@ a:focus-visible,
   width: 33.36%;
   height: 30.1%;
   image-rendering: pixelated;
-}
-.ico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 .phone .nav {
   margin: 0 21px;
@@ -199,8 +193,7 @@ a:focus-visible,
 .phone .brand {
   font-size: 20px;
 }
-.phone .wide,
-.wideOnly.phone {
+.phone .wide {
   display: none !important;
 }
 .phone .action {
@@ -231,21 +224,6 @@ a:focus-visible,
 }
 .scene .action .wide {
   margin-left: 5px;
-}
-#E {
-  background: radial-gradient(ellipse at 50% 115%, #393176, #171630 65%, #10101e);
-  --blue: #9694ff;
-  --key: #aaa7ff;
-}
-#E .window {
-  margin: auto;
-  width: 962px;
-  background: #0e0e1c;
-  border: 1px solid #605c88;
-  border-radius: 13px;
-  overflow: hidden;
-  box-shadow: 0 30px 58px #08081299;
-  color: #efeff8;
 }
 #F {
   background: #151938;
@@ -409,46 +387,18 @@ article canvas {
 .scene .links button {
   font-weight: 600;
 }
-#E,
 .shelf,
 .end {
   position: absolute;
-  top: 990px;
   left: 0;
   width: 100%;
   background: none;
   overflow: visible;
   color: inherit;
 }
-#E {
-  height: 600px;
-  --blue: #ffca83;
-}
-#E h2,
-.shelf h2,
-.end h2 {
-  font: normal 60px/1.05 HR;
-  text-transform: uppercase;
-  margin: 0;
-  letter-spacing: -0.012em;
-}
 article em {
   color: var(--gold);
   font-style: normal;
-}
-#E h2 {
-  text-align: center;
-}
-#E .window {
-  position: absolute;
-  left: 244px;
-  top: 170px;
-  width: 792px;
-  box-shadow:
-    0 10px #070e24,
-    0 18px 40px #060b2377;
-  border: 2px solid #625b73;
-  background: #121525;
 }
 html {
   color-scheme: dark;
@@ -507,8 +457,8 @@ article #level {
   z-index: 0;
 }
 #F .links > *:hover,
-.watch:hover,
-.steps button:hover {
+.bar button:hover,
+.watch:hover {
   color: var(--gold);
 }
 #F .copy {
@@ -527,25 +477,8 @@ article #level {
 #F .nav {
   height: 96px;
 }
-#E {
-  top: 908px;
-  --blue: #ffc988;
-}
-#E .window {
-  top: 223px;
-}
-#create,
-#chromatic {
-  position: absolute;
-  width: 100%;
-  top: 1640px;
-  height: 800px;
-}
-#create h2,
-#chromatic h2,
 .shelf h2,
-.end h2,
-#E h2 {
+.end h2 {
   font: normal 70px/1.04 HR;
   text-transform: uppercase;
   letter-spacing: -0.012em;
@@ -554,77 +487,20 @@ article #level {
     var(--outline),
     0 5px var(--night);
 }
-#create h2,
-#chromatic h2 {
-  position: absolute;
-  left: 140px;
-  top: 206px;
-  font-size: 81px;
-}
-.steps {
-  position: absolute;
-  left: 144px;
-  top: 434px;
-  display: flex;
-  gap: 12px;
-}
-.steps button,
-.smallBtn {
-  font: 650 19px system-ui;
-  padding: 14px 18px;
-  background: var(--night);
-  border: 2px solid var(--edge);
-  border-radius: 5px;
-}
-.steps button.on,
-.smallBtn {
-  background: var(--gold);
-  color: #18172b;
-  border-color: var(--gold);
-}
 .smallBtn {
   position: absolute;
   bottom: 36px;
   left: 50%;
   transform: translateX(-50%);
+  padding: 14px 18px;
+  font: 650 19px system-ui;
+  color: #18172b;
+  background: var(--gold);
+  border: 2px solid var(--gold);
+  border-radius: 5px;
   box-shadow:
     0 4px #794e48,
     0 7px #13162e;
-}
-.shelf {
-  top: 2440px;
-  height: 820px;
-  text-align: center;
-}
-.shelf h2 {
-  margin-top: 75px;
-}
-.picks {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-  pointer-events: none;
-  user-select: none;
-  display: flex;
-  justify-content: center;
-  gap: 45px;
-  position: absolute;
-  top: 310px;
-  width: 100%;
-}
-.game {
-  width: 220px;
-  color: #fff3dc;
-}
-.game strong {
-  display: block;
-  font-size: 21px;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  margin-top: 15px;
-}
-.game .cart {
-  filter: drop-shadow(0 7px 5px #0a112b88);
 }
 .action,
 .end .watch {
@@ -642,25 +518,13 @@ article #level {
   justify-content: center;
   padding: 0 25px;
 }
-#chromatic {
-  top: 3260px;
-}
-.hardware {
-  position: absolute;
-  left: 594px;
-  top: 110px;
-  width: 620px;
-  text-align: center;
-}
 .device {
   width: 100%;
   filter: drop-shadow(0 20px 23px #08092288);
 }
 .skins {
   display: flex;
-  gap: 15px;
   justify-content: center;
-  margin-top: 0;
 }
 .skin {
   min-width: var(--target);
@@ -702,7 +566,7 @@ img.missing {
   background: #333652;
   border-radius: 5%;
 }
-.device:has(> img.missing:first-child) > img + img {
+.device:has(> img.missing:first-child) > :is(img + img, .live) {
   width: 50%;
   height: 45%;
   top: 27.5%;
@@ -711,43 +575,8 @@ img.missing {
     0 0 0 12px #101226,
     0 0 0 15px #716d8f;
 }
-#chromatic h2 {
-  left: 112px;
-  width: 460px;
-  text-align: center;
-  top: 154px;
-}
-.slot {
-  position: absolute;
-  left: 112px;
-  top: 365px;
-  width: 460px;
-  display: grid;
-  justify-items: center;
-  gap: 28px;
-}
-.label {
-  display: flex;
-  align-items: center;
-  gap: 36px;
-}
-.label b {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-.label button:hover {
-  background: var(--gold);
-  color: #171b39;
-}
-.tray .cart {
-  width: 177px;
-  filter: drop-shadow(0 12px 12px #070c2580);
-}
 .end {
-  top: 4060px;
+  bottom: 0;
   height: 710px;
   isolation: isolate;
   padding: 124px 0 0 115px;
@@ -770,13 +599,31 @@ img.missing {
 .end .action span {
   margin-left: 5px;
 }
+.needs {
+  width: fit-content;
+  margin: 24px 0 0;
+  padding: 7px 12px;
+  background: var(--veil);
+  border-radius: 3px;
+  font-weight: 650;
+  font-size: 17px;
+}
+main:not(.phone) .needs span + span::before {
+  content: '· ';
+}
+.phone .needs {
+  margin-top: 18px;
+  font-size: 13.5px;
+}
+.phone .needs span {
+  display: block;
+}
 .end .watch {
   color: #fff3d4;
   background: var(--veil);
   box-shadow: none;
 }
 .top,
-.label button,
 #ambience {
   --step: 3px;
   display: grid;
@@ -791,7 +638,6 @@ img.missing {
     var(--step) 0 var(--edge);
 }
 .top svg,
-.label svg,
 #ambience svg {
   width: 24px;
   height: 24px;
@@ -834,37 +680,13 @@ img.missing {
 .phone #F .links a {
   padding: 10px 0;
 }
-.phone #E {
-  top: 879px;
-  width: 390px;
-  height: 694px;
-}
-.phone #E h2,
 .phone .shelf h2,
-.phone .end h2,
-.phone #create h2,
-.phone #chromatic h2 {
+.phone .end h2 {
   font-size: 36px;
   text-align: center;
   text-shadow:
     var(--outline),
     0 3px var(--night);
-}
-.phone #E .window {
-  left: 56px;
-  top: 161px;
-  width: 304px;
-  border-radius: 10px;
-}
-.phone #create {
-  top: 1580px;
-  height: 760px;
-}
-.phone #create h2,
-.phone #chromatic h2 {
-  top: 115px;
-  left: 0;
-  width: 100%;
 }
 .phone h2 br {
   display: none;
@@ -873,84 +695,7 @@ img.missing {
 .phone .end h2 br + em:before {
   content: ' ';
 }
-.phone #create h2 br {
-  display: inline;
-}
-.phone #create h2 {
-  top: 98px;
-  line-height: 1.08;
-}
-.phone .steps {
-  top: 211px;
-  left: 0;
-  width: 100%;
-  justify-content: center;
-  gap: 7px;
-}
-.phone .steps button {
-  font-size: 14px;
-  padding: 11px 10px;
-}
-.phone .smallBtn {
-  font-size: 15px;
-  padding: 10px 18px;
-  bottom: 25px;
-}
-.phone .shelf {
-  top: 2340px;
-  height: 750px;
-}
-.phone .shelf h2 {
-  margin-top: 101px;
-}
-.phone .picks {
-  top: 276px;
-  gap: 10px;
-}
-.phone .game {
-  width: 110px;
-}
-.phone .game strong {
-  font-size: 14px;
-  margin-top: 10px;
-  white-space: normal;
-}
-.phone #chromatic {
-  top: 3090px;
-}
-.phone #chromatic h2 {
-  top: 96px;
-}
-.phone .slot {
-  top: 162px;
-  width: 100%;
-  left: 0;
-  gap: 12px;
-}
-.phone .slot .launch {
-  height: 44px;
-}
-.phone .label {
-  gap: 24px;
-}
-.phone .tray .cart {
-  width: 102px;
-}
-.phone .hardware {
-  left: 21px;
-  top: 396px;
-  width: 348px;
-}
-.phone .skins {
-  margin: 0 auto;
-  width: 260px;
-}
-.phone .skin {
-  width: 46px;
-  height: 46px;
-}
 .phone .end {
-  top: 3890px;
   height: 660px;
   padding: 148px 0 0 24px;
 }
@@ -979,6 +724,59 @@ img.missing {
   right: 22px;
   width: 42px;
   height: 42px;
+}
+.bar {
+  position: fixed;
+  z-index: 9;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px max(20px, calc(50vw - 640px));
+  background: color-mix(in srgb, var(--night) 94%, transparent);
+  box-shadow: 0 3px var(--edge);
+  visibility: hidden;
+  translate: 0 -110%;
+  transition:
+    translate 0.25s steps(6),
+    visibility 0.25s;
+}
+.bar.shown {
+  visibility: visible;
+  translate: 0;
+}
+.bar .brand {
+  font: normal 23px/1 HR;
+}
+.bar .brand span {
+  color: var(--gold);
+}
+.bar div {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-weight: 650;
+}
+.bar .action {
+  height: 38px;
+  font-size: 16px;
+  padding: 0 18px;
+  box-shadow: 0 3px #82564e;
+}
+.phone .bar {
+  padding: 7px 14px;
+}
+.phone .bar .brand {
+  font-size: 19px;
+}
+.phone .bar div {
+  gap: 16px;
+  font-size: 15px;
+}
+.phone .bar .action {
+  height: 36px;
+  padding: 0 13px;
+  font-size: 15px;
 }
 #ambience {
   position: absolute;
@@ -1133,10 +931,6 @@ dialog h3 {
   font-size: 22px;
   height: 64px;
 }
-.compact .game strong,
-.compact .steps button {
-  font-size: 21px;
-}
 @media (max-height: 480px) {
   dialog {
     padding: 10px;
@@ -1168,12 +962,13 @@ dialog h3 {
 
 html {
   overflow-anchor: none;
+  /* Keep whatever is focused out from under the bar. */
+  scroll-padding-top: 60px;
 }
 body:has(dialog[open]) {
   overflow: hidden;
 }
 
-/* Real studio views and the cartridge workflow */
 [hidden] {
   display: none !important;
 }
@@ -1201,7 +996,7 @@ main:not(.ready) #F {
   min-height: 100svh;
 }
 main:not(.ready) article > :not(#F),
-main:not(.ready) #ambience,
+main:not(.ready) :is(.bar, #hud, #ambience),
 main:not(.ready) #F :is(button, canvas, .pixels) {
   display: none;
 }
