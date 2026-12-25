@@ -136,12 +136,14 @@ test('With more files than header rules, only the smallest go without a long cac
   )
 })
 
-test('The games and the site fit the release size budget', () => {
-  const bytes = readdirSync('dist', { recursive: true })
-    .map((path) => statSync('dist/' + path))
-    .filter((s) => s.isFile())
-    .reduce((sum, s) => sum + s.size, 0)
-  assert.ok(bytes < 2.5 * 1024 * 1024, 'Website size ' + bytes)
+test('The site and World 4-04 each fit their release size budget', () => {
+  const sizes = { site: 0, game: 0 }
+  for (const path of readdirSync('dist', { recursive: true })) {
+    const file = statSync('dist/' + path)
+    if (file.isFile()) sizes[/^404\.html$|world-404/.test(path) ? 'game' : 'site'] += file.size
+  }
+  assert.ok(sizes.site < 2 * 1024 * 1024, 'Website size ' + sizes.site)
+  assert.ok(sizes.game > 0 && sizes.game < 12 * 1024 * 1024, 'World 4-04 size ' + sizes.game)
 })
 
 async function audit(page, state) {

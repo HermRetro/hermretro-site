@@ -91,7 +91,7 @@ npm test
 
 The default suite builds the site, checks the cartridge and game exports, runs the browser scenarios and starts a temporary loopback preview. The preview uses the same policy as the Cloudflare Pages `_headers` file. The browser scenarios cover the desktop and phone routes, every world and look, keyboard, touch, reduced motion, retries and saved discoveries.
 
-The launch tests run automated axe checks at six viewport sizes through 4K and in every world. They simulate 150 ms latency and 1.6 Mbps downloads on desktop and phone, report the initial encoded bytes, load time and time to the first picked world, and verify that the picked game is controllable. The tests limit the cold page to 200 KiB and the full site to 2.5 MiB. Treat those as regression limits. Run the live checks after each approved release.
+The launch tests run automated axe checks at six viewport sizes through 4K and in every world. They simulate 150 ms latency and 1.6 Mbps downloads on desktop and phone, report the initial encoded bytes, load time and time to the first picked world, and verify that the picked game is controllable. The tests limit the cold page to 200 KiB, the site to 2 MiB and World 4-04 to 12 MiB. The home page fetches nothing of the game. Treat those as regression limits. Run the live checks after each approved release.
 
 For additional browsers, run after the default `npm run build`. Optional `FIREFOX_PATH` and `WEBKIT_PATH` select custom executables.
 
