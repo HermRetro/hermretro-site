@@ -72,6 +72,13 @@ export async function openSite(t, width, height, options = {}) {
 }
 /** Ask for reduced motion, and wait until the page knows. */
 export async function hold(page) {
+  // A media query answers with the new setting before the page is told that it changed.
+  const heard = await page.evaluateHandle(() => {
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    return {
+      change: new Promise((done) => motion.addEventListener('change', () => done(), { once: true })),
+    }
+  })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  await heard.evaluate(({ change }) => change)
 }
