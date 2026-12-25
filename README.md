@@ -106,7 +106,7 @@ GitHub Actions runs Chrome, Firefox and WebKit on pushes to `main` and on pull r
 
 ## Hosting
 
-Run `npm run build` and serve `dist/`. The build generates Cloudflare Pages rules for the exact fingerprinted files in this version. Those assets can be cached for a year. HTML, ROMs, player files and stable artwork URLs revalidate. The game fallback stylesheet is allowed by hash and the emulator needs WebAssembly compilation. Keep the site static and the top-level 404 file intact.
+Run `npm run build` and serve `dist/`. The build generates Cloudflare Pages rules for the exact fingerprinted files in this version. Those assets can be cached for a year. Pages reads 100 header rules, so with more files than that the smallest revalidate. HTML, ROMs, player files and stable artwork URLs revalidate. The game fallback stylesheet is allowed by hash and the emulator needs WebAssembly compilation. Keep the site static and the top-level 404 file intact.
 
 ## Production
 

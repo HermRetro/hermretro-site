@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+
+// Cloudflare Pages reads this many header rules. The first is for every path.
+const limit = 100
 
 // The exported 404 has a small inline fallback stylesheet. Trust its exact bytes
 // so reimporting the game never requires a blanket inline exception.
@@ -33,15 +36,19 @@ export function releaseHeaders(dist) {
   }
   // Enumerate fingerprinted files. A missing URL under /assets/ can also
   // serve the 404 game and should never receive a year-long cache lifetime.
+  // Should there be more files than rules, the smallest revalidate on each visit.
   const assets = readdirSync(join(dist, 'assets'), { recursive: true })
     .filter((name) => /-[\w-]{8}\.[\w]+$/.test(name))
-    .map((name) => '/assets/' + name)
+    .map((name) => ({ url: '/assets/' + name, size: statSync(join(dist, 'assets', name)).size }))
+    .sort((a, b) => b.size - a.size)
+    .slice(0, limit - 1)
+    .map(({ url }) => url)
     .sort()
   const immutable = 'public, max-age=31536000, immutable'
   const lines = ['/*', ...Object.entries(common).map(([key, value]) => '  ' + key + ': ' + value)]
   for (const url of assets) lines.push('', url, '  ! Cache-Control', '  Cache-Control: ' + immutable)
-  if (assets.length >= 100 || lines.some((line) => line.length > 2000))
-    throw Error('Cloudflare Pages header rules exceed the host limits')
+  if (lines.some((line) => line.length > 2000))
+    throw Error('A Cloudflare Pages header exceeds the host limit')
   return { common, assets, immutable, text: lines.join('\n') + '\n' }
 }
 

@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test, before, after } from 'node:test'
 import { chromium, request } from 'playwright-core'
 import { preview } from 'vite'
@@ -108,6 +119,21 @@ test('Pages headers protect nested errors and cache only fingerprinted assets', 
       assert.ok(body.equals(readFileSync('dist' + file)), 'Deployment differs from build at ' + path)
     }
   }
+})
+
+test('With more files than header rules, only the smallest go without a long cache lifetime', (t) => {
+  const dist = mkdtempSync(join(tmpdir(), 'hermretro-headers-'))
+  t.after(() => rmSync(dist, { recursive: true }))
+  mkdirSync(join(dist, 'assets/world-404'), { recursive: true })
+  writeFileSync(join(dist, '404.html'), '')
+  const name = (i) => 'assets/world-404/chunk-' + String(i).padStart(8, '0') + '.js'
+  for (let i = 1; i <= 120; i++) writeFileSync(join(dist, name(i)), 'x'.repeat(i))
+  const { assets, text } = releaseHeaders(dist)
+  assert.equal(text.match(/^\//gm).length, 100)
+  assert.deepEqual(
+    assets,
+    Array.from({ length: 99 }, (_, i) => '/' + name(i + 22)),
+  )
 })
 
 test('The games and the site fit the release size budget', () => {
