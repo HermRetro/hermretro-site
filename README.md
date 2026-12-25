@@ -59,9 +59,9 @@ Walk with A and D or the on-screen arrows. Hold Space for higher jumps, use S to
 
 Collect any three cartridges and interact at the summit to finish. Keep exploring for all 100 coins, five cartridges and 14 campfires, then return to the Observatory for the secret ending. Switching tabs pauses the game.
 
-Reaching any campfire, including a previously lit one, saves discoveries in this browser. Every visit starts at Sunset Lake with the coins, cartridges, map, lit fires, bells and Observatory progress from the last save. Leaving before reaching another fire loses discoveries made since that save. During a visit, R returns to the last checkpoint without saving. Confirming New game clears the save. If browser storage is unavailable, checkpoints still work for the current visit.
+Reaching any campfire, including a previously lit one, saves discoveries in this browser. What she finds in the lands around the road is saved at once. Every visit starts at Sunset Lake with the coins, cartridges, map, lit fires, bells and Observatory progress from the last save. Leaving before reaching another fire loses what she found on the road since that save. During a visit, R returns to the last checkpoint without saving. Confirming **Start over** clears the save. If browser storage is unavailable, checkpoints still work for the current visit.
 
-The site serves a finished [World 4-04](https://github.com/HermRetro/hermatic-world-404) web export. A missing URL returns the game with HTTP 404. Its fallback landscape and home link work without JavaScript. Keep the game off the homepage and sitemap.
+The site serves a finished [World 4-04](https://github.com/HermRetro/hermatic-world-404) web export. A missing URL returns the game with HTTP 404. Without JavaScript, or when the game does not arrive, it shows a plain missing page with a home link. Keep the game off the homepage and sitemap.
 
 ### Updating the game
 

@@ -117,32 +117,49 @@ export async function checkTouchPlay(page) {
   await page.waitForSelector('#player', { state: 'hidden' })
 }
 
+/** Play the opening of World 4-04 to its end, where she can walk. */
+export async function enterWorld(page) {
+  await page.evaluate(async () => {
+    const scene = document.querySelector('#scene')
+    const deadline = performance.now() + 60000
+    while (scene.classList.contains('making')) {
+      if (performance.now() > deadline) throw Error('The world was never finished')
+      await window.advance(250)
+      // The game downloads in real time behind the opening.
+      await new Promise((resolve) => setTimeout(resolve, 4))
+    }
+  })
+  assert.equal(await page.locator('#scene').getAttribute('data-phase'), 'playing')
+}
+
 export async function checkCampfires(page, origin, path) {
   const scene = page.locator('#scene')
   const counter = page.locator('#counter')
   await page.goto(origin + path)
+  await enterWorld(page)
   const start = await page.locator('#avatar').boundingBox()
   async function checkStart() {
+    await enterWorld(page)
     assert.equal(await scene.getAttribute('data-region'), 'Sunset Lake')
-    assert.equal(await scene.getAttribute('data-phase'), 'playing')
     assert.equal(await page.locator('#scene.playing').count(), 0)
     assert.deepEqual(await page.locator('#avatar').boundingBox(), start)
     assert.equal(await counter.textContent(), saved)
     assert.ok(await page.locator('#journal').isHidden())
   }
+  // The road west leads past the cabin to the first campfire in the pines.
   async function walk() {
     await page.evaluate(() => window.advance())
-    await page.keyboard.down('d')
+    await page.keyboard.down('a')
     await page.evaluate(async () => {
-      for (let i = 0; i < 36; i++) await window.advance(250)
+      for (let i = 0; i < 21; i++) await window.advance(250)
     })
-    assert.equal(await scene.getAttribute('data-region'), 'Twilight Ruins')
+    assert.equal(await scene.getAttribute('data-region'), 'Whispering Pines')
     const atFire = await counter.textContent()
     assert.notEqual(atFire, '0/100')
     await page.evaluate(async () => {
       for (let i = 0; i < 4; i++) await window.advance(250)
     })
-    await page.keyboard.up('d')
+    await page.keyboard.up('a')
     assert.notEqual(await counter.textContent(), atFire)
     return atFire
   }
@@ -162,7 +179,7 @@ export async function checkCampfires(page, origin, path) {
   )
   await checkStart()
   await page.keyboard.press('m')
-  assert.match(await page.locator('#stats').textContent(), /3\/14 fires/)
+  assert.match(await page.locator('#stats').textContent(), /2\/14 fires/)
   await page.locator('#again').click()
   await page.locator('#resume').click()
   await page.reload()
@@ -171,5 +188,6 @@ export async function checkCampfires(page, origin, path) {
   await page.locator('#again').click()
   await page.locator('#again').click()
   await page.reload()
+  await enterWorld(page)
   assert.equal(await counter.textContent(), '0/100')
 }

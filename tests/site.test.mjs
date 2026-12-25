@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
 import { browser, hold, openSite } from './open.mjs'
-import { checkArrival, checkScreen, checkTouchPlay, checkCampfires } from './journeys.mjs'
+import { checkArrival, checkScreen, checkTouchPlay, checkCampfires, enterWorld } from './journeys.mjs'
 import { measure } from '../src/layout.ts'
 import { makeRoute } from '../src/route.js'
 import { plan } from '../src/plan.js'
@@ -314,14 +314,18 @@ test('The scene rests during dialogs and reduced motion', async (t) => {
       draw(...args)
     }
   })
+  // A sheet that was still being painted may wake the scene once more before it rests.
   async function quiet() {
     return page.evaluate(async () => {
       const next = () => new Promise((resolve) => requestAnimationFrame(resolve))
-      await next()
-      await next()
-      const start = window.paints
-      for (let i = 0; i < 6; i++) await next()
-      return window.paints === start
+      for (let i = 0; i < 20; i++) {
+        await next()
+        await next()
+        const start = window.paints
+        for (let i = 0; i < 6; i++) await next()
+        if (window.paints === start) return true
+      }
+      return false
     })
   }
   await page.waitForFunction(() => window.paints >= 2)
@@ -609,12 +613,66 @@ test('The production page exposes crawlable metadata and full-size share art', a
   assert.equal(await page.locator('a[href*="404.html"], a[href*="/world/"]').count(), 0)
 })
 
+/** The number, the words and the way home are all in view. */
+async function checkPlainPage(page) {
+  // Asked from outside, because the page itself may not run scripts.
+  const opacity = () =>
+    page
+      .locator('#fallback')
+      .evaluate((el) => (el.checkVisibility() ? getComputedStyle(el).opacity : ''))
+  const deadline = Date.now() + 15000
+  while ((await opacity()) !== '1') {
+    assert.ok(Date.now() < deadline, 'The plain page never appeared')
+    await page.waitForTimeout(50)
+  }
+  assert.ok(await page.locator('#scene').isHidden())
+  for (const part of [
+    page.getByRole('heading', { name: /404\s*Page not found/ }),
+    page.getByRole('link', { name: 'Back to HermRetro' }),
+  ]) {
+    assert.ok(await part.isVisible())
+    const box = await part.boundingBox()
+    const { width, height } = page.viewportSize()
+    assert.ok(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height)
+  }
+}
+
+test('Without scripts the 404 shows its landscape at once and leads home', async (t) => {
+  const page = await openSite(t, 320, 568, { scripts: false })
+  await page.goto('https://site.test/404.html')
+  assert.equal(
+    await page.locator('#fallback').evaluate((el) => getComputedStyle(el).animationName),
+    'none',
+  )
+  await checkPlainPage(page)
+  assert.ok(await page.locator('#fallback img').evaluate((img) => img.naturalWidth > 0))
+  await page.getByRole('link', { name: 'Back to HermRetro' }).click()
+  await page.waitForURL('https://site.test/')
+})
+
+test('The 404 gives way to the plain page when the game itself cannot be loaded', async (t) => {
+  const page = await openSite(t, 390, 844, { broken: true })
+  // The opening arrives, but none of the game behind it.
+  await page.route(/\/world-404\/chunk-.*\.js$/, (r) => r.abort())
+  await page.goto('https://site.test/404.html')
+  await checkPlainPage(page)
+  await page.getByRole('link', { name: 'Back to HermRetro' }).click()
+  await page.waitForURL('https://site.test/')
+})
+
 test('The 404 and installation guide work without the application bundle', async (t) => {
   const page = await openSite(t, 320, 568)
   await page.route('**/*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }))
   await page.goto('https://site.test/404.html')
   assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex')
-  assert.ok(await page.locator('img').evaluate((img) => img.naturalWidth > 0))
+  // The plain page gives the script a moment, then appears by itself.
+  const wait = await page
+    .locator('#fallback')
+    .evaluate((el) =>
+      Math.max(0, ...el.getAnimations().map((a) => a.effect.getComputedTiming().endTime)),
+    )
+  assert.ok(wait <= 2000, 'The plain page appears after ' + wait + ' ms')
+  await checkPlainPage(page)
   await Promise.all([
     page.waitForURL('https://site.test/', { waitUntil: 'domcontentloaded' }),
     page.getByRole('link', { name: 'Back to HermRetro' }).click(),
@@ -716,18 +774,22 @@ test('Missing device and cartridge art leave the game and other finishes usable'
   assert.match(await page.locator('.device img').first().getAttribute('src'), /clear-blue/)
 })
 
-test('World 4-04 keeps progress through map, focus and viewport changes until New game', async (t) => {
+test('World 4-04 keeps progress through map, focus and viewport changes until Start over', async (t) => {
   const page = await openSite(t, 1280, 800, { controlTime: true })
   await page.goto('https://site.test/404.html')
+  await enterWorld(page)
   const scene = page.locator('#scene')
   const steps = (n) =>
-    page.evaluate((n) => {
-      for (let i = 0; i < n; i++) window.advance()
+    page.evaluate(async (n) => {
+      for (let i = 0; i < n; i++) await window.advance()
     }, n)
   await steps(1)
+  const ground = (await page.locator('#avatar').boundingBox()).y
   await page.keyboard.down('d')
   await page.keyboard.down('Space')
-  await steps(18)
+  await steps(7)
+  assert.ok((await page.locator('#avatar').boundingBox()).y < ground - 60)
+  await steps(11)
   await page.keyboard.up('Space')
   await page.keyboard.up('d')
   await steps(6)
@@ -763,6 +825,7 @@ test('World 4-04 can run and jump with two independent touches', async (t) => {
   if (browser.browserType() !== chromium) return t.skip('Multi-touch injection uses Chromium CDP')
   const page = await openSite(t, 390, 844, { dpr: 2, controlTime: true, touch: true })
   await page.goto('https://site.test/404.html')
+  await enterWorld(page)
   const client = await page.context().newCDPSession(page)
   const point = async (key, id) => {
     const box = await page.locator('[data-key=' + key + ']').boundingBox()
@@ -771,18 +834,22 @@ test('World 4-04 can run and jump with two independent touches', async (t) => {
   const touch = (type, ...touchPoints) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
   const right = await point('right', 1)
   const jump = await point('jump', 2)
-  await page.evaluate(() => window.advance())
+  const steps = (n) =>
+    page.evaluate(async (n) => {
+      for (let i = 0; i < n; i++) await window.advance()
+    }, n)
+  await steps(1)
+  const ground = await page.locator('#avatar').boundingBox()
   await touch('touchStart', right)
   await touch('touchStart', right, jump)
-  await page.evaluate(() => {
-    for (let i = 0; i < 18; i++) window.advance()
-  })
+  await steps(7)
+  const air = await page.locator('#avatar').boundingBox()
+  assert.ok(air.x > ground.x + 40 && air.y < ground.y - 60, JSON.stringify({ ground, air }))
+  await steps(11)
   await touch('touchEnd', jump)
   assert.equal(await page.locator('.down').getAttribute('data-key'), 'right')
   await touch('touchEnd', right)
-  await page.evaluate(() => {
-    for (let i = 0; i < 6; i++) window.advance()
-  })
+  await steps(6)
   assert.equal(await page.locator('.down').count(), 0)
   assert.equal(await page.locator('#counter').textContent(), '1/100')
   await page.keyboard.press('r')

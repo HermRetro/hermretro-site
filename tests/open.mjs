@@ -18,10 +18,21 @@ after(async () => {
 
 const { common } = releaseHeaders('dist')
 export async function openSite(t, width, height, options = {}) {
-  const { dpr = 1, controlTime, touch = false, userAgent, reduce, path = '', prepare } = options
+  const {
+    dpr = 1,
+    controlTime,
+    touch = false,
+    userAgent,
+    reduce,
+    path = '',
+    prepare,
+    scripts,
+    broken,
+  } = options
   const page = await browser.newPage({
     viewport: { width, height },
     userAgent,
+    javaScriptEnabled: scripts,
     deviceScaleFactor: dpr,
     hasTouch: touch,
     isMobile: touch && browser.browserType() !== firefox,
@@ -34,7 +45,9 @@ export async function openSite(t, width, height, options = {}) {
   })
   t.after(async () => {
     await page.close()
-    assert.deepEqual(errors, [])
+    // A page that a test breaks on purpose has to say so.
+    if (broken) assert.notEqual(errors.length, 0)
+    else assert.deepEqual(errors, [])
   })
   // Serve the production bundle directly from disk, with all external requests blocked.
   await page.route(/^https?:/, async (route) => {
@@ -53,7 +66,8 @@ export async function openSite(t, width, height, options = {}) {
   if (controlTime) await controlClock(page)
   await prepare?.(page)
   await page.goto(site + path)
-  await page.evaluate(() => document.fonts.ready)
+  // Firefox never answers a wait on a page that may not run scripts.
+  if (scripts !== false) await page.evaluate(() => document.fonts.ready)
   assert.deepEqual(errors, [])
   return page
 }
