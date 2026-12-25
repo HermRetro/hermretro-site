@@ -45,9 +45,8 @@ export async function openSite(t, width, height, options = {}) {
   })
   t.after(async () => {
     await page.close()
-    // A page that a test breaks on purpose has to say so.
-    if (broken) assert.notEqual(errors.length, 0)
-    else assert.deepEqual(errors, [])
+    // A page that a test breaks on purpose may complain. Firefox does not, others do.
+    if (!broken) assert.deepEqual(errors, [])
   })
   // Serve the production bundle directly from disk, with all external requests blocked.
   await page.route(/^https?:/, async (route) => {
