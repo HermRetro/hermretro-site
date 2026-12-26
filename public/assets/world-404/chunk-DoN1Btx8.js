@@ -1,1 +1,0 @@
-function e(e,t){let n=e.map(({id:e,x:n})=>({id:e,x:n,...t[e]}));return(e,t)=>{for(let{id:r,x:i,radius:a,draw:o}of n){if(i+a<t.left||i-a>=t.right)continue;let n=t.ground(i);n+60<t.top||n-200>t.bottom||o(e,t,i,n,t.layer===`live`&&t.done(r))}}}export{e as t};
