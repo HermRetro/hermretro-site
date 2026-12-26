@@ -8,10 +8,10 @@
     <title>World 4-04</title>
     <link rel="icon" href="/assets/world-404/asset-CVCuk7iM.png" />
     <style>body{color:#fff6d9;text-align:center;background:#101939;margin:0;font:700 1rem system-ui,sans-serif}main{isolation:isolate;background:radial-gradient(circle at 1px 1px,#34468a 1px,#0000 1.5px) 0 100%/5svh 5svh;place-content:start center;min-height:100svh;display:grid;position:relative;overflow:hidden}#fallback{animation:.3s 1.5s backwards waited}@keyframes waited{0%{opacity:0}}@media (scripting:none){#fallback{animation:none}}img{z-index:-1;object-fit:cover;object-position:50% bottom;width:100%;height:100%;image-rendering:pixelated;position:absolute;bottom:0;left:50%;transform:translate(-50%)}#fallback h1{text-shadow:0 4px #131735;margin:8svh 0 1.5rem;font-size:clamp(1.3rem,4vw,2rem)}#fallback span{text-shadow:0 .05em #131735;color:#ffcf8d;font:900 clamp(4rem,16svh,10rem)/1 monospace;display:block}#fallback a{color:#241d36;background:#ffce85;border-radius:3px;justify-self:center;margin-bottom:2rem;padding:1rem 1.5rem;text-decoration:none;box-shadow:0 4px #82564e,0 7px #11142e}@media (height<=520px){#fallback h1{margin:4svh 0 .6rem;font-size:1.2rem}#fallback span{font-size:16svh}#fallback a{padding:.7rem 1rem}}a:focus-visible{outline-offset:8px;outline:3px solid #fff6d9}</style>
-    <script type="module" crossorigin src="/assets/world-404/entry-CyYlcr7A.js"></script>
+    <script type="module" crossorigin src="/assets/world-404/entry-BVKx4iYB.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/world-404/chunk-Bi-D_2cA.js">
-    <link rel="modulepreload" crossorigin href="/assets/world-404/chunk-BvicS9QD.js">
-    <link rel="stylesheet" crossorigin href="/assets/world-404/asset-YfN7YhrB.css">
+    <link rel="modulepreload" crossorigin href="/assets/world-404/chunk-Do5F9ZEC.js">
+    <link rel="stylesheet" crossorigin href="/assets/world-404/asset-Dig8_dmv.css">
   </head>
   <body>
     <main id="fallback">
@@ -32,15 +32,6 @@
             />
           </svg>
         </button>
-        <div id="score" aria-live="polite">
-          <svg viewBox="0 0 12 16">
-            <path fill="#b97834" d="M4 0h4v1h2v2h1v2h1v6h-1v2h-1v2H8v1H4v-1H2v-2H1v-2H0V5h1V3h1V1h2Z" />
-            <path fill="#ffce56" d="M4 1h3v1h2v2h1v8H9v2H7v1H4v-1H3v-2H2V4h1V2h1Z" />
-            <path fill="#fff4b3" d="M3 4h1v7H3z" />
-            <path fill="#c2893d" d="M6 4h1v8H6z" />
-          </svg>
-          <div id="counter">0/100</div>
-        </div>
         <button id="pause" aria-label="Pause" title="Pause (Esc)">
           <svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z" /></svg>
         </button>
@@ -95,8 +86,69 @@
         </div>
         <div id="stats"></div>
         <div id="choices">
-          <button id="resume">Continue</button><button id="again">Start over</button>
+          <button id="resume">Continue</button>
+          <button id="field" aria-label="Field notes" hidden>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path fill="#fff0bb" d="M2 2h11v12H2z" />
+              <path fill="#a5534b" d="M2 2h3v12H2zM9 1h2v6l-1-1-1 1z" />
+              <path fill="#724957" d="M7 9h5v1H7zm0 2h4v1H7z" />
+            </svg>
+            <span>Field notes</span>
+          </button>
+          <button id="again">Start over</button>
         </div>
+        <section id="notebook" aria-labelledby="field-title" hidden>
+          <header>
+            <button id="field-back" data-note="back"></button>
+            <h2 id="field-title" data-note="title"></h2>
+            <button id="field-action" data-note="save"></button>
+          </header>
+          <div id="spread">
+            <div id="field-left">
+              <div id="field-map">
+                <canvas id="pin-map" role="application" tabindex="0"></canvas>
+                <div id="map-tools">
+                  <button id="field-in" aria-label="Closer">+</button>
+                  <button id="field-out" aria-label="Farther">−</button>
+                  <button id="field-home" aria-label="Centre on pin">◎</button>
+                </div>
+              </div>
+              <div id="pad">
+                <canvas id="sketch" width="256" height="160" role="application" tabindex="0"></canvas>
+                <div id="pencils">
+                  <button data-pencil="1"></button>
+                  <button data-pencil="2"></button>
+                  <button data-pencil="3"></button>
+                  <button data-pencil="0"></button>
+                  <button id="undo" data-note="undo"></button>
+                </div>
+              </div>
+            </div>
+            <article id="field-page">
+              <div id="field-place"></div>
+              <div id="stamp"></div>
+              <canvas id="drawing" width="128" height="80" role="img"></canvas>
+              <div id="observation"></div>
+              <textarea id="field-text" rows="3" spellcheck="true" dir="auto"></textarea>
+              <div id="attachments">
+                <select id="clip"></select>
+                <button id="read-clip" data-note="read"></button>
+              </div>
+            </article>
+          </div>
+          <footer>
+            <div id="paging">
+              <button id="previous-pin" aria-label="Previous note">◀</button>
+              <span id="folio"></span>
+              <button id="next-pin" aria-label="Next note">▶</button>
+            </div>
+            <button id="move-pin" data-note="move"></button>
+            <button id="edit-pin" data-note="edit"></button>
+            <button id="thread" data-note="link"></button>
+            <button id="remove-pin" data-note="remove"></button>
+          </footer>
+          <p class="unseen" id="field-told" role="status"></p>
+        </section>
         <div id="leaves" hidden>
           <canvas id="paper" aria-hidden="true"></canvas>
           <p id="told" class="unseen" aria-live="polite"></p>

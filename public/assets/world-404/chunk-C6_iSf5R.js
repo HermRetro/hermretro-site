@@ -1,1 +1,0 @@
-import{t as e}from"./chunk-Bi-D_2cA.js";import{I as t,L as n,n as r,o as i,r as a,t as o}from"./chunk-CYNA_FMq.js";var s;function c(){return(c=e((()=>{t(),o(),s=i(n,{"prism-lens":{draw:r,radius:34},"prism-mirror":{draw:a,radius:110}})})))()}c();export{s as paint};
