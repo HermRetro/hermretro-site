@@ -134,7 +134,12 @@ export async function enterWorld(page) {
 
 export async function checkCampfires(page, origin, path) {
   const scene = page.locator('#scene')
-  const counter = page.locator('#counter')
+  // Check the trail and its fires. A field note can be saved anywhere.
+  const camp = () =>
+    page.evaluate(() => {
+      const { fires, seen } = JSON.parse(localStorage.getItem('hermretro.world404.camp.v2'))
+      return { fires, seen }
+    })
   await page.goto(origin + path)
   await enterWorld(page)
   const start = await page.locator('#avatar').boundingBox()
@@ -143,7 +148,7 @@ export async function checkCampfires(page, origin, path) {
     assert.equal(await scene.getAttribute('data-region'), 'Sunset Lake')
     assert.equal(await page.locator('#scene.playing').count(), 0)
     assert.deepEqual(await page.locator('#avatar').boundingBox(), start)
-    assert.equal(await counter.textContent(), saved)
+    assert.deepEqual(await camp(), saved)
     assert.ok(await page.locator('#journal').isHidden())
   }
   // The road west leads past the cabin to the first campfire in the pines.
@@ -154,13 +159,13 @@ export async function checkCampfires(page, origin, path) {
       for (let i = 0; i < 21; i++) await window.advance(250)
     })
     assert.equal(await scene.getAttribute('data-region'), 'Whispering Pines')
-    const atFire = await counter.textContent()
-    assert.notEqual(atFire, '0/100')
+    const atFire = await camp()
+    assert.equal(atFire.fires.length, 2)
     await page.evaluate(async () => {
       for (let i = 0; i < 4; i++) await window.advance(250)
     })
     await page.keyboard.up('a')
-    assert.notEqual(await counter.textContent(), atFire)
+    assert.deepEqual(await camp(), atFire, 'walking past the fire must not save the next stretch')
     return atFire
   }
   const saved = await walk()
@@ -189,5 +194,5 @@ export async function checkCampfires(page, origin, path) {
   await page.locator('#again').click()
   await page.reload()
   await enterWorld(page)
-  assert.equal(await counter.textContent(), '0/100')
+  assert.equal((await camp()).fires.length, 1)
 }
