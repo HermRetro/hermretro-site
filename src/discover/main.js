@@ -3,10 +3,10 @@ import { catalogue } from './catalogue.js'
 import { bookmark, genreLink, watchSaved } from './cards.js'
 import { browse } from './browse.js'
 
-function revalidate({ games, revision }, update) {
+function revalidate({ games, revision, page = 0 }, update) {
   // Keep the cards and pending artwork for unchanged games. Details always load a
   // single listing separately, so a refresh never replaces a running cartridge.
-  let loading = false
+  let pending
   let delay = 30_000
   let timer
   function schedule() {
@@ -15,14 +15,20 @@ function revalidate({ games, revision }, update) {
   }
   async function refresh() {
     clearTimeout(timer)
-    if (document.hidden || loading) return
-    loading = true
-    delay = Math.min(240_000, delay * 2)
+    if (document.hidden || pending) return
+    await read(page, true)
+  }
+  async function read(target, background) {
+    clearTimeout(timer)
+    const task = { target, background }
+    pending = task
+    if (background) delay = Math.min(240_000, delay * 2)
     try {
-      const next = await catalogue(null, revision)
-      if (!next) return
+      const next = await catalogue(null, background ? revision : '', target)
+      if (pending !== task || !next) return
       delay = 30_000
       revision = next.revision
+      page = next.page ?? 0
       const previous = new Map(games.map((game) => [game.id, game]))
       games = next.games.map((game) => {
         const old = previous.get(game.id)
@@ -34,12 +40,17 @@ function revalidate({ games, revision }, update) {
           ? old
           : game
       })
-      update(games, next.batchCovers)
+      pending = undefined
+      update({ ...next, games })
     } catch {
-      // Keep the last successful list through a temporary outage.
+      if (!background && pending === task) {
+        $('#state').textContent = 'Discover unavailable'
+        $('#state').hidden = false
+        $('#reload').hidden = false
+      }
     } finally {
-      loading = false
-      schedule()
+      if (pending === task) pending = undefined
+      if (!pending) schedule()
     }
   }
   // Some browsers focus the window as the first control receives focus on load.
@@ -59,6 +70,24 @@ function revalidate({ games, revision }, update) {
     if (event.persisted) void refresh()
   })
   schedule()
+  return (target) => {
+    // A full snapshot serves every sort and filter locally. While a full
+    // index is in flight, typing never starts another network request.
+    if (!page || page === target) {
+      if (pending && !pending.background) {
+        pending = undefined
+        schedule()
+      }
+      return true
+    }
+    if (pending?.target !== target) void read(target, false)
+    return false
+  }
+}
+
+function initialPage(params) {
+  if (params.has('q') || params.has('genre') || params.has('tab') || params.has('sort')) return 0
+  return Math.max(1, Math.min(1000, parseInt(params.get('page'), 10) || 1))
 }
 
 async function init() {
@@ -88,9 +117,9 @@ async function init() {
       // Capture searches typed while the first catalogue request is in flight.
       $('#search').oninput = (event) =>
         history.replaceState(null, '', '?q=' + encodeURIComponent(event.currentTarget.value))
-      const snapshot = await catalogue()
-      const update = browse(snapshot)
-      revalidate(snapshot, update)
+      const snapshot = await catalogue(null, '', initialPage(url.searchParams))
+      const usePage = revalidate(snapshot, (next) => update(next))
+      const update = browse(snapshot, usePage)
     } else {
       const [snapshot, { detail }] = await Promise.all([catalogue(id), import('./detail.js')])
       const game = snapshot.games.find((item) => item.id === id)
@@ -98,7 +127,7 @@ async function init() {
         state.textContent = 'Game unavailable'
         return
       }
-      detail(game)
+      detail(game, snapshot.batchArtwork)
       watchSaved(() => {})
       $('#category').href = genreLink(game.genre)
       $('#detail .actions').append(bookmark(game, () => {}))

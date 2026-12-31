@@ -49,26 +49,55 @@ export function cartridge(module, bytes, rate = 48000) {
 // These cartridges are single-player, with no link cable attached.
 export const linkCable = { serialCallback() {} }
 
-let pending
+function loadScript() {
+  return new Promise((resolve, reject) => {
+    window['emulator'] = linkCable
+    const script = document.createElement('script')
+    script.src = '/player/binjgb.js'
+    const failed = () => {
+      script.remove()
+      reject(Error('Player unavailable'))
+    }
+    script.onload = () => {
+      const init = window['Binjgb']
+      if (typeof init === 'function') resolve(init)
+      else failed()
+    }
+    script.onerror = failed
+    document.head.append(script)
+  })
+}
+
+async function loadBinary(signal) {
+  const response = await fetch('/player/binjgb.wasm', { signal })
+  if (!response.ok) throw Error('Player unavailable')
+  // Binjgb rejects a second, internal promise if given a truncated file or HTML fallback.
+  const bytes = await response.arrayBuffer()
+  if (!WebAssembly.validate(bytes)) throw Error('Player unavailable')
+  return bytes
+}
+
+// The core is shared across cartridges. A retry after a failed WASM fetch
+// can still use the first script, even if it hasn't finished loading.
+let initializer, pending
 export function loadCore() {
-  if (!pending)
-    pending = new Promise((resolve, reject) => {
-      window['emulator'] = linkCable
-      const script = document.createElement('script')
-      script.src = '/player/binjgb.js'
-      script.onload = () => {
-        const init = window['Binjgb']
-        if (!init) return reject(Error('Player unavailable'))
-        resolve(init({ locateFile: (file) => '/player/' + file }))
-      }
-      script.onerror = () => reject(Error('Player unavailable'))
-      document.head.append(script)
-    }).catch((error) => {
-      pending = null
+  if (!pending) {
+    const controller = new AbortController()
+    initializer ??= loadScript().catch((error) => {
+      initializer = null
       throw error
     })
+    pending = Promise.all([initializer, loadBinary(controller.signal)])
+      .then(([init, wasmBinary]) => init({ wasmBinary }))
+      .catch((error) => {
+        controller.abort()
+        pending = null
+        throw error
+      })
+  }
   return pending
 }
+
 export async function loadGame(slug, signal) {
   const [module, response] = await Promise.all([loadCore(), fetch('/roms/' + slug + '.gbc', { signal })])
   if (!response.ok) throw Error('Cartridge unavailable')

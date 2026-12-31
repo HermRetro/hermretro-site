@@ -175,10 +175,17 @@ search, sort, genre and current page when possible. A running game stays on its 
 When advertised, the grid groups up to eight visible cover requests and verifies each digest. A matching
 `?since=<revision>` response leaves the grid untouched. Game links use
 `/discover/?game=<github-repository-id>` and request just that listing with `?game=<id>`.
-Older servers can still return the full index. The tab keeps up to 32 small verified images
+For an unfiltered grid the client requests a 20-card page and genre totals. Small catalogues and
+older servers still return the compact index. Filtered views, Saved and Explore load that index
+on demand in one response when supported, falling back to up to three parts at a time under
+one revision. Search terms stay in the browser.
+When a listing advertises gallery batching, its cover and screenshots share one request.
+An overloaded server can delay the whole artwork queue with `Retry-After`. The current document
+keeps up to 1 MiB of recently used encoded artwork. The tab keeps up to 32 small verified images
 in session storage and checks their hashes again before reuse. The browser requests files by approved digest
 and checks it before display, play or download. The catalogue and game files are independent of a website
 release. No creator code is loaded. The same emulator serves the home page and Discover.
+Play starts its script and WebAssembly fetch together. A download alone loads neither.
 
 Before promoting a website release, verify the catalogue and report endpoints under the live origin and confirm
 one reviewed game opens by its permanent link on mobile and desktop. The isolated test suite intercepts

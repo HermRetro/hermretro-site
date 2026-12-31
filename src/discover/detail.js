@@ -124,12 +124,12 @@ function setupPlayer(game) {
   }
 }
 
-function gallery(game) {
+function gallery(game, batch) {
   $('#shell').src = shell
   const zoom = $('#zoom')
   zoom.onclick = () => zoom.close()
   const signal = new AbortController().signal
-  artwork($('#cover'), game.id, game.cover, signal)
+  artwork($('#cover'), game.id, game.cover, signal, batch)
   game.screenshots.forEach(async (asset, i) => {
     const button = document.createElement('button')
     const image = new Image(160, 144)
@@ -138,7 +138,7 @@ function gallery(game) {
     button.setAttribute('aria-label', 'View screenshot ' + (i + 1))
     button.append(image)
     $('#gallery').append(button)
-    if (!(await artwork(image, game.id, asset, signal))) return
+    if (!(await artwork(image, game.id, asset, signal, batch))) return
     button.disabled = false
     button.onclick = () => {
       $('#zoom img').src = image.src
@@ -171,7 +171,7 @@ function reporting(id) {
   }
 }
 
-export function detail(game) {
+export function detail(game, batchArtwork) {
   document.title = game.title + ' – HermRetro Discover'
   $('#title').textContent = game.title
   $('#description').textContent = game.description
@@ -185,7 +185,7 @@ export function detail(game) {
   $('details').hidden = !game.changelog.trim()
   $('#changes').textContent = game.changelog
   $('#detail').hidden = false
-  gallery(game)
+  gallery(game, batchArtwork ? 'gallery' : false)
   setupPlayer(game)
   reporting(game.id)
 }

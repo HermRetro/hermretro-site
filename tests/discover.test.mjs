@@ -78,6 +78,8 @@ async function open(t, width = 1280, height = 800, site = origin) {
     data: { format: 1, games },
     requests: [],
     queries: [],
+    batches: [],
+    badSlots: new Set(),
     reports: [],
     bad: new Set(),
     status: 200,
@@ -101,6 +103,14 @@ async function open(t, width = 1280, height = 800, site = origin) {
       api.queries.push(url.search)
       const id = url.searchParams.get('game')
       let json = api.data
+      if (api.paged && !id) {
+        const n = Number(url.searchParams.get('page'))
+        const offset = n ? (n - 1) * 20 : Number(url.searchParams.get('offset'))
+        const total = json.games.length
+        json = { ...json, total, games: json.games.slice(offset, offset + (n ? 20 : 2000)) }
+        if (n) Object.assign(json, { page: n, genres: { Arcade: total } })
+        if (!n && api.holdIndex) await api.holdIndex
+      }
       if (id && !api.legacy) json = { ...json, games: json.games.filter((g) => g.id === id) }
       if (json.revision && url.searchParams.get('since') === json.revision)
         json = { format: 1, revision: json.revision, unchanged: true }
@@ -109,6 +119,25 @@ async function open(t, width = 1280, height = 800, site = origin) {
     if (url.pathname === '/reports') {
       api.reports.push(request.postDataJSON())
       return route.fulfill({ headers, status: api.status, json: {} })
+    }
+    if (url.pathname === '/covers') {
+      const keys = url.searchParams.get('files').split(',')
+      api.batches.push({ game: url.searchParams.get('game'), keys })
+      if (api.retryAfter) {
+        headers['Access-Control-Expose-Headers'] = 'Retry-After'
+        headers['Retry-After'] = api.retryAfter
+        return route.fulfill({ headers, status: 429 })
+      }
+      const body = Buffer.concat(
+        keys.flatMap((key) => {
+          const digest = api.badSlots.has(key) ? games[1].cover.sha256 : key.split(':')[1]
+          const data = files.get(digest)
+          const size = Buffer.alloc(4)
+          size.writeUInt32BE(data.length)
+          return [size, data]
+        }),
+      )
+      return route.fulfill({ headers, body })
     }
     const hash = url.pathname.split('/').at(-1)
     if (hash === rom.sha256 && api.hold) await api.hold
@@ -337,15 +366,69 @@ test('Filter, sort, paginate and return to the same results', async (t) => {
   assert.equal(await page.locator('#grid a').count(), 1)
 })
 
-test('All 342 compact listings are reachable in order with at most 20 cards at a time', async (t) => {
-  const { page, api } = await open(t)
-  const cards = Array.from({ length: 342 }, (_, i) => ({
+function compactCards(length) {
+  return Array.from({ length }, (_, i) => ({
     id: String(i + 1),
     title: 'Game ' + (i + 1),
     repository: 'studio/game-' + (i + 1),
     genre: 'Arcade',
     cover: games[i % 5].cover,
   }))
+}
+
+test('One request opens a 20,000 game shelf, then local search uses a single consistent index', async (t) => {
+  const { page, api } = await open(t)
+  api.paged = true
+  api.data = { format: 1, revision: 'a'.repeat(64), games: compactCards(20000), batchCovers: true }
+  await page.goto(origin + '/discover/')
+  await page.locator('#grid strong').first().waitFor()
+  assert.equal(await page.locator('#count').textContent(), '20000 games')
+  assert.equal(await page.locator('#grid strong').count(), 20)
+  assert.deepEqual(api.queries, ['?view=cards&offset=0&page=1'])
+  await page.locator('#numbers [data-page="1000"]').click()
+  await page.getByText('Game 20000', { exact: true }).waitFor()
+  assert.equal(api.queries.length, 2)
+  assert.equal(await page.locator('#grid strong').first().textContent(), 'Game 19981')
+  const hold = Promise.withResolvers()
+  api.holdIndex = hold.promise
+  await page.locator('#search').fill('Game')
+  await page.locator('#search').fill('Game 17239')
+  hold.resolve()
+  await page.getByText('Game 17239', { exact: true }).waitFor()
+  assert.equal(await page.locator('#grid strong').count(), 1)
+  assert.equal(api.queries.length, 12)
+  assert.ok(api.queries.slice(3).every((q) => q.endsWith('&revision=' + api.data.revision)))
+  await page.locator('#search').fill('Game 18011')
+  assert.equal(await page.locator('#grid strong').textContent(), 'Game 18011')
+  assert.equal(api.queries.length, 12)
+})
+
+test('Returning to the original shelf discards a late search index', async (t) => {
+  const { page, api } = await open(t, 390)
+  api.paged = true
+  api.data = { format: 1, revision: 'c'.repeat(64), games: compactCards(342) }
+  await page.goto(origin + '/discover/?page=18')
+  await page.getByText('Game 342', { exact: true }).waitFor()
+  assert.equal(await page.locator('#grid strong').count(), 2)
+  const hold = Promise.withResolvers()
+  api.holdIndex = hold.promise
+  const requested = page.waitForRequest((r) => r.url().endsWith('?view=cards&offset=0&index=1'))
+  await page.locator('#search').fill('Game 202')
+  await requested
+  await page.locator('#search').fill('')
+  await page.getByText('Game 1', { exact: true }).waitFor()
+  const late = page.waitForResponse((r) => r.url().endsWith('?view=cards&offset=0&index=1'))
+  hold.resolve()
+  await (await late).finished()
+  await page.locator('#next').click()
+  await page.getByText('Game 21', { exact: true }).waitFor()
+  assert.ok(api.queries.at(-1).endsWith('&page=2'))
+  await fits(page)
+})
+
+test('All 342 compact listings are reachable in order with at most 20 cards at a time', async (t) => {
+  const { page, api } = await open(t)
+  const cards = compactCards(342)
   api.data = { format: 1, revision: 'c'.repeat(64), total: cards.length, games: [...cards].reverse() }
   await page.goto(origin + '/discover/')
   await page.locator('#pages button[data-page="18"]').click()
@@ -368,7 +451,7 @@ test('All 342 compact listings are reachable in order with at most 20 cards at a
     pages.flat(),
     cards.map((game) => game.title),
   )
-  assert.deepEqual(api.queries, ['?view=cards&offset=0'])
+  assert.deepEqual(api.queries, ['?view=cards&offset=0&page=1'])
   await page.locator('#search').fill('Game 108')
   assert.equal(await page.locator('#grid strong').textContent(), 'Game 108')
   assert.equal(new URL(page.url()).searchParams.has('page'), false)
@@ -673,7 +756,7 @@ test('Refresh keeps matching revisions and picks up a changed or removed list', 
     return (await done).json()
   }
   assert.deepEqual(await poll(), { format: 1, revision, unchanged: true })
-  assert.equal(api.queries.at(-1), '?since=' + revision + '&view=cards&offset=0')
+  assert.equal(api.queries.at(-1), '?since=' + revision + '&view=cards&offset=0&index=1')
   assert.equal(await page.locator('#grid strong').textContent(), games[0].title)
   api.data = { format: 1, games: [], revision: 'd'.repeat(64) }
   const reads = api.queries.length
@@ -682,7 +765,7 @@ test('Refresh keeps matching revisions and picks up a changed or removed list', 
   await poll(33_000)
   await page.waitForSelector('#grid a', { state: 'detached' })
   await poll()
-  assert.equal(api.queries.at(-1), '?since=' + api.data.revision + '&view=cards&offset=0')
+  assert.equal(api.queries.at(-1), '?since=' + api.data.revision + '&view=cards&offset=0&index=1')
 })
 
 test('Details request one game and reuse only verified artwork after navigation', async (t) => {
@@ -708,8 +791,7 @@ test('Details request one game and reuse only verified artwork after navigation'
   assert.equal(reads(), 2)
 })
 
-test('Blocked session storage leaves verified artwork usable', async (t) => {
-  const { page } = await open(t)
+async function blockSessionStorage(page) {
   await page.addInitScript(() =>
     Object.defineProperty(window, 'sessionStorage', {
       get() {
@@ -717,6 +799,11 @@ test('Blocked session storage leaves verified artwork usable', async (t) => {
       },
     }),
   )
+}
+
+test('Blocked session storage leaves verified artwork usable', async (t) => {
+  const { page } = await open(t)
+  await blockSessionStorage(page)
   await page.goto(origin + '/discover/?game=1')
   await page.waitForSelector('#cover[src]')
   await page.waitForSelector('#gallery button:enabled')
@@ -751,38 +838,130 @@ test('Compact cards retry visible artwork after a transient failure', async (t) 
   api.bad.clear()
   await page.clock.fastForward(2500)
   await page.waitForSelector('#grid img[src]:not(.missing)')
-  assert.equal(api.queries[0], '?view=cards&offset=0')
+  assert.equal(api.queries[0], '?view=cards&offset=0&page=1')
 })
 
 test('Grid batches only visible missing covers, verifies each and retries failed slots individually', async (t) => {
   const { page, api } = await open(t)
   api.data = { format: 1, games: games.slice(0, 5), batchCovers: true }
-  const batches = []
-  await page.route('https://discover.hermretro.com/covers?*', async (route) => {
-    const keys = new URL(route.request().url()).searchParams.get('files').split(',')
-    batches.push(keys)
-    const body = Buffer.concat(
-      keys.flatMap((key) => {
-        const [id, digest] = key.split(':')
-        const data = id === '1' ? files.get(games[1].cover.sha256) : files.get(digest)
-        const size = Buffer.alloc(4)
-        size.writeUInt32BE(data.length)
-        return [size, data]
-      }),
-    )
-    await route.fulfill({ headers: { 'Access-Control-Allow-Origin': origin }, body })
-  })
+  api.badSlots.add('1:' + games[0].cover.sha256)
   // The first uncached results after typing must still share a batch.
   await page.goto(origin + '/discover/?q=absent')
   await page.waitForSelector('#reset')
   await page.locator('#search').fill('')
   await page.waitForSelector('#grid a[href="?game=1"] img.missing')
   await page.waitForSelector('#grid a[href="?game=1"] img[src]')
-  assert.ok(batches.some((keys) => keys.length > 1))
-  assert.ok(batches.every((keys) => keys.length <= 8))
+  assert.ok(api.batches.some(({ keys }) => keys.length > 1))
+  assert.ok(api.batches.every(({ game, keys }) => !game && keys.length <= 8))
   assert.equal(await page.locator('#grid img[src]').count(), 5)
   assert.deepEqual(
     api.requests.filter((path) => path.startsWith('/assets/')),
     ['/assets/1/' + games[0].cover.sha256],
   )
+})
+
+test('Details batch only artwork for the requested game and isolate a corrupt screenshot', async (t) => {
+  const { page, api } = await open(t)
+  const game = { ...games[0], id: '123' }
+  const art = [game.cover, ...game.screenshots]
+  const bad = game.screenshots[1].sha256
+  api.data = { format: 1, games: [game], batchArtwork: true }
+  api.badSlots.add('123:' + bad)
+  await page.clock.install()
+  await page.goto(origin + '/discover/?game=123')
+  await page.waitForSelector('#gallery button:nth-child(2):disabled img.missing:not([src])')
+  await page.waitForSelector('#cover[src]')
+  await page.waitForFunction(() => document.querySelectorAll('#gallery button:enabled').length === 2)
+  assert.deepEqual(api.queries, ['?game=123'])
+  assert.deepEqual(api.batches, [{ game: '123', keys: art.map((asset) => '123:' + asset.sha256) }])
+  assert.deepEqual(api.requests, ['/catalogue.json', '/covers'])
+  await page.clock.fastForward(2500)
+  await page.waitForSelector('#gallery button:nth-child(2):enabled img[src]')
+  assert.deepEqual(api.requests, ['/catalogue.json', '/covers', '/assets/123/' + bad])
+  assert.deepEqual(
+    await page.locator('#cover, #gallery img').evaluateAll((images) => images.map((img) => img.src)),
+    art.map((asset) => 'data:image/png;base64,' + files.get(asset.sha256).toString('base64')),
+  )
+})
+
+test('Older Workers advertising only grid batches still serve individual gallery images', async (t) => {
+  const { page, api } = await open(t)
+  api.data.batchCovers = true
+  await page.goto(origin + '/discover/?game=1')
+  await page.waitForSelector('#cover[src]')
+  await page.waitForFunction(() => document.querySelectorAll('#gallery button:enabled').length === 3)
+  assert.deepEqual(api.batches, [])
+  assert.deepEqual(
+    api.requests.slice(1).sort(),
+    [games[0].cover, ...screenshots].map((asset) => '/assets/1/' + asset.sha256).sort(),
+  )
+})
+
+test('Rate-limited batches do not trigger individual retries for 20 visible covers', async (t) => {
+  const { page, api } = await open(t, 1280, 2000)
+  api.data = { format: 1, games: games.slice(0, 20), batchCovers: true }
+  api.retryAfter = '60'
+  await page.clock.install()
+  await page.goto(origin + '/discover/')
+  await page.waitForFunction(() => document.querySelectorAll('#grid img.missing').length === 20)
+  assert.equal(api.batches.length, 3)
+  assert.ok(api.batches.every(({ keys }) => keys.length <= 8))
+  assert.deepEqual(
+    api.batches.flatMap(({ keys }) => keys).sort(),
+    api.data.games.map((game) => game.id + ':' + game.cover.sha256).sort(),
+  )
+  // Advance beyond both normal retry windows, including jitter.
+  await page.clock.runFor(7700)
+  assert.deepEqual(api.requests, ['/catalogue.json', '/covers', '/covers', '/covers'])
+})
+
+test('Revisiting the first of eight pages reuses verified covers until their digests change', async (t) => {
+  const { page, api } = await open(t, 1280, 2000)
+  await blockSessionStorage(page)
+  // Keep all 160 entries well within the 1 MiB budget, even after base64 encoding.
+  const cards = compactCards(160).map((card) => ({ ...card, cover: games[4].cover }))
+  api.data = {
+    format: 1,
+    revision: 'a'.repeat(64),
+    total: cards.length,
+    games: cards,
+    batchCovers: true,
+  }
+  const loaded = () =>
+    page.waitForFunction(() => {
+      const images = [...document.querySelectorAll('#grid img')]
+      return images.length === 20 && images.every((img) => img.complete && img.naturalWidth === 160)
+    })
+  await page.goto(origin + '/discover/')
+  await loaded()
+  for (let i = 1; i < 8; i++) {
+    await page.locator('#next').click()
+    await loaded()
+  }
+  assert.deepEqual(
+    api.batches.flatMap(({ keys }) => keys).sort(),
+    cards.map((card) => card.id + ':' + card.cover.sha256).sort(),
+  )
+  const before = api.requests.length
+  await page.locator('#pages button[data-page="1"]').click()
+  await loaded()
+  assert.equal(api.requests.length, before)
+
+  const first = '#grid a[href="?game=1"] img'
+  const previous = await page.locator(first).getAttribute('src')
+  api.data.revision = 'b'.repeat(64)
+  cards[0] = { ...cards[0], cover: games[0].cover }
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'))
+    window.dispatchEvent(new Event('focus'))
+  })
+  await page.waitForFunction(
+    ([selector, src]) => {
+      const image = document.querySelector(selector)
+      return image?.naturalWidth === 160 && image.src !== src
+    },
+    [first, previous],
+  )
+  assert.deepEqual(api.requests.slice(before), ['/catalogue.json', '/covers'])
+  assert.deepEqual(api.batches.at(-1).keys, ['1:' + games[0].cover.sha256])
 })

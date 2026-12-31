@@ -101,7 +101,8 @@ function filters(changed) {
   return { selected, set, counts }
 }
 
-export function browse({ games, batchCovers = false }) {
+export function browse(snapshot, usePage) {
+  let { games, batchCovers = false } = snapshot
   const search = $('#search'),
     sort = $('#sort'),
     grid = $('#grid')
@@ -136,6 +137,14 @@ export function browse({ games, batchCovers = false }) {
     return url
   }
   function render() {
+    const query = search.value.trim().toLowerCase()
+    const selected = facets.selected()
+    const paged = snapshot.page !== undefined
+    if (paged) {
+      page = Math.max(1, Math.min(page, Math.ceil(snapshot.total / pageSize)))
+      const plain = tab === 'all' && !query && !selected.length && sort.value === 'title'
+      if (!usePage(plain ? page : 0)) return false
+    }
     $('#state').hidden = true
     $('#reload').hidden = true
     const focused = document.activeElement
@@ -172,52 +181,56 @@ export function browse({ games, batchCovers = false }) {
       explorer($('#explore'), games, links)
     } else {
       $('#headline').textContent = tab === 'saved' ? 'Saved' : 'Discover'
-      if (sortedBy !== sort.value) {
+      if (paged) {
+        sorted = games
+      } else if (sortedBy !== sort.value) {
         sortedBy = sort.value
         sorted = [...games].sort(compare[sortedBy])
       }
-      const query = search.value.trim().toLowerCase()
       const author = query.replace(/^@/, '')
-      const selected = facets.selected()
       const counts = new Map()
-      const matches = sorted.filter((game) => {
-        if (tab === 'saved' && !isSaved(game)) return false
-        if (
-          query &&
-          !game.title.toLowerCase().includes(query) &&
-          !game.creator.toLowerCase().includes(author)
-        )
-          return false
-        counts.set(game.genre, (counts.get(game.genre) || 0) + 1)
-        return !selected.length || selected.includes(game.genre)
-      })
-      facets.counts(counts)
-      $('#browse').classList.toggle('small', games.length <= 3 && !selected.length)
-      $('#count').textContent = matches.length
-        ? matches.length + (matches.length === 1 ? ' game' : ' games')
-        : 'No games found'
+      const matches = paged
+        ? games
+        : sorted.filter((game) => {
+            if (tab === 'saved' && !isSaved(game)) return false
+            if (
+              query &&
+              !game.title.toLowerCase().includes(query) &&
+              !game.creator.toLowerCase().includes(author)
+            )
+              return false
+            counts.set(game.genre, (counts.get(game.genre) || 0) + 1)
+            return !selected.length || selected.includes(game.genre)
+          })
+      const total = paged ? snapshot.total : matches.length
+      facets.counts(paged ? new Map(Object.entries(snapshot.genres)) : counts)
+      $('#browse').classList.toggle('small', !paged && games.length <= 3 && !selected.length)
+      $('#count').textContent = total ? total + (total === 1 ? ' game' : ' games') : 'No games found'
       $('#reset').hidden = !!matches.length || (!query && !selected.length)
-      page = Math.max(1, Math.min(page, Math.ceil(matches.length / pageSize)))
+      page = Math.max(1, Math.min(page, Math.ceil(total / pageSize)))
       grid.classList.toggle('list', layout === 'list')
       for (const button of all('[data-layout]'))
         button.setAttribute('aria-pressed', String(button.dataset.layout === layout))
-      matches.slice((page - 1) * pageSize, page * pageSize).forEach((game, i) => {
+      const visible = paged ? matches : matches.slice((page - 1) * pageSize, page * pageSize)
+      visible.forEach((game, i) => {
         const node = links.card(game)
         if (grid.children[i] !== node) grid.insertBefore(node, grid.children[i] ?? null)
       })
-      pages(page, matches.length, turn)
+      pages(page, total, turn)
     }
     pool.prune()
     if (focused instanceof HTMLElement && focused.isConnected && document.activeElement !== focused)
       focused.focus({ preventScroll: true })
     const url = current()
     if (url.href !== location.href) history.replaceState(history.state, '', url)
+    return true
   }
 
   function restore() {
     if (history.state?.y) window.scrollTo(0, history.state.y)
   }
   function load() {
+    turning = false
     const params = new URLSearchParams(location.search)
     tab = ['saved', 'explore'].includes(params.get('tab')) ? params.get('tab') : 'all'
     layout = params.get('layout') === 'list' ? 'list' : 'grid'
@@ -241,16 +254,21 @@ export function browse({ games, batchCovers = false }) {
     load()
   }
   function filter() {
+    turning = false
     page = 1
     if (tab === 'explore') return go('?q=' + encodeURIComponent(search.value))
     render()
     if ($('#browse').getBoundingClientRect().top < 0) $('#browse').scrollIntoView()
   }
-  function turn(n) {
-    page = n
-    render()
+  function focusPage() {
     $('#browse').scrollIntoView()
     grid.querySelector('a')?.focus({ preventScroll: true })
+  }
+  let turning = false
+  function turn(n) {
+    page = n
+    turning = render() === false
+    if (!turning) focusPage()
   }
   for (const button of all('[data-layout]')) {
     button.onclick = () => {
@@ -292,10 +310,12 @@ export function browse({ games, batchCovers = false }) {
   })
   window.addEventListener('popstate', load)
   load()
-  return (next, batch) => {
-    games = next
-    batchCovers = batch
+  return (next) => {
+    snapshot = next
+    games = next.games
+    batchCovers = next.batchCovers
     sortedBy = null
-    render()
+    if (render() && turning) focusPage()
+    turning = false
   }
 }
