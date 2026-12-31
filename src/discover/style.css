@@ -1,57 +1,31 @@
+@import './market.css';
 #discover {
   --blue: var(--gold);
+  --cream: #fff4dc;
   --hr: HR, monospace;
-  --line: #414966;
+  --line: #384566;
   --muted: #b9c0da;
-  --panel: #1b2341;
+  --panel: #192341;
+  --ink: #0d132c;
+  --bar-height: clamp(64px, 5.3vw, 82px);
   min-height: 100svh;
-  background: #10162e;
-  padding-bottom: max(48px, env(safe-area-inset-bottom));
+  background: var(--ink);
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
 }
-.wrap,
-header nav,
-#headline {
-  width: min(1120px, 90%);
-  margin-inline: auto;
-}
-header {
-  background: #111938 url('/sunset.png') center top / max(1280px, 100%) auto no-repeat;
-  image-rendering: pixelated;
-  height: clamp(320px, 25vw, 410px);
-}
-header:has(#headline[hidden]) {
-  height: auto;
-  background: linear-gradient(#111938, #10162e), #111938;
-  border-bottom: 1px solid var(--line);
-}
-header nav,
-.actions,
-.filters,
-.secondary,
-#back,
-#github,
-.byline,
-#pages,
-footer {
+#discover :is(.actions, .secondary, #back, #github, .byline, footer) {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-header nav,
-footer {
+#discover footer {
   justify-content: space-between;
 }
-header nav {
-  height: 84px;
-  padding-top: env(safe-area-inset-top);
+#back {
+  width: fit-content;
+  margin: 14px 0;
 }
-#headline {
-  margin-block: 28px 0;
-  font:
-    normal clamp(52px, 6vw, 84px)/1 HR,
-    monospace;
-  text-transform: uppercase;
-  text-shadow: 0 6px #151a38;
+#state {
+  margin-top: 26px;
 }
 #discover svg {
   width: 1.25em;
@@ -61,22 +35,6 @@ header nav {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-#browse {
-  scroll-margin-top: 20px;
-}
-.filters {
-  padding-top: 24px;
-}
-.filters label {
-  position: relative;
-  flex: 1;
-}
-.filters svg {
-  position: absolute;
-  top: 15px;
-  left: 16px;
-  color: var(--muted);
 }
 input,
 select,
@@ -97,13 +55,6 @@ input,
 textarea {
   width: 100%;
 }
-input {
-  padding-left: 48px;
-}
-select {
-  min-width: 165px;
-  cursor: pointer;
-}
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
@@ -111,27 +62,6 @@ summary:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
-#count,
-#state {
-  color: var(--muted);
-  margin: 26px 0 18px;
-}
-#count {
-  font:
-    normal 21px HR,
-    monospace;
-  text-transform: uppercase;
-}
-#grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 34px 22px;
-}
-#grid a {
-  display: block;
-  overflow-wrap: anywhere;
-}
-#grid img,
 #gallery img,
 #zoom img {
   display: block;
@@ -150,16 +80,6 @@ summary:focus-visible {
   font-size: 14px;
   text-align: center;
 }
-#grid strong {
-  display: block;
-  font-size: 19px;
-  margin: 14px 0 4px;
-}
-#grid span {
-  font-size: 15px;
-  color: var(--muted);
-}
-#grid a:hover strong,
 #creator,
 #back:hover,
 #github:hover,
@@ -168,17 +88,8 @@ summary:focus-visible {
 summary:hover {
   color: var(--gold);
 }
-#grid a:hover img,
 #gallery button:enabled:hover img {
   outline: 3px solid var(--gold);
-}
-#pages {
-  justify-content: center;
-  margin-top: 44px;
-  gap: 18px;
-}
-#pages button {
-  min-width: 108px;
 }
 #pages button:disabled,
 #save:disabled,
@@ -196,7 +107,7 @@ summary:hover {
   grid-template-columns: min(30%, 270px) minmax(0, 1fr);
   align-items: center;
   gap: 6%;
-  margin-block: 56px;
+  margin-block: 28px 46px;
 }
 .cart {
   filter: drop-shadow(0 10px 6px #080d23);
@@ -319,34 +230,7 @@ textarea {
   overflow: hidden;
   padding-inline: 27%;
 }
-@media (min-width: 1640px) {
-  header:has(#headline:not([hidden])) {
-    background-image:
-      linear-gradient(to right, #10162e, transparent 14%, transparent 86%, #10162e), url('/sunset.png');
-    background-size: 1640px auto;
-    background-color: #10162e;
-  }
-}
-@media (max-width: 1000px) {
-  #grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 @media (max-width: 760px) {
-  #grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .filters {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .filters label {
-    flex-basis: 100%;
-  }
-  .filters select {
-    flex: 1;
-    min-width: 0;
-  }
   .overview {
     margin-block: 32px;
     gap: 24px;
@@ -361,36 +245,6 @@ textarea {
   }
 }
 @media (max-width: 600px) {
-  header {
-    height: 224px;
-    background-size: 896px auto;
-    background-position: 51% top;
-  }
-  header nav {
-    height: 62px;
-  }
-  #headline {
-    font-size: 40px;
-    margin-top: 2px;
-    text-shadow: 0 4px #151a38;
-  }
-  .brand {
-    font-size: 23px;
-  }
-  #grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 14px;
-  }
-  #grid strong {
-    font-size: 16px;
-    margin-top: 11px;
-  }
-  #grid span {
-    font-size: 14px;
-  }
-  #count {
-    margin: 20px 0 12px;
-  }
   .overview {
     display: block;
     text-align: center;
@@ -536,5 +390,27 @@ textarea {
   #player.expanded [data-key='select'] {
     left: 35%;
     top: 86%;
+  }
+}
+
+#category:hover {
+  color: var(--gold);
+}
+#detail .actions {
+  flex-wrap: wrap;
+}
+#detail .bookmark {
+  width: 44px;
+  height: 48px;
+}
+@media (max-width: 380px) {
+  #detail .actions :is(.secondary, .action) {
+    font-size: 15px;
+    padding: 0 8px;
+    min-width: 0;
+    gap: 5px;
+  }
+  #detail .bookmark {
+    width: 32px;
   }
 }

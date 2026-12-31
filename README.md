@@ -163,6 +163,13 @@ serves a snapshot on loopback. It tests search, gallery, playback, keyboard, ful
 the downloaded ROM. The normal release build and browser checks stay independent of the service.
 
 When enabled, the static `/discover/` page reads the public index at `https://discover.hermretro.com/catalogue.json`.
+All games shows up to 20 results per page. With three games or fewer it expands the covers and
+omits the genre sidebar unless a genre is active. Larger catalogues get genre counts, a phone filter
+dialog and numbered pages when needed. Search, genre, order, layout and page travel with the URL.
+Saved uses repository IDs in local storage and only shows games still in the public index.
+Explore loads its illustrations on demand. Each feature must still match the repository ID, name,
+title and cover digest in `src/discover/explore.js`. Other games appear in genre rows.
+
 The gallery checks again on return. While visible it starts at 30–36 seconds and doubles the interval after unchanged or failed reads, up to 240–288 seconds. A refresh retains the
 search, sort, genre and current page when possible. A running game stays on its original version.
 When advertised, the grid groups up to eight visible cover requests and verifies each digest. A matching

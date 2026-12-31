@@ -1,0 +1,552 @@
+html:has(#discover) {
+  scroll-padding-top: 0;
+}
+.wrap,
+header nav,
+#headline {
+  width: min(1480px, 94%);
+  margin-inline: auto;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--ink);
+  box-shadow: 0 1px var(--line);
+}
+header nav,
+header a,
+.search,
+.line,
+.toolbar,
+#choices label,
+#pages,
+#numbers {
+  display: flex;
+  align-items: center;
+}
+header nav {
+  gap: clamp(18px, 2.9vw, 46px);
+  height: var(--bar-height);
+  font-size: clamp(14px, 1.3vw, 19px);
+  font-weight: 700;
+}
+header a {
+  gap: 0.5em;
+  white-space: nowrap;
+  height: 100%;
+}
+header .brand {
+  font-size: clamp(20px, 2.35vw, 37px);
+  gap: 0;
+}
+header a[aria-current] {
+  box-shadow: inset 0 -3px var(--gold);
+}
+header a:hover,
+.creator:hover,
+.game-card a:hover,
+.bookmark:hover,
+#choices label:has(:checked),
+.see,
+#clear-genres {
+  color: var(--gold);
+}
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 44%;
+  margin-left: auto;
+  min-width: 0;
+}
+.search svg {
+  position: absolute;
+  left: 0.85em;
+  color: var(--muted);
+}
+.search input {
+  padding: 0 1em 0 2.65em;
+  min-height: clamp(40px, 3.25vw, 50px);
+  font-weight: 530;
+}
+.banner {
+  display: flex;
+  align-items: center;
+  background:
+    linear-gradient(transparent 86%, var(--ink)),
+    url('/sunset.png') center 38% / cover;
+  image-rendering: pixelated;
+  height: clamp(100px, 12vw, 185px);
+}
+.banner:has(+ .wrap .small) {
+  height: clamp(124px, 19.8vw, 320px);
+  background-position: center 86%;
+}
+#headline {
+  margin-block: 0;
+  padding-left: 2%;
+  font: normal clamp(40px, 5.6vw, 88px)/1 var(--hr);
+  text-transform: uppercase;
+  text-shadow: 0.06em 0.09em #11142b;
+}
+#browse,
+#explore {
+  margin-top: clamp(16px, 2.1vw, 34px);
+}
+#browse {
+  display: grid;
+  grid-template-columns: 18% minmax(0, 1fr);
+  gap: 2.4vw;
+  align-items: start;
+  scroll-margin-top: calc(var(--bar-height) + 10px);
+}
+#explore.small .collection {
+  width: min(92%, 1140px);
+  margin-inline: auto;
+}
+#browse.small {
+  display: block;
+  width: min(92%, 1140px);
+  margin-inline: auto;
+}
+#browse.small :is(aside, #filters-open) {
+  display: none;
+}
+#browse aside {
+  position: sticky;
+  top: calc(var(--bar-height) + 12px);
+  max-height: calc(100dvh - var(--bar-height) - 76px);
+  overflow: auto;
+  padding-right: 1.6vw;
+  border-right: 1px solid var(--line);
+}
+#discover :is(.line, .toolbar) {
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+}
+#discover :is(.line, .toolbar) h2 {
+  font-size: clamp(19px, 2vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+#choices {
+  margin-top: 10px;
+}
+#choices label {
+  gap: 0.55em;
+  min-height: clamp(34px, 3.1vw, 48px);
+  cursor: pointer;
+  font-size: clamp(13px, 1.28vw, 19px);
+}
+#choices input {
+  min-height: 0;
+  width: 1.08em;
+  height: 1.08em;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: inherit;
+  flex-shrink: 0;
+}
+#choices label:has(:disabled) {
+  opacity: 0.47;
+  cursor: default;
+}
+#choices span {
+  margin-left: auto;
+  font-size: 0.94em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.toolbar {
+  position: sticky;
+  top: var(--bar-height);
+  background: var(--ink);
+  z-index: 2;
+  padding-block: 8px;
+  margin: -8px 0 max(8px, 1vw);
+}
+#discover #count {
+  margin-right: auto;
+}
+.toolbar button,
+#sort,
+#pages button,
+.bookmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+.toolbar button,
+#sort {
+  height: 42px;
+  min-height: 0;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: clamp(14px, 1.18vw, 18px);
+  font-weight: 660;
+  padding: 0 0.7em;
+  cursor: pointer;
+}
+.toolbar [data-layout] {
+  width: 42px;
+  padding: 0;
+}
+.toolbar :is(button, select):hover,
+.toolbar button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+#filters-open {
+  display: none;
+}
+#filters-dialog {
+  margin: 0;
+  width: min(86vw, 350px);
+  height: 100dvh;
+  max-height: none;
+  border: none;
+  border-right: 1px solid var(--line);
+  padding: 18px;
+  background: var(--ink);
+  color: inherit;
+}
+#filters-dialog .line:last-child {
+  position: sticky;
+  bottom: 0;
+  background: var(--ink);
+  padding-block: 12px;
+}
+#filters-dialog .action {
+  height: 42px;
+  font-size: 16px;
+}
+#filters-dialog #choices label {
+  font-size: 16px;
+  min-height: 44px;
+}
+#grid,
+.rowgrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(18px, 2.4vw, 38px) clamp(12px, 1.5vw, 24px);
+}
+.small #grid,
+#explore.small .rowgrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(16px, 2.5vw, 38px);
+}
+.rowgrid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.collection .line {
+  margin: max(20px, 2vw) 0 1vw;
+}
+.see {
+  font-weight: 700;
+}
+.see:hover {
+  text-decoration: underline;
+}
+.game-card {
+  position: relative;
+  min-width: 0;
+  font-size: clamp(14px, 1.47vw, 22px);
+  scroll-margin-block: calc(var(--bar-height) + 76px) 74px;
+}
+.game-card a {
+  display: block;
+}
+.game-card img:not([src], .missing),
+#carousel img:not([src], .missing) {
+  opacity: 0;
+}
+.game-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 160/144;
+  image-rendering: pixelated;
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 3px #080c20;
+}
+.game-card a:hover img {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.game-card strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-weight: 790;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  margin-top: 0.62em;
+  padding-right: 1.65em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.creator,
+.category {
+  color: var(--muted);
+  font-size: clamp(12px, 1.16vw, 17px);
+}
+.creator {
+  display: block;
+  max-width: calc(100% - 2em);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-block: 0.3em;
+  line-height: 1.3;
+}
+.category {
+  display: none;
+}
+.bookmark {
+  color: #d2ddf6;
+  width: 2.25em;
+  height: 2.45em;
+}
+.game-card .bookmark {
+  position: absolute;
+  right: 0;
+  top: 0;
+  margin-top: 90%;
+  justify-content: end;
+}
+#discover :is(.bookmark[aria-pressed='true'], #saved-link[aria-current]) svg {
+  fill: var(--gold);
+  color: var(--gold);
+}
+#grid.list {
+  display: block;
+}
+.list .game-card {
+  --size: clamp(60px, 5.8vw, 90px);
+  display: grid;
+  grid-template-columns: var(--size) minmax(0, 1fr) 17% auto;
+  column-gap: 1.4vw;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-block: max(10px, 1vw);
+}
+.list .game-card a {
+  grid-area: 1/1/3/3;
+  display: grid;
+  grid-template-columns: var(--size) minmax(0, 1fr);
+  gap: 1.4vw;
+  align-items: center;
+}
+.list strong {
+  margin: 0;
+  padding: 0 0 1.4em;
+}
+.list .creator {
+  grid-area: 2/2;
+  align-self: start;
+  justify-self: start;
+  z-index: 1;
+  max-width: 100%;
+  margin-top: -0.12em;
+}
+.list .category {
+  grid-area: 1/3/3/4;
+  display: block;
+}
+.list .bookmark {
+  grid-area: 1/4/3/5;
+  position: static;
+  margin: 0;
+  justify-content: center;
+}
+#pages {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  grid-column: 1/-1;
+  gap: 6px;
+  background: var(--ink);
+  box-shadow: 0 -1px var(--line);
+  padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  color: var(--muted);
+}
+#range {
+  margin-right: auto;
+}
+#numbers {
+  gap: 3px;
+}
+#pages button {
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+  font-weight: 700;
+  color: var(--cream);
+}
+#pages button:enabled:hover {
+  background: var(--panel);
+}
+#pages #numbers [aria-current] {
+  background: var(--gold);
+  color: var(--ink);
+}
+@media (max-width: 1050px) {
+  #grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rowgrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #browse {
+    grid-template-columns: 20% minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  #discover:has(header) {
+    --bar-height: 98px;
+  }
+  header nav {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 0 3.4vw;
+    grid-template-rows: 48px 50px;
+    font-size: clamp(12px, 3.5vw, 16px);
+  }
+  header .brand {
+    font-size: clamp(17px, 4.9vw, 24px);
+  }
+  .search {
+    grid-column: 1/-1;
+    grid-row: 2;
+    max-width: none;
+    width: 100%;
+    margin: 0 0 6px;
+  }
+  .search input {
+    font-size: 16px;
+    min-height: 38px;
+  }
+  #browse,
+  #browse.small,
+  #explore.small .collection {
+    display: block;
+    width: 100%;
+  }
+  #browse aside,
+  #range {
+    display: none;
+  }
+  #filters-open {
+    display: inline-flex;
+  }
+  #grid,
+  .rowgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #pages,
+  #numbers {
+    justify-content: center;
+    gap: 1px;
+    font-size: 13px;
+  }
+  #pages button {
+    width: min(9vw, 38px);
+    height: 38px;
+  }
+  #discover .toolbar {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #discover .toolbar h2 {
+    font-size: 16px;
+  }
+  .toolbar button,
+  #sort {
+    height: 37px;
+    font-size: 12px;
+    padding: 0 0.45em;
+  }
+  .toolbar [data-layout] {
+    width: 36px;
+  }
+  .list .game-card {
+    grid-template-columns: var(--size) minmax(0, 1fr) auto;
+  }
+  .list .bookmark {
+    grid-column: 3;
+  }
+  .list .category {
+    display: none;
+  }
+  .list .game-card,
+  .list .game-card a {
+    column-gap: 12px;
+  }
+}
+@media (max-width: 560px) {
+  #saved-link span,
+  #filters-open svg {
+    display: none;
+  }
+  #saved-link {
+    padding: 0 4px;
+    font-size: 16px;
+  }
+  #headline {
+    font-size: 9vw;
+  }
+  .banner {
+    height: 22vw;
+  }
+  .banner:has(+ .wrap .small) {
+    height: 30vw;
+  }
+  #grid,
+  .small #grid,
+  #explore.small .rowgrid,
+  .rowgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .creator {
+    padding-block: 0.5em;
+  }
+  .game-card {
+    font-size: 15px;
+  }
+}
+@media (max-width: 380px) {
+  #discover #count {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+  #discover .toolbar {
+    justify-content: flex-end;
+  }
+  #filters-open {
+    margin-right: auto;
+  }
+  #browse.small #sort {
+    margin-right: auto;
+  }
+}
+@media (max-height: 490px) {
+  header,
+  .toolbar,
+  #pages,
+  #browse aside {
+    position: static;
+  }
+  #browse aside {
+    max-height: none;
+  }
+  #browse,
+  .game-card {
+    scroll-margin: 8px;
+  }
+}

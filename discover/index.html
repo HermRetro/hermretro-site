@@ -13,6 +13,7 @@
     <link rel="icon" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#101939" />
+    <link rel="preconnect" href="https://discover.hermretro.com" crossorigin />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/discover/style.css" />
   </head>
@@ -21,54 +22,114 @@
       <header>
         <nav aria-label="HermRetro">
           <a class="brand" href="/">Herm<span>Retro</span></a>
-          <a id="back" href="/discover/" hidden
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg
-            >Discover</a
-          >
+          <a id="explore-link" href="?tab=explore">Explore</a>
+          <a id="all-link" href="/discover/">All games</a>
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" />
+            </svg>
+            <input
+              id="search"
+              type="search"
+              placeholder="Search games or creators"
+              aria-label="Search games or creators"
+              maxlength="100"
+            />
+          </label>
+          <a id="saved-link" href="?tab=saved" aria-label="Saved">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4z" /></svg
+            ><span>Saved</span>
+          </a>
         </nav>
-        <h1 id="headline">Discover</h1>
       </header>
+      <div class="banner" hidden><h1 id="headline">Discover</h1></div>
       <div class="wrap">
+        <a id="back" href="/discover/" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>Discover
+        </a>
         <div id="state" role="status">Loading…</div>
         <button id="reload" class="secondary" hidden>Retry</button>
+        <section id="explore" hidden></section>
         <section id="browse" hidden>
-          <div class="filters">
-            <label>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10" cy="10" r="7" />
-                <path d="m15 15 6 6" />
-              </svg>
-              <input
-                type="search"
-                placeholder="Search games or creators"
-                aria-label="Search games or creators"
-                maxlength="100"
-              />
-            </label>
-            <select id="genre" aria-label="Genre">
-              <option value="">All genres</option>
-            </select>
-            <select id="sort" aria-label="Sort by">
-              <option value="title">Title A–Z</option>
-              <option value="reverse">Title Z–A</option>
-              <option value="creator">Creator A–Z</option>
-            </select>
+          <aside aria-label="Filter games">
+            <div id="genres">
+              <div class="line">
+                <h2>Genres</h2>
+                <button id="clear-genres" hidden>Clear</button>
+              </div>
+              <div id="choices"></div>
+            </div>
+          </aside>
+          <div class="results">
+            <div class="toolbar">
+              <h2 id="count" role="status"></h2>
+              <button id="filters-open" aria-controls="filters-dialog">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 7h5m4 0h9M3 17h10m4 0h4" />
+                  <circle cx="10" cy="7" r="2" />
+                  <circle cx="15" cy="17" r="2" />
+                </svg>
+                <span>Genres</span>
+              </button>
+              <select id="sort" aria-label="Sort by">
+                <option value="title">Title A–Z</option>
+                <option value="reverse">Title Z–A</option>
+                <option value="creator">Creator A–Z</option>
+              </select>
+              <button data-layout="grid" aria-label="Grid" title="Grid">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    stroke="none"
+                    d="M3 3h7.5v7.5H3zm10.5 0H21v7.5h-7.5zM3 13.5h7.5V21H3zm10.5 0H21V21h-7.5z"
+                  />
+                </svg>
+              </button>
+              <button data-layout="list" aria-label="List" title="List">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1" />
+                </svg>
+              </button>
+            </div>
+            <div id="grid"></div>
+            <button class="secondary" id="reset" hidden>Clear filters</button>
           </div>
-          <p id="count" role="status"></p>
-          <div id="grid"></div>
-          <nav id="pages" aria-label="Game pages">
-            <button class="secondary" id="previous">Previous</button>
-            <span></span>
-            <button class="secondary" id="next">Next</button>
+          <nav id="pages" aria-label="Game pages" hidden>
+            <span id="range"></span>
+            <button id="previous" aria-label="Previous">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            </button>
+            <div id="numbers"></div>
+            <button id="next" aria-label="Next">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </button>
           </nav>
         </section>
+        <dialog id="filters-dialog" aria-label="Genres">
+          <div class="line">
+            <button id="cancel">Cancel</button><button class="action" id="apply">Apply</button>
+          </div>
+        </dialog>
+        <template id="card">
+          <div class="game-card">
+            <a><img width="160" height="144" alt="" /><strong></strong></a>
+            <button class="creator"></button>
+            <span class="category"></span>
+          </div>
+        </template>
+        <template id="bookmark">
+          <button class="bookmark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4z" /></svg>
+          </button>
+        </template>
         <section id="detail" hidden>
           <div class="overview">
             <div class="cart"><img id="shell" alt="" /><img id="cover" alt="" /></div>
             <div class="info">
               <h1 id="title"></h1>
               <div class="byline">
-                <a id="creator"></a><span id="category"></span><span id="version"></span>
+                <a id="creator"></a><a id="category"></a><span id="version"></span>
                 <a id="license">License</a>
               </div>
               <p id="description"></p>

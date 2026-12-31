@@ -323,18 +323,161 @@ test('Filter, sort, paginate and return to the same results', async (t) => {
   await page.locator('#previous').click()
   await page.locator('#sort').selectOption('reverse')
   assert.equal(await page.locator('#grid strong').first().textContent(), 'Test 22')
-  await page.locator('#genre').selectOption('Racing')
+  await page.locator('#genres input[value="Racing"]').check()
   assert.equal(await page.locator('#grid a').count(), 1)
-  await page.locator('input').fill('Clover')
+  await page.locator('#search').fill('Clover')
   assert.equal(await page.locator('#count').textContent(), 'No games found')
-  await page.locator('#genre').selectOption('')
+  await page.locator('#genres input[value="Racing"]').uncheck()
   assert.equal(await page.locator('#grid strong').textContent(), 'Clover Cup')
-  await page.locator('input').fill('PixelBrook')
+  await page.locator('#search').fill('PixelBrook')
   await page.locator('#grid a').click()
   await page.waitForSelector('#title')
   await page.goBack()
   await page.waitForSelector('#grid a')
   assert.equal(await page.locator('#grid a').count(), 1)
+})
+
+test('All 342 compact listings are reachable in order with at most 20 cards at a time', async (t) => {
+  const { page, api } = await open(t)
+  const cards = Array.from({ length: 342 }, (_, i) => ({
+    id: String(i + 1),
+    title: 'Game ' + (i + 1),
+    repository: 'studio/game-' + (i + 1),
+    genre: 'Arcade',
+    cover: games[i % 5].cover,
+  }))
+  api.data = { format: 1, revision: 'c'.repeat(64), total: cards.length, games: [...cards].reverse() }
+  await page.goto(origin + '/discover/')
+  await page.locator('#pages button[data-page="18"]').click()
+  assert.deepEqual(await page.locator('#grid strong').allTextContents(), ['Game 341', 'Game 342'])
+  await page.locator('#pages button[data-page="1"]').click()
+  // Walk the pages in one task so the observer needn't fetch every off-screen cover.
+  const pages = await page.evaluate(() => {
+    const titles = []
+    for (let i = 0; i < 18; i++) {
+      if (i) document.querySelector('#next').click()
+      titles.push([...document.querySelectorAll('#grid strong')].map((el) => el.textContent))
+    }
+    return titles
+  })
+  assert.deepEqual(
+    pages.map((p) => p.length),
+    [...Array(17).fill(20), 2],
+  )
+  assert.deepEqual(
+    pages.flat(),
+    cards.map((game) => game.title),
+  )
+  assert.deepEqual(api.queries, ['?view=cards&offset=0'])
+  await page.locator('#search').fill('Game 108')
+  assert.equal(await page.locator('#grid strong').textContent(), 'Game 108')
+  assert.equal(new URL(page.url()).searchParams.has('page'), false)
+})
+
+test('Multiple genres, list layout and reading position survive a detail visit', async (t) => {
+  const { page, api } = await open(t, 1280, 540)
+  api.data.games = [...games, { ...games[1], id: '24', title: 'Ball', genre: 'Sports' }]
+  await page.goto(origin + '/discover/')
+  await page.locator('#genres input[value="Racing"]').check()
+  await page.locator('#genres input[value="Arcade"]').check()
+  await page.locator('[data-layout="list"]').click()
+  await page.locator('#sort').selectOption('reverse')
+  const url = new URL(page.url())
+  assert.deepEqual(url.searchParams.getAll('genre').sort(), ['Arcade', 'Racing'])
+  assert.equal(url.searchParams.get('layout'), 'list')
+  await page.locator('#next').click()
+  assert.deepEqual(await page.locator('#grid.list strong').allTextContents(), [
+    'Mesa',
+    'Clover Cup',
+    'Apex Sprint GP',
+  ])
+  await page.locator('#previous').click()
+  const link = page.locator('#grid.list a').nth(15)
+  await link.scrollIntoViewIfNeeded()
+  assert.ok(await page.evaluate(() => window.scrollY > 0))
+  await link.click()
+  await page.waitForSelector('#detail:not([hidden])')
+  await page.goBack()
+  await link.waitFor()
+  assert.equal(page.url(), url.href)
+  await page.waitForFunction(() => {
+    const link = document.querySelectorAll('#grid.list a')[15]
+    const rect = link.getBoundingClientRect()
+    return rect.top >= 0 && rect.bottom <= innerHeight
+  })
+})
+
+test('Explore, saved games and direct links share only the three published games', async (t) => {
+  const { page, api } = await open(t)
+  api.data.games = games.slice(0, 3)
+  await page.goto(origin + '/discover/')
+  await page.waitForSelector('#grid a')
+  assert.equal(await page.locator('#grid a').count(), 3)
+  assert.ok(await page.locator('#pages').isHidden())
+  await page.locator('#grid .bookmark').first().press('Space')
+  await page.locator('#explore-link').click()
+  await page.waitForSelector('#explore .rowgrid .game-card')
+  assert.deepEqual(
+    (await page.locator('#explore .rowgrid strong').allTextContents()).sort(),
+    titles.slice(0, 3),
+  )
+  await page.locator('#saved-link').click()
+  await page.waitForSelector('#grid a')
+  assert.equal(await page.locator('#grid strong').textContent(), games[0].title)
+  await page.locator('#grid a').click()
+  await page.waitForSelector('#detail .bookmark[aria-pressed="true"]')
+  await page.locator('#back').click()
+  await page.waitForSelector('#grid a')
+  assert.equal(new URL(page.url()).searchParams.get('tab'), 'saved')
+  await page.reload()
+  await page.waitForSelector('#grid .bookmark[aria-pressed="true"]')
+  assert.equal(await page.locator('#grid strong').textContent(), games[0].title)
+  api.data.games = games.slice(1, 3)
+  await page.reload()
+  await page.waitForSelector('#count')
+  assert.equal(await page.locator('#grid a').count(), 0)
+})
+
+test('Spotlights follow the selected game and disappear on removal or replacement', async (t) => {
+  const { page, api } = await open(t)
+  const apex = { ...games[0], id: '1494730904', repository: 'ThePickle31/Apex-Sprint-GP' }
+  const clover = {
+    ...games[1],
+    id: '1501479380',
+    repository: 'ThePickle31/Clover-Cup',
+    cover: {
+      path: 'cover.png',
+      sha256: '2c63cd8447728af4af43bee1e2a6a0d803f5c16a72c5e85537a70c83d46ccc52',
+    },
+  }
+  api.data.games = [apex, clover, games[2]]
+  await page.goto(origin + '/discover/?tab=explore')
+  const action = page.locator('#stage .action')
+  assert.equal(await action.getAttribute('href'), '?game=' + apex.id)
+  await page.locator('#carousel button').last().press('Enter')
+  assert.equal(await action.getAttribute('href'), '?game=' + clover.id)
+  api.data.games = [{ ...clover, cover: games[2].cover }, games[2]]
+  await page.reload()
+  await page.waitForSelector('#explore .game-card')
+  assert.equal(await page.locator('#stage').count(), 0)
+  assert.equal(await page.locator('#explore .game-card').count(), 2)
+})
+
+test('Narrow screens filter by keyboard and touch without overflowing long game names', async (t) => {
+  const { page, api } = await open(t, 320, 568)
+  const long = { ...games[0], title: 'W'.repeat(64), repository: 'x'.repeat(39) + '/game' }
+  api.data.games = [long, ...games.slice(1)]
+  await page.goto(origin + '/discover/')
+  await page.locator('#filters-open').tap()
+  await page.waitForSelector('#filters-dialog[open]')
+  await page.locator('#genres input[value="Racing"]').press('Space')
+  await page.locator('#apply').tap()
+  assert.ok(await page.locator('#filters-dialog').isHidden())
+  assert.equal(await page.locator('#grid strong').textContent(), long.title)
+  await fits(page)
+  await page.locator('[data-layout="list"]').tap()
+  await page.waitForSelector('#grid.list a')
+  await fits(page)
 })
 
 for (const close of [false, true]) {
@@ -506,7 +649,7 @@ test('Discovery updates on return and while visible without losing the search or
   assert.equal(page.url(), origin + '/discover/?q=ap&genre=Racing&sort=reverse')
   api.data = { format: 1, games }
   await page.clock.fastForward(36_100)
-  await page.waitForSelector('#grid a:nth-child(2)', { state: 'detached' })
+  await page.waitForSelector('#grid .game-card:nth-child(2)', { state: 'detached' })
   assert.equal(covers(), 2)
   api.data = { format: 1, games: [{ ...games[0], title: 'Apex II' }] }
   await page.evaluate(() => {
@@ -629,7 +772,10 @@ test('Grid batches only visible missing covers, verifies each and retries failed
     )
     await route.fulfill({ headers: { 'Access-Control-Allow-Origin': origin }, body })
   })
-  await page.goto(origin + '/discover/')
+  // The first uncached results after typing must still share a batch.
+  await page.goto(origin + '/discover/?q=absent')
+  await page.waitForSelector('#reset')
+  await page.locator('#search').fill('')
   await page.waitForSelector('#grid a[href="?game=1"] img.missing')
   await page.waitForSelector('#grid a[href="?game=1"] img[src]')
   assert.ok(batches.some((keys) => keys.length > 1))
