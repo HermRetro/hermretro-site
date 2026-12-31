@@ -6,7 +6,7 @@ import { chance } from './tools.js'
 // Scale this timeline to each transition. The wave travels for 810 ticks, with
 // 137 of jitter between tiles and a short hold at each end.
 const span = 1089
-// From the centre of an 8×8 tile, the drawing, rim and opening grow one pixel
+// From the centre of an 8×8 tile, the gold rim and opening grow one pixel
 // every nine ticks. The opening reaches the last pixel at tick 103.
 const cleared = 103
 /** @type {[number, string][]} */
@@ -18,27 +18,8 @@ const rim = [
 ]
 const radius = (age) => clamp(Math.round(age / 9), 0, 4)
 
-function openTile(ctx, x, y, age, sketch, pad) {
+function openTile(ctx, x, y, age) {
   if (age >= cleared) return ctx.clearRect(x - 4, y - 4, 8, 8)
-  const r = radius(age)
-  if (!r) return
-  if (sketch?.canvas) {
-    const { canvas, scale, x: left, y: top } = sketch
-    ctx.drawImage(
-      canvas,
-      (x - r - pad - left) / scale,
-      (y - r - top) / scale,
-      (2 * r) / scale,
-      (2 * r) / scale,
-      x - r,
-      y - r,
-      2 * r,
-      2 * r,
-    )
-  } else {
-    ctx.fillStyle = '#121a36'
-    ctx.fillRect(x - r, y - r, 2 * r, 2 * r)
-  }
   for (const [start, color] of rim) {
     const size = radius(age - start)
     if (!size) break
@@ -64,7 +45,7 @@ export function finish() {
 }
 
 /** Keep the old picture over the new sheets, punching holes in it as the wave passes. */
-export function start(host, previous, duration, { from, layout, sketch }) {
+export function start(host, previous, duration, { from, layout }) {
   const { top, unit, pad, width, rows } = previous[0].shape
   const pixel = layout.zoom * unit
   const box = host.getBoundingClientRect()
@@ -96,17 +77,17 @@ export function start(host, previous, duration, { from, layout, sketch }) {
     height: rows * unit + 'px',
   })
   host.append(layer)
-  burst = { ctx, delay, sketch, duration, lines: [], shape: previous[0].shape }
+  burst = { ctx, delay, duration, lines: [], shape: previous[0].shape }
 }
 
 /** Use the page clock so a dialog or a hidden tab pauses the burst along with the game. */
 export function advance(time, view) {
   if (!burst) return
-  const { ctx, delay, sketch, duration, lines, shape } = burst
+  const { ctx, delay, duration, lines, shape } = burst
   burst.start ??= time
   const progress = ((time - burst.start) * 1000) / duration
   if (motion.matches || progress >= 1) return finish()
-  const { top, unit, width, rows, drawn, pad } = shape
+  const { top, unit, width, rows } = shape
   const first = Math.max(0, Math.floor((view.top - top) / unit / 8) * 8 - 8)
   const last = Math.min(rows, (view.bottom - top) / unit + 8)
   const now = progress * span
@@ -116,7 +97,7 @@ export function advance(time, view) {
     for (let x = 0; x < width; x += 8) {
       const at = (line.starts[x / 8] ??= delay(x + 4, y + 4))
       if (now < at || line.last >= at + cleared) continue
-      openTile(ctx, x + 4, y + 4, now - at, sketch[y < drawn ? 0 : 1], pad)
+      openTile(ctx, x + 4, y + 4, now - at)
     }
     line.last = now
   }

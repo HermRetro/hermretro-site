@@ -66,8 +66,6 @@ export const stops = (phone) => {
 /** The sheets this world is made of, with one of its looks. */
 export const sheets = (look) => ({
   top: 'top ' + look,
-  outline: 'outline',
-  sketch: 'sketch',
   first: 'first ' + look,
   second: 'second ' + look,
 })

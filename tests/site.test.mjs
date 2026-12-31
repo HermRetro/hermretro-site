@@ -385,7 +385,7 @@ test('The handheld lifts off the page, lands in the player and returns', async (
 
 test('Moonlight and Rose color the whole journey', async (t) => {
   const page = await openSite(t, 1280, 800, { reduce: true })
-  await page.waitForSelector('.backdrop > div:last-child canvas')
+  const scenerySheet = page.locator('.backdrop > div:last-child canvas')
   const layers = (top, selector) =>
     page.evaluate(
       async ([top, selector]) => {
@@ -396,14 +396,12 @@ test('Moonlight and Rose color the whole journey', async (t) => {
       },
       [top, selector],
     )
-  await page.evaluate(
-    () => (window.sketch = document.querySelector('.backdrop > div:last-child canvas')),
-  )
-  await layers(2400, '#sky')
-  await page.waitForFunction(() => !window.sketch.isConnected)
   const scenery = async (sky, i) => {
+    const previous = await scenerySheet.elementHandle()
     await page.locator('.pixels').getByRole('button', { name: sky }).click()
     await page.waitForSelector('[data-sky="' + i + '"]')
+    // The sky changes before its offscreen scenery has necessarily finished painting.
+    await page.waitForFunction((sheet) => !sheet.isConnected, previous)
     return [...(await layers(0, '.back')), ...(await layers(2400, '#sky, #level, .backdrop canvas'))]
   }
   const moonlight = await scenery('Moonlight', 1)

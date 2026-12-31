@@ -3,8 +3,6 @@ import { clamp } from '../math.js'
 import { part } from './tools.js'
 import { swap } from './fades.js'
 
-export const ideaWritten = 0.8
-
 /** Show the first part of a line, as if it were being typed. */
 function type(line, u) {
   const { text } = line.dataset
@@ -44,7 +42,7 @@ const done = [0.5, 0.7, 0.82, 0.98]
 export function pose(section, u, look) {
   const name = section.dataset.step
   const lines = section.querySelectorAll('.typing')
-  if (name === 'idea') type(lines[0], part(u, 0.06, ideaWritten))
+  if (name === 'idea') type(lines[0], part(u, 0.06, 0.8))
   if (name === 'questions') {
     const asks = section.querySelectorAll('.ask')
     asks[0].classList.toggle('shown', u > 0.02)

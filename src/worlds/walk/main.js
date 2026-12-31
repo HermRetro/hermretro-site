@@ -8,7 +8,7 @@ import evening from '../../../assets/worlds/evening.png'
 import moon from '../../../assets/worlds/moon.png'
 import rose from '../../../assets/worlds/rose.png'
 
-// The page as it was: she walks, and the land around her is what gets built.
+// The platformer shown when no cartridge is selected.
 export const looks = [
   ['Sunset', evening],
   ['Moonlight', moon],
@@ -33,12 +33,12 @@ export const copy = (look) => ({
 export { sheets, stops } from './map.js'
 
 const shades = [0, 1, 2].map(tint)
-export function draw(pen, { time, reach, phone, built, changed, still, layout, ...world }) {
+export function draw(pen, { time, reach, phone, changed, still, layout, ...world }) {
   const { coins, view, notes, look } = world
   const { unit } = layout
   const rect = pixels(pen, unit)
   const seen = (y) => y > view.top - 40 && y < view.bottom + 40
-  const lit = { top: 1, first: built(Infinity) - changed(), second: changed() }
+  const lit = { top: 1, first: 1 - changed, second: changed }
   for (const [layer, light] of Object.entries(lit)) {
     const painted = light && notes(layer)
     if (!painted) continue
@@ -59,7 +59,7 @@ export function draw(pen, { time, reach, phone, built, changed, still, layout, .
     }
   }
   const foot = feet[phone ? 'phone' : 'desktop']
-  const visible = (y) => y > view.top - 160 && y < view.bottom + 160 && built(y) === 1
+  const visible = (y) => y > view.top - 160 && y < view.bottom + 160
   const land = {
     track: foot.hills - 3 * unit,
     road: foot.town + unit,

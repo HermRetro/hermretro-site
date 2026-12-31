@@ -98,7 +98,6 @@ const night = (look) => (look === 1 ? 0 : 1)
 /** The sheets this world is made of, under one of the page's skies. */
 export const sheets = (look) => ({
   top: 'top ' + look,
-  sketch: 'sketch',
   first: 'first ' + look,
   second: 'second ' + night(look),
 })

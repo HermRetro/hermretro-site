@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { openSite, site } from './open.mjs'
+import { hold, openSite, site } from './open.mjs'
 
 const games = {
   'apex-sprint-gp': ['Apex Sprint GP', 'A top-down racing cup with four cars'],
@@ -105,19 +105,27 @@ for (const [width, height] of sizes) {
     assert.ok(await launch.isHidden())
   })
 
-  test('Going down the page draws, builds and changes every world at ' + width, async (t) => {
+  test('Each world stays in colour from the shelf until the final change at ' + width, async (t) => {
     const page = await open(t, width, height, { reduce: true })
     for (const slug of ['', ...slugs]) {
       await center(page, '.picks')
       if (slug) await pick(page, slug)
       await entered(page, slug)
-      const sketch = await backdrop(page)
+      const first = await backdrop(page)
+      const grid = await page.evaluate(() =>
+        [...document.querySelectorAll('.backdrop canvas')].some((sheet) => {
+          const data = sheet.getContext('2d').getImageData(0, 0, 64, 64).data
+          for (let i = 0; i < data.length; i += 4)
+            if (data[i] === 28 && data[i + 1] === 40 && data[i + 2] === 79) return true
+          return false
+        }),
+      )
+      assert.equal(grid, false, slug)
       await center(page, '.card.questions')
-      const built = await repainted(page, sketch, 1)
-      if (slug) assert.notEqual(sketch[0], built[0], 'The shelf should start as a drawing')
+      assert.deepEqual(await backdrop(page), first, slug)
       await center(page, '.card.change')
-      const changed = await repainted(page, built, 1)
-      assert.equal(new Set([sketch, built, changed].map((sheets) => sheets[1])).size, 3, slug)
+      const changed = await repainted(page, first, 1)
+      assert.equal(changed[0], first[0], slug)
     }
   })
 
@@ -166,9 +174,41 @@ for (const [width, height] of sizes) {
   })
 }
 
-// Keep the animation clock moving while the worker finishes its sheets.
-const startBurst = (page) =>
-  page.waitForFunction(
+const frames = (page, count) =>
+  page.evaluate((count) => {
+    for (let i = 0; i < count; i++) window.advance()
+  }, count)
+
+test('Only a change triggers a burst, with a gold rim directly over the outgoing art', async (t) => {
+  const page = await open(t, 1280, 800, { controlTime: true })
+  await page.waitForSelector('.backdrop > div canvas')
+  const wave = page.locator('.backdrop > canvas')
+  await center(page, '.picks')
+  await frames(page, 2)
+  await page.evaluate(() => document.querySelector('.game button').click())
+  await entered(page, 'apex-sprint-gp')
+  await wave.waitFor({ state: 'attached' })
+  await frames(page, 13)
+  const middle = await wave.evaluate((layer) => {
+    const pixels = layer.getContext('2d').getImageData(0, 0, 512, 200).data
+    let gold = false
+    for (let i = 0; i < pixels.length; i += 4) {
+      const rgb = (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]
+      if (rgb === 0x121a36 || rgb === 0x1c284f) return 'blueprint'
+      if (rgb === 0xffd484) gold = true
+    }
+    return [pixels[3], pixels.at(-1), gold]
+  })
+  assert.deepEqual(middle, [0, 255, true])
+  await frames(page, 14)
+  assert.equal(await wave.count(), 0)
+  await center(page, '.card.idea')
+  await frames(page, 4)
+  assert.equal(await page.locator('.card.idea .on').textContent(), games[slugs[0]][1])
+  assert.equal(await wave.count(), 0)
+  await center(page, '.card.change')
+  // Keep the clock moving while the worker finishes the second course.
+  await page.waitForFunction(
     () => {
       window.advance()
       return !!document.querySelector('.backdrop > canvas')
@@ -176,49 +216,6 @@ const startBurst = (page) =>
     null,
     { polling: 20 },
   )
-const frames = (page, count) =>
-  page.evaluate((count) => {
-    for (let i = 0; i < count; i++) window.advance()
-  }, count)
-
-test('The drawing crosses the shelf and bursts into colour after the idea is written', async (t) => {
-  const page = await open(t, 1280, 800, { path: '#apex-sprint-gp', controlTime: true })
-  await page.waitForSelector('.backdrop > div canvas')
-  const drawing = await page.evaluate(() => {
-    scrollTo(0, 1140)
-    window.advance()
-    const [upper, lower] = document.querySelectorAll('.backdrop > div canvas')
-    const pixel = (sheet, y) => [...sheet.getContext('2d').getImageData(3, y, 1, 1).data]
-    return [
-      pixel(upper, upper.height - 2),
-      pixel(upper, upper.height - 1),
-      pixel(lower, 0),
-      pixel(lower, 1),
-    ]
-  })
-  assert.deepEqual(drawing, [
-    [18, 26, 54, 255],
-    [28, 40, 79, 255],
-    [28, 40, 79, 255],
-    [18, 26, 54, 255],
-  ])
-  const wave = page.locator('.backdrop > canvas')
-  assert.equal(await wave.count(), 0)
-  await page.evaluate(() => scrollTo(0, 1175))
-  await startBurst(page)
-  assert.equal(await page.locator('.card.idea .on').textContent(), games[slugs[0]][1])
-  const middle = await page.evaluate(() => {
-    for (let i = 0; i < 15; i++) window.advance()
-    const ctx = document.querySelector('.backdrop > canvas').getContext('2d')
-    const pixels = ctx.getImageData(0, 100, 512, 300).data
-    let gold = 0
-    for (let i = 0; i < pixels.length; i += 4)
-      if (pixels[i] === 255 && pixels[i + 1] === 212 && pixels[i + 2] === 132) gold++
-    return [pixels[3], pixels.at(-1), gold > 0]
-  })
-  assert.deepEqual(middle, [0, 255, true], 'Open near the cartridge, gold at the rim, drawing beyond')
-  await frames(page, 18)
-  assert.equal(await wave.count(), 0)
 })
 
 test('Look and handheld picks share one burst, even when interrupted', async (t) => {
@@ -231,8 +228,6 @@ test('Look and handheld picks share one burst, even when interrupted', async (t)
     }, selector)
   const wave = page.locator('.backdrop > canvas')
   await visit('.card.look')
-  await startBurst(page)
-  await frames(page, 32)
   assert.equal(await wave.count(), 0)
   await page.evaluate(() => document.querySelectorAll('.card.look button')[1].click())
   await wave.waitFor({ state: 'attached' })
@@ -243,7 +238,7 @@ test('Look and handheld picks share one burst, even when interrupted', async (t)
   assert.equal(await wave.count(), 1)
   await frames(page, 15)
   assert.equal(await wave.count(), 1)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await hold(page)
   await page.evaluate(() => window.advance())
   assert.equal(await wave.count(), 0)
   assert.deepEqual(await state(page), expected('apex-sprint-gp'))
@@ -301,9 +296,8 @@ test('Every look repaints its game, and Apex wears it on the cartridge', async (
     await center(page, '.picks')
     await pick(page, slug)
     await entered(page, slug)
-    const sketch = await backdrop(page)
     await center(page, '.card.look')
-    let sheets = await repainted(page, sketch, 0)
+    let sheets = await backdrop(page)
     const seen = new Set([sheets[0]])
     const usual = slug === 'apex-sprint-gp' ? 1 : 0
     for (const i of [1, 2, 3].map((n) => (usual + n) % 3)) {
@@ -332,13 +326,13 @@ test('With reduced motion a picked game is simply there, with its words written 
   await entered(page, 'apex-sprint-gp')
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0)
   assert.equal(await page.locator('.backdrop > canvas').count(), 0)
-  const sketch = await backdrop(page)
+  const first = await backdrop(page)
   await center(page, '.card.idea')
   await page.waitForFunction(
     (idea) => document.querySelector('.card.idea .on').textContent === idea,
     games['apex-sprint-gp'][1],
   )
-  await repainted(page, sketch, 1)
+  assert.deepEqual(await backdrop(page), first)
 })
 
 for (const [width, height] of [...sizes, [844, 390], [2560, 1080]])

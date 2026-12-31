@@ -51,7 +51,7 @@ function burst(pen, x, y, age, scale, reach) {
     )
   }
 }
-export function draw(pen, { s, reach, time, phone, walk, built, changed, still, place }) {
+export function draw(pen, { s, reach, time, phone, walk, changed, still, place }) {
   const { path, unit, scale, foes, boss, idea } = of(phone)
   const bird = path.at(s),
     flap = still ? 0 : Math.floor(time * 9) % 2
@@ -67,8 +67,6 @@ export function draw(pen, { s, reach, time, phone, walk, built, changed, still, 
     let x = foe.x + dx * scale,
       y = foe.at + dy * scale
     const order = idea.indexOf(foe)
-    pen.globalAlpha = order < 0 ? built(foe.y) : 1
-    if (order < 0 ? !built(foe.y) : reach.idea <= 0.4) continue
     if (order >= 0) {
       const fall = part(part(reach.idea, 0.45, 0.96) * 3 - order, 0, 0.8)
       if (!fall) continue
@@ -80,8 +78,8 @@ export function draw(pen, { s, reach, time, phone, walk, built, changed, still, 
     stamp(pen, foe.kind, x, y, { frame: Math.floor(time * 5 + foe.i) % 2, wide: 16, scale })
   }
   let score = 10 * foes.filter((foe) => foe.popped !== null).length
-  pen.globalAlpha = changed()
-  if (changed()) {
+  pen.globalAlpha = changed
+  if (changed) {
     const y = boss.y + (still ? 0 : Math.sin(time * 1.6) * 3 * scale)
     pop(boss, boss.x, y, 150)
     const fight = boss.s - s < 190 * scale

@@ -1,6 +1,6 @@
 # HermRetro site
 
-The standalone site for hermretro.com. After the opening, the visitor picks one of three games and the page becomes that game's world. Scrolling down follows the game from idea to change while it is drawn, built and altered around the text. With no game picked, the page is a platformer. The site runs entirely in the browser.
+The standalone site for hermretro.com. After the opening, the visitor picks one of three games and the page becomes that game's world. Scrolling down follows the game from the first idea to the final change. With no game picked, the page is a platformer. The site runs entirely in the browser.
 
 ## Local development
 
@@ -47,7 +47,7 @@ The speaker button turns on generated water, crickets and chimes. Sound is off o
 
 ## Worlds
 
-`src/worlds/story.js` turns the page into the picked game and moves it through its stages: the sketch, the game, and the game with the requested change. `src/plan.js` holds where the steps and the world stand on the desktop and phone pages. A picked game is also a link, such as `/#clover-cup`.
+`src/worlds/story.js` shows the picked game in full colour from the shelf onward and applies the requested change at the last card. `src/plan.js` holds where the steps and the world stand on the desktop and phone pages. A picked game is also a link, such as `/#clover-cup`.
 
 Each folder in `src/worlds` is one world:
 
@@ -55,7 +55,7 @@ Each folder in `src/worlds` is one world:
 - `paint.js` paints one sheet.
 - `main.js` holds its words and looks, and draws what moves.
 
-The backdrop of a world is a few large sheets. `src/worlds/worker.js` paints them away from the page, so scrolling and picking stay smooth. In a browser whose workers cannot paint, the page paints them itself. The games load when the shelf comes into view, with the sheets a pick shows first. `src/worlds/backdrop.js` keeps those sheets ready and forgets the rest. The shelf and the story share a continuous blueprint for each game. `src/worlds/tiles.js` reveals finished sheets in a wave of 8×8 tiles when the idea is written, the world changes or a cartridge or look is picked. Reduced motion skips the wave. Keep painting out of the click. Do not draw the sheets through a `bitmaprenderer` canvas, which crashes Firefox when the sky fades.
+The backdrop of a world is a few large sheets. `src/worlds/worker.js` paints them away from the page, so scrolling and picking stay smooth. In a browser whose workers cannot paint, the page paints them itself. The games load when the shelf comes into view, with the sheets a pick shows first. `src/worlds/backdrop.js` keeps those sheets ready and forgets the rest. `src/worlds/tiles.js` switches directly between finished scenes in a wave of 8×8 tiles when the cartridge, game look or final scene changes. Reduced motion skips the wave. Keep painting out of the click. Do not draw the sheets through a `bitmaprenderer` canvas, which crashes Firefox when the sky fades.
 
 Art taken from the games is in `assets/worlds`, with the place of each piece in `src/worlds/sheets.json` and `src/worlds/drive/park.json`.
 

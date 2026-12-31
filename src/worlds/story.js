@@ -3,7 +3,7 @@ import { clamp, ease, lerp } from '../math.js'
 import { plan } from '../plan.js'
 import { showGame } from '../games/shelf.js'
 import { advance, bursting } from './tiles.js'
-import { ideaWritten, pose, sign, tell } from './steps.js'
+import { pose, sign, tell } from './steps.js'
 import { ask, fit, keep, notesOf, show } from './backdrop.js'
 import { appear, linger } from './fades.js'
 import { place, seen, settle } from './riders.js'
@@ -42,8 +42,7 @@ let view = { top: 0, bottom: 0 },
   reach = names.map(() => 0),
   clock = 0,
   playing = false
-let stage = 0,
-  was = 0,
+let stage = 'first',
   turned = 0,
   faded = 1
 
@@ -63,22 +62,15 @@ const theme = () => Number(root.dataset.sky ?? 0)
 const lookOf = () => (world === walk ? theme() : (look ?? world.usual))
 const name = () => kinds[chosen] ?? 'walk'
 
-// First the sketch, then the game, then the game with the change she asked for.
-const stages = ['sketch', 'first', 'second']
-const burstTime = { idea: 1450, change: 910, cartridge: 1180 }
-const due = (now, picked = chosen >= 0) => {
-  if (reach[5] > (now === 2 ? 0.1 : 0.4)) return 2
-  return now || reach[0] >= (picked ? ideaWritten : 0.66) ? 1 : 0
-}
-const pair = (sheets, stage) => [
-  !stage && sheets.outline ? sheets.outline : sheets.top,
-  sheets[stages[stage]],
-]
+// The world stays in full colour. Only the final request changes its scenery on scroll.
+const burstTime = { change: 910, cartridge: 1180 }
+const due = (current = 'first') => (reach[5] > (current === 'second' ? 0.1 : 0.4) ? 'second' : 'first')
+const pair = (sheets, stage = 'first') => [sheets.top, sheets[stage]]
 /** Have a game ready to show before it is picked. */
 async function warm(i) {
   try {
     const game = await ready(i)
-    for (const sheet of pair(game.sheets(game.usual), due(0, true))) ask(kinds[i], sheet)
+    for (const sheet of pair(game.sheets(game.usual), due())) ask(kinds[i], sheet)
   } catch {
     // Picking it tries again.
   }
@@ -98,24 +90,21 @@ const redraw = (job) => motion.matches && void job.ready.then(() => job.canvas &
 function reveal(duration, from = null) {
   const sheets = world.sheets(lookOf())
   const jobs = pair(sheets, stage).map((sheet) => ask(name(), sheet, true))
-  const sketch = pair(sheets, 0).map((sheet) => ask(name(), sheet))
-  show(jobs, duration, from && { from, layout, sketch })
+  show(jobs, duration, from && { from, layout })
   jobs.forEach(redraw)
   const own = Object.values(sheets).map((sheet) => ask(name(), sheet))
   const others = shelf.flatMap((_, i) => {
     const game = i !== chosen && loaded[i]
-    return game ? pair(game.sheets(game.usual), 0).map((sheet) => ask(kinds[i], sheet)) : []
+    return game ? pair(game.sheets(game.usual)).map((sheet) => ask(kinds[i], sheet)) : []
   })
   keep([...own, ...others])
 }
-/** Reveal the game when the idea is written, then show the requested change. */
+/** Show or undo the change requested on the last card. */
 function turn(next) {
-  was = stage
   stage = next
   turned = clock
   faded = 0
   if (world === walk) reveal(700)
-  else if (!was) reveal(burstTime.idea, carts[chosen])
   else reveal(burstTime.change, $('.card.change'))
 }
 /** Have the platformer painted under another sky, if it can be seen. */
@@ -188,7 +177,7 @@ async function pick(i, from) {
   } catch {
     return reveal(0)
   }
-  const sheets = pair(game.sheets(i < 0 ? theme() : game.usual), due(0, i >= 0))
+  const sheets = pair(game.sheets(i < 0 ? theme() : game.usual), due())
   await Promise.all(sheets.map((sheet) => ask(kinds[i] ?? 'walk', sheet, true).ready))
   if (turn === asked) enter(game, i, from)
 }
@@ -209,7 +198,7 @@ function enter(game, i, from) {
   offered = -1
   live.hidden = i < 0
   if (i >= 0) showGame(i)
-  stage = due(0)
+  stage = due()
   faded = 1
   reveal(burstTime.cartridge, from ?? carts[i] ?? $('.shelf'))
   reroute()
@@ -279,12 +268,6 @@ const near = (i) => {
   const [middle] = plan(layout.phone).steps[i]
   return middle > view.top - 500 && middle < view.bottom + 500
 }
-/** How much of a stage has faded in. */
-const there = (n) => lerp(Number(was >= n), Number(stage >= n), faded)
-const built = (y) => (world === walk && y < plan(layout.phone).drawn ? 1 : there(1))
-const changed = () => there(2)
-/** Ledges and coins stay pencil lines until the game is there. */
-export const sketched = (y) => (world === walk && y < plan(layout.phone).bottom ? 1 - built(y) : 0)
 /** Whether something moves while the page is still. */
 export const lively = () => bursting() || (playing && chosen >= 0) || faded < 1
 /** How far above its middle she stands on what she rides, or 0 when only the ride is drawn. */
@@ -296,8 +279,9 @@ export function drawStory(pen, { a, b, u }, time, { coins, walk: step }) {
   const walking = a.s === undefined && b.s === undefined
   // On foot she has not mounted yet, or has long since finished.
   const s = walking ? (a.y > bottom - 300 ? 1e6 : 0) : lerp(a.s ?? b.s, b.s ?? a.s, u)
+  const changed = stage === 'second' ? faded : 1 - faded
   const state = world.draw(pen, {
-    ...{ s, time, walk: step, coins, layout, view, built, changed, phone, look: lookOf() },
+    ...{ s, time, walk: step, coins, layout, view, changed, phone, look: lookOf() },
     still: motion.matches,
     place: (...rider) => place(layout, ...rider),
     notes: (part) => notesOf(name(), world.sheets(lookOf())[part]),

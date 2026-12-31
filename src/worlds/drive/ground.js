@@ -1,6 +1,5 @@
 import { canvas } from '../../pixels.js'
 import { half, radius } from '../course.js'
-import { graph } from '../easel.js'
 import { overlay, rgb } from '../road.js'
 import { chance, mod, picture } from '../tools.js'
 import sheet from '../../../assets/worlds/pieces.png?no-inline'
@@ -180,22 +179,4 @@ function along({ x, y, heading, length, bend }, share) {
   const hub = { x: x + bend * radius * Math.cos(heading), y: y + bend * radius * Math.sin(heading) }
   const reach = radius + half + 18
   return { x: hub.x - bend * Math.cos(middle) * reach, y: hub.y - bend * Math.sin(middle) * reach }
-}
-
-/** The same course as a drawing, before anything is built. */
-export function paintPlan(ctx, area, { course, line, finish, slots }) {
-  graph(ctx, area)
-  overlay(ctx, course, area, (x, y, s, across) => {
-    const n = Math.abs(across)
-    return (
-      markings(s, across, { line, finish, slots }) ??
-      (n < 0.6 && s % 16 < 8
-        ? [96, 120, 190]
-        : n >= 36 && n < 37.2
-          ? [128, 152, 220]
-          : n >= half - 1.2 && n < half
-            ? [70, 90, 156]
-            : null)
-    )
-  })
 }

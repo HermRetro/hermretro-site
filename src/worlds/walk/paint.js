@@ -3,7 +3,7 @@ import { pixels } from '../../pixels.js'
 import { tint } from '../../scene/palette.js'
 import { brushes } from '../../scene/brushes.js'
 import { painters, coastline } from '../../scene/scenes.js'
-import { dusk, edge, graph, line, outlined, sheet } from '../easel.js'
+import { gameSheet } from '../easel.js'
 import { feet } from './map.js'
 
 const colors = {
@@ -22,13 +22,13 @@ export function paint(shape, kind, name) {
   const lamps = [],
     stars = []
   // A brush for one picture. `lit` gives the windows their own light.
-  function easel(ctx, seed, { lit = false, flat = '' } = {}) {
+  function easel(ctx, seed, { lit = false } = {}) {
     let next = seed
     const rand = () => (next = (next * 16807) % 2147483647) / 2147483647
     const hue = tint(theme),
       fill = pixels(ctx)
-    const dot = (color, ...box) => fill(flat || hue(color), ...box)
-    const raw = (color, ...box) => fill(flat || (lit ? color : hue('#1d1b38')), ...box)
+    const dot = (color, ...box) => fill(hue(color), ...box)
+    const raw = (color, ...box) => fill(lit ? color : hue('#1d1b38'), ...box)
     const brush = brushes(dot, rand, left, right)
     const kept = lit ? lamps : []
     const paint = (y) =>
@@ -60,54 +60,18 @@ export function paint(shape, kind, name) {
       else stars.push([x * unit, top + y * unit, rand() * 7, i % 18 === 0])
     }
   }
-  function plan(ctx, area) {
-    graph(ctx, area)
-    for (const [y, name] of /** @type {[number, string][]} */ ([
-      [foot.hills, 'racecourse'],
-      [foot.grove, 'forest'],
-      [foot.town, 'town'],
-    ])) {
-      const high = 130,
-        deep = 12
-      const skyline = outlined(
-        width,
-        high + deep,
-        (ink) => {
-          ink.translate(pad, high)
-          const { brush, rand } = easel(ink, y, { flat: '#fff' })
-          if (name === 'forest')
-            for (let i = 0; i < (phone ? 9 : 22); i++)
-              brush.pine(rand() * width - pad, 0, 40 + rand() * 70, '#fff', '')
-          else if (name === 'racecourse') brush.ridge(76, 34, '#fff', { foot: deep })
-          else
-            for (let x = left + 10; x < right; x += 46 + rand() * 20)
-              easel(ink, y + Math.round(x), { flat: '#fff' })
-                .paint(y)
-                .cottage(x, 0, 20, false)
-          ink.fillStyle = '#fff'
-          ink.fillRect(left, 0, width, deep)
-        },
-        line,
-      )
-      ctx.drawImage(skyline, left, row(y) - high)
-    }
-    edge(ctx, area)
-    dusk(ctx, area)
-  }
-  function land(ctx, area) {
+  function land(ctx) {
     sky(ctx, 'hills', top + drawn * unit, foot.hills)
     sky(ctx, 'forest', foot.hills, foot.grove)
     sky(ctx, 'town', foot.grove, foot.town)
     stand(ctx, 'racecourse', foot.hills)
     stand(ctx, 'forest', foot.grove)
     stand(ctx, 'town', foot.town, { lit: kind === 'second' })
-    dusk(ctx, area, 30)
   }
   function start(ctx) {
     sky(ctx, 'forest', top, foot.forest)
     stand(ctx, 'forest', foot.forest)
   }
-  const part = kind === 'top' ? { from: 0, rows: drawn } : { from: drawn }
-  const image = sheet({ ...shape, ...part }, { top: start, sketch: plan }[kind] ?? land)
+  const image = gameSheet(shape, kind, kind === 'top' ? start : land, { depth: 30 })
   return { ...image, notes: { stars, lamps } }
 }

@@ -1,6 +1,6 @@
 import where from '../sheets.json'
 import pieces from '../../../assets/worlds/cup.png?no-inline'
-import { gameSheet, graph, line } from '../easel.js'
+import { gameSheet } from '../easel.js'
 import { overlay, rgb } from '../road.js'
 import { chance, mod, picture, stamper } from '../tools.js'
 import { of } from './map.js'
@@ -105,27 +105,6 @@ function stands(ctx, { left, right }, look) {
   ctx.clearRect(left, 0, right - left, 7)
   for (let x = Math.floor(left / 160) * 160; x < right; x += 160) put(ctx, 'stands' + look, x, 0)
 }
-function drawing(ctx, area, { course, marked, bales, top }) {
-  const { half } = course
-  graph(ctx, area)
-  overlay(ctx, course, area, (x, y, s, across) => {
-    const n = Math.abs(across),
-      ahead = s - marked.line
-    if (n >= half - 1) return null
-    if (n >= half - 2) return [128, 152, 220]
-    if (Math.abs(ahead) < 4 && n < half - 4)
-      return (Math.floor((ahead + 4) / 4) + Math.floor((across + 40) / 4)) % 2
-        ? [65, 72, 99]
-        : [255, 248, 232]
-    if (n < 0.6 && mod(s, 12) < 6) return [96, 120, 190]
-    return null
-  })
-  ctx.strokeStyle = line
-  for (const [s, lane] of bales) {
-    const spot = course.at(s, lane)
-    ctx.strokeRect(Math.round(spot.x) - 7.5, Math.round(spot.y - top) - 3.5, 15, 7)
-  }
-}
 /** The race as it turned out in the end. */
 function dressed(ctx, area, { course, marked, bales, top, free }, look) {
   const { left, right, width, from, rows } = area
@@ -179,14 +158,14 @@ export function paint(shape, kind, name) {
       ([l, t, r, b]) => x + w / 2 > l && x - w / 2 < r && y + top + h / 2 > t && y + top - h / 2 < b,
     ) && course.clear(x, y + top) > Math.max(w, h) / 2 + 3
   const race = { course, bales, top, free, marked: { line: from, finish, half: course.half } }
-  const draw = { top: lawn, sketch: drawing, first: lawn, second: dressed }
-  const paint = (ctx, area, part) => {
-    draw[part](ctx, area, race, look)
-    if (part === 'top') stands(ctx, area, look)
-    if (part === 'second') {
+  const draw = kind === 'second' ? dressed : lawn
+  const paint = (ctx, area) => {
+    draw(ctx, area, race, look)
+    if (kind === 'top') stands(ctx, area, look)
+    if (kind === 'second') {
       const [x, y] = shape.phone ? [44, 4205] : [139, 4790]
       stamp(ctx, 'trophy', x, y / by - top)
     }
   }
-  return gameSheet(shape, kind, paint, scale)
+  return gameSheet(shape, kind, paint, { scale })
 }

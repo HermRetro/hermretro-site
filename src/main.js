@@ -126,24 +126,14 @@ function paint() {
   atmosphere(top, tm, pen, layout, beacon)
   story.paintStory(top, motion.matches ? 0 : tm)
   const rect = pixels(pen, unit)
-  // Outline a piece as far as it is still a sketch. Returns whether to draw it as well.
-  const outlined = (y, ...box) => {
-    const rough = story.sketched(y)
-    pen.globalAlpha = rough
-    if (rough) sketch(...box)
-    pen.globalAlpha = 1 - rough
-    return rough < 1
-  }
   for (const v of platforms) {
     if (v.y <= top - 36 || v.y >= bottom) continue
-    if (outlined(v.y, v.x - v.pw / 2, v.y, v.pw, 20)) drawLedge(pen, v, unit, shade)
+    drawLedge(pen, v, unit, shade)
   }
-  pen.globalAlpha = 1
   for (const c of coins) {
     if (c.got || c.y <= top - 24 || c.y >= bottom + 24) continue
-    if (outlined(c.y, c.x - 12, c.y - 16, 24, 32)) drawCoin(pen, c, tm, layout)
+    drawCoin(pen, c, tm, layout)
   }
-  pen.globalAlpha = 1
 
   story.drawStory(pen, p, motion.matches ? 1e6 : tm, { coins, walk })
   const riding = p.b.s !== undefined && (p.a.s !== undefined || p.u > 0.999)
@@ -158,11 +148,6 @@ function paint() {
     rect(a.c, a.x, a.y, 2 * S, 2 * S)
   }
   pen.globalAlpha = 1
-}
-function sketch(x, y, w, h) {
-  const { unit } = layout
-  pen.strokeStyle = '#8098dc'
-  pen.strokeRect(...[x, y, w, h].map((n, i) => Math.round(n / unit) + (i < 2 ? 0.5 : -1)))
 }
 function changeSky(i) {
   theme = i
