@@ -4,6 +4,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { readFileSync } from 'node:fs'
 import { controlClock } from './journeys.mjs'
+import { COMING_SOON } from '../vite.config.js'
 
 let browser, server, origin
 before(async () => {
@@ -32,9 +33,13 @@ test('The homepage starts when Safari cannot read back a sprite canvas', async (
   })
   await page.goto(origin)
   await page.locator('main.ready h1').waitFor()
-  await page.locator('.copy .install').click()
-  assert.ok(await page.locator('#install[open]').isVisible())
-  await page.keyboard.press('Escape')
+  if (COMING_SOON) {
+    assert.ok(await page.locator('.copy .coming-soon').isVisible())
+  } else {
+    await page.locator('.copy .install').click()
+    assert.ok(await page.locator('#install[open]').isVisible())
+    await page.keyboard.press('Escape')
+  }
   await page.locator('.game button').first().click()
   await page.waitForSelector('main[data-world="apex-sprint-gp"]')
 })
@@ -64,8 +69,10 @@ test('Search and share cards are complete before any scripts run', async (t) => 
     assert.ok(value.trim())
     assert.equal(await meta('twitter:' + key), value)
   }
-  assert.equal(await meta('og:image'), canonical + 'hermretro.png')
-  const png = readFileSync('dist/hermretro.png')
+  const image = COMING_SOON ? 'hermretro-coming-soon.png' : 'hermretro.png'
+  assert.equal(await meta('og:image'), canonical + image)
+  assert.equal((await meta('og:image:alt')).includes('Coming Soon'), COMING_SOON)
+  const png = readFileSync('dist/' + image)
   assert.equal(png.readUInt32BE(16), Number(await meta('og:image:width')))
   assert.equal(png.readUInt32BE(20), Number(await meta('og:image:height')))
   assert.equal(await page.locator('meta[name=robots][content*=noindex]').count(), 0)

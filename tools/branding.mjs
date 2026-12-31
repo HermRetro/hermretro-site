@@ -76,6 +76,16 @@ try {
     line('MAKE YOUR OWN', 236, 86)
     line('', 333, 86, 'GAME BOY GAME')
     save('hermretro', card)
+
+    const status = 'COMING SOON'
+    card.font = '54px HR'
+    const width = Math.ceil(card.measureText(status).width) + 40
+    card.fillStyle = '#131733'
+    card.fillRect(74, 376, width, 67)
+    card.fillRect(81, 369, width - 14, 81)
+    card.fillStyle = '#ffcf8d'
+    card.fillText(status, 94, 429)
+    save('hermretro-coming-soon', card)
     return out
   }, rows)
   for (const [name, data] of Object.entries(images))

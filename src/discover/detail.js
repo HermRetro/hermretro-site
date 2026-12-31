@@ -180,7 +180,8 @@ export function detail(game) {
   $('#creator').textContent = '@' + game.creator
   $('#creator').href = '?q=' + encodeURIComponent('@' + game.creator)
   $('#license').href = licenseUrl(game)
-  $('#github').href = 'https://github.com/' + game.repository + '/tree/' + game.commit
+  if (!import.meta.env.COMING_SOON)
+    $('#github').href = 'https://github.com/' + game.repository + '/tree/' + game.commit
   $('details').hidden = !game.changelog.trim()
   $('#changes').textContent = game.changelog
   $('#detail').hidden = false

@@ -17,6 +17,7 @@ import { setupGames } from './games/shelf.js'
 import { player, gameFrame } from './games/player.js'
 
 const root = $('main'),
+  install = $('#install'),
   layer = $('#level'),
   avatar = $('#avatar'),
   pen = layer.getContext('2d')
@@ -239,7 +240,7 @@ window.addEventListener(
   },
   { passive: true },
 )
-setupInstall()
+if (!import.meta.env.COMING_SOON) setupInstall()
 all('.close').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
 all('dialog').forEach(
   (d) =>
@@ -273,7 +274,7 @@ all('[data-link]').forEach(
 // The way around the page follows once the opening has scrolled off.
 new IntersectionObserver(([entry]) =>
   $('.bar').classList.toggle('shown', !entry.isIntersecting),
-).observe($('.copy .install'))
+).observe($('.copy .row'))
 
 $('#spacer').addEventListener('click', ({ target, clientX, clientY }) => {
   if (target.closest('button, a, .step')) return
@@ -318,7 +319,7 @@ document.addEventListener('visibilitychange', wake)
 
 function loop(ms) {
   scheduled = false
-  if (document.hidden || $('#install').open) return
+  if (document.hidden || install?.open) return
   const dt = last === null ? 0 : Math.min(0.06, (ms - last) / 1000)
   const scrolling = lastScroll !== scrollY
   // Moving things keep up with the screen, or they shake against the scrolling page.

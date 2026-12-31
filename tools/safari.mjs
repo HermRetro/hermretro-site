@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { By, until } from 'selenium-webdriver'
 import { Driver } from 'selenium-webdriver/safari.js'
 import { preview } from 'vite'
+import { COMING_SOON } from '../vite.config.js'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
@@ -40,10 +41,15 @@ try {
     console.error('Safari homepage', state)
     throw error
   }
-  await click('.copy .install')
-  const link = await find('#install[open] a.action')
-  assert.match(await link.getAttribute('href'), /^hermes:\/\/plugin\/install/)
-  await click('#install .close')
+  if (COMING_SOON) {
+    assert.equal(await (await find('.copy .coming-soon')).getAttribute('textContent'), 'Coming Soon')
+    assert.equal((await driver.findElements(By.css('.install, #install, .needs, .nav a'))).length, 0)
+  } else {
+    await click('.copy .install')
+    const link = await find('#install[open] a.action')
+    assert.match(await link.getAttribute('href'), /^hermes:\/\/plugin\/install/)
+    await click('#install .close')
+  }
   for (const [i, slug] of [
     [3, 'clover-cup'],
     [1, 'apex-sprint-gp'],
@@ -60,7 +66,7 @@ try {
   await find('#scene[data-region="Sunset Lake"]')
   await click('#map')
   await find('#journal[open]')
-  console.log('Passed homepage, install, picking and playing two games and 404 map')
+  console.log('Passed homepage, picking and playing two games and 404 map')
   if (process.env.DISCOVER_SMOKE === 'true') {
     const { checkDiscover } = await import('./safari-discover.mjs')
     await checkDiscover(driver, find, click)

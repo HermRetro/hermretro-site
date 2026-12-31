@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build, preview } from 'vite'
+import { COMING_SOON } from '../vite.config.js'
 
 const api = 'https://discover.hermretro.com'
 const site = 'https://hermretro.com'
@@ -98,10 +99,14 @@ export async function checkDiscover(driver, find, click) {
       game.title,
     )
     assert.equal(await driver.getCurrentUrl(), origin + '/discover/?game=' + id)
-    assert.equal(
-      await (await find('#github')).getAttribute('href'),
-      'https://github.com/' + game.repository + '/tree/' + game.commit,
-    )
+    if (COMING_SOON) {
+      assert.equal(await driver.executeScript("return document.querySelector('#github')"), null)
+    } else {
+      assert.equal(
+        await (await find('#github')).getAttribute('href'),
+        'https://github.com/' + game.repository + '/tree/' + game.commit,
+      )
+    }
     await wait(
       `return document.querySelectorAll('#gallery button:enabled').length === ${game.screenshots.length}
       && document.querySelector('#cover').naturalWidth === 160`,

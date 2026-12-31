@@ -17,6 +17,7 @@ import { preview } from 'vite'
 import { releaseHeaders } from '../tools/headers.mjs'
 import { controlClock, checkArrival, checkTouchPlay, checkCampfires } from './journeys.mjs'
 import { canonical, checkRedirects } from '../tools/redirects.mjs'
+import { COMING_SOON } from '../vite.config.js'
 
 const live = process.argv[2] === '--live'
 let browser, server, origin, client
@@ -82,6 +83,7 @@ test('Pages headers protect nested errors and cache only fingerprinted assets', 
     '/roms/clover-cup.gbc',
     '/player/binjgb.wasm',
     '/hermretro.png',
+    '/hermretro-coming-soon.png',
     '/robots.txt',
     '/sitemap.xml',
     '/favicon.png',
@@ -178,13 +180,18 @@ for (const [width, height] of [
     await page.evaluate(() => document.fonts.ready)
     await audit(page, 'home')
     if (width === 1440 || width === 390) {
-      await page.locator('.copy .install').press('Enter')
-      await page.waitForSelector('#install[open]')
-      await audit(page, 'install')
-      await page.locator('#show-guide').press('Enter')
-      await audit(page, 'installation guide')
-      await page.locator('#guide-back').click()
-      await page.keyboard.press('Escape')
+      if (COMING_SOON) {
+        assert.ok(await page.locator('.copy .coming-soon').isVisible())
+        assert.equal(await page.locator('.install, #install, .needs, .nav a').count(), 0)
+      } else {
+        await page.locator('.copy .install').press('Enter')
+        await page.waitForSelector('#install[open]')
+        await audit(page, 'install')
+        await page.locator('#show-guide').press('Enter')
+        await audit(page, 'installation guide')
+        await page.locator('#guide-back').click()
+        await page.keyboard.press('Escape')
+      }
       for (const game of await page.locator('.game').all()) {
         await game.locator('button').click()
         const slug = await game.getAttribute('data-rom')

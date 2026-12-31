@@ -1,7 +1,7 @@
 import { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { chromium, firefox, webkit } from 'playwright-core'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { releaseHeaders } from '../tools/headers.mjs'
 import { controlClock } from './journeys.mjs'
 
@@ -19,6 +19,7 @@ after(async () => {
 const { common } = releaseHeaders('dist')
 export async function openSite(t, width, height, options = {}) {
   const {
+    directory = 'dist',
     dpr = 1,
     controlTime,
     touch = false,
@@ -54,7 +55,7 @@ export async function openSite(t, width, height, options = {}) {
     if (origin + '/' !== site) return route.abort()
     const file = pathname === '/' ? '/index.html' : pathname
     try {
-      const asset = fileURLToPath(new URL('../dist' + file, import.meta.url))
+      const asset = join(directory, file)
       await route.fulfill({ path: asset, headers: common })
     } catch {
       errors.push(file)

@@ -3,11 +3,18 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
 import { browser, hold, openSite } from './open.mjs'
+import { variant } from './variant.mjs'
+import { COMING_SOON } from '../vite.config.js'
 import { checkArrival, checkScreen, checkTouchPlay, checkCampfires, enterWorld } from './journeys.mjs'
 import { measure } from '../src/layout.ts'
 import { makeRoute } from '../src/route.js'
 import { plan } from '../src/plan.js'
 import { stops } from '../src/worlds/walk/map.js'
+
+const released = COMING_SOON ? await variant({ comingSoon: false }) : 'dist'
+function openReleased(t, width, height, options) {
+  return openSite(t, width, height, { ...options, directory: released })
+}
 
 for (const [width, height, dpr] of [
   [1440, 900, 1],
@@ -23,7 +30,7 @@ for (const [width, height, dpr] of [
   [1080, 1920, 1],
 ]) {
   test('Layout ' + width + '×' + height, async (t) => {
-    const page = await openSite(t, width, height, { dpr })
+    const page = await openReleased(t, width, height, { dpr })
     const bounds = await page.evaluate(() => ({
       width: document.documentElement.scrollWidth,
       ready: [...document.images].every(
@@ -93,7 +100,7 @@ for (const [platform, manual] of [
   ['X11; CrOS x86_64', false],
 ]) {
   test('Install options on ' + platform, async (t) => {
-    const page = await openSite(t, 1280, 800, { userAgent: 'Mozilla/5.0 (' + platform + ')' })
+    const page = await openReleased(t, 1280, 800, { userAgent: 'Mozilla/5.0 (' + platform + ')' })
     await page.locator('.copy .install').click()
     const actions = page.locator('#install-actions > *')
     const open = 'Open Hermes Desktop ↗'
@@ -107,7 +114,7 @@ for (const [platform, manual] of [
 }
 
 test('Install links and both clipboard paths', async (t) => {
-  const page = await openSite(t, 320, 568)
+  const page = await openReleased(t, 320, 568)
   const repo = 'https://github.com/HermRetro/hermretro'
   await page.locator('.copy .install').click()
   assert.equal(
@@ -304,7 +311,7 @@ test('Phone browser bar resize preserves the page and the character landing', as
 })
 
 test('The scene rests during dialogs and reduced motion', async (t) => {
-  const page = await openSite(t, 1280, 800)
+  const page = await openReleased(t, 1280, 800)
   await page.evaluate(() => {
     const pen = document.querySelector('#level').getContext('2d')
     const draw = pen.clearRect.bind(pen)
@@ -406,7 +413,7 @@ test('Moonlight and Rose color the whole journey', async (t) => {
 })
 
 test('A new sky fades in without blocking the page, and swaps at once with reduced motion', async (t) => {
-  const page = await openSite(t, 1280, 800)
+  const page = await openReleased(t, 1280, 800)
   const fading = () =>
     page.evaluate(() =>
       document
@@ -583,11 +590,12 @@ test('The production page exposes crawlable metadata and full-size share art', a
   assert.match(await page.title(), /HermRetro.*Game Boy/)
   assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), home)
   assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), home)
+  const image = COMING_SOON ? 'hermretro-coming-soon.png' : 'hermretro.png'
   for (const tag of ['meta[property="og:image"]', 'meta[name="twitter:image"]'])
-    assert.equal(await page.locator(tag).getAttribute('content'), home + 'hermretro.png')
-  const sizes = await page.evaluate(async () => {
+    assert.equal(await page.locator(tag).getAttribute('content'), home + image)
+  const sizes = await page.evaluate(async (image) => {
     const files = [
-      '/hermretro.png',
+      '/' + image,
       document.querySelector('link[rel=icon]').href,
       document.querySelector('link[rel=apple-touch-icon]').href,
     ]
@@ -599,7 +607,7 @@ test('The production page exposes crawlable metadata and full-size share art', a
         return [img.naturalWidth, img.naturalHeight]
       }),
     )
-  })
+  }, image)
   assert.deepEqual(sizes, [
     [1200, 630],
     [48, 48],
@@ -661,7 +669,7 @@ test('The 404 gives way to the plain page when the game itself cannot be loaded'
 })
 
 test('The 404 and installation guide work without the application bundle', async (t) => {
-  const page = await openSite(t, 320, 568)
+  const page = await openReleased(t, 320, 568)
   await page.route('**/*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }))
   await page.goto('https://site.test/404.html')
   assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex')
@@ -690,7 +698,7 @@ test('The 404 and installation guide work without the application bundle', async
 })
 
 test('Keyboard navigation follows the destination and phone cartridges keep their names', async (t) => {
-  const page = await openSite(t, 390, 844, { reduce: true })
+  const page = await openReleased(t, 390, 844, { reduce: true })
   const focused = (selector) =>
     page.waitForFunction((s) => document.querySelector(s) === document.activeElement, selector)
   await page.locator('.copy .install').press('Enter')

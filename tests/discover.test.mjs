@@ -1,11 +1,11 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, firefox, webkit } from 'playwright-core'
-import { build, preview } from 'vite'
+import { preview } from 'vite'
+import { variant } from './variant.mjs'
 
 const files = new Map()
 function asset(path, source) {
@@ -36,14 +36,15 @@ const games = Array.from({ length: 23 }, (_, i) => {
     cover: asset('cover.png', 'assets/covers/' + slug + '.png'),
   }
 })
-let browser, server, origin, outDir
+const outDir = await variant({ mode: 'discover', comingSoon: true })
+const released = await variant({ mode: 'discover', comingSoon: false })
+let browser, server, origin, launchedServer, launchedOrigin
 const loopback = { host: '127.0.0.1', port: 0 }
 before(async () => {
-  // Exercise the opt-in build without replacing the release candidate in dist.
-  outDir = mkdtempSync(join(tmpdir(), 'hermretro-discover-'))
-  await build({ mode: 'discover', build: { outDir }, logLevel: 'error' })
   server = await preview({ build: { outDir }, preview: loopback })
   origin = 'http://127.0.0.1:' + server.httpServer.address().port
+  launchedServer = await preview({ build: { outDir: released }, preview: loopback })
+  launchedOrigin = 'http://127.0.0.1:' + launchedServer.httpServer.address().port
   const name = process.env.BROWSER || 'chromium'
   browser = await { chrome: chromium, chromium, firefox, webkit }[name].launch({
     executablePath:
@@ -54,10 +55,7 @@ before(async () => {
 after(async () => {
   await browser?.close()
   await server?.close()
-  if (outDir) {
-    assert.ok(readdirSync(outDir).includes('index.html'))
-    rmSync(outDir, { recursive: true })
-  }
+  await launchedServer?.close()
 })
 
 async function open(t, width = 1280, height = 800, site = origin) {
@@ -163,6 +161,40 @@ test('The opt-in build keeps the catalogue out of the sitemap and permits direct
   )
 })
 
+test('Coming Soon omits installation and repository links from the build', () => {
+  for (const file of readdirSync(outDir, { recursive: true })) {
+    if (!/\.(html|js)$/.test(file)) continue
+    assert.doesNotMatch(
+      readFileSync(join(outDir, file), 'utf8'),
+      /github\.com|hermes:\/\/|Installation guide|Install from Git|Copy repository URL/i,
+      file,
+    )
+  }
+})
+
+test('Link previews and narrow navigation work without JavaScript in both builds', async (t) => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 }, javaScriptEnabled: false })
+  t.after(() => page.close())
+  for (const [url, name] of [
+    [origin, 'hermretro-coming-soon'],
+    [launchedOrigin, 'hermretro'],
+  ]) {
+    await page.goto(url)
+    for (const tag of ['og:image', 'twitter:image']) {
+      const meta = (key) =>
+        page.locator('meta[property="' + key + '"], meta[name="' + key + '"]').getAttribute('content')
+      assert.equal(await meta(tag), 'https://hermretro.com/' + name + '.png')
+      assert.equal((await meta(tag + ':alt')).includes('Coming Soon'), url === origin)
+    }
+    const links = await page.locator('.nav a').all()
+    assert.equal(links.length, url === origin ? 0 : 2)
+    for (const link of links) {
+      const box = await link.boundingBox()
+      assert.ok(box.x >= 0 && box.x + box.width <= 320)
+    }
+  }
+})
+
 for (const [width, height] of [
   [1280, 800],
   [390, 844],
@@ -170,13 +202,39 @@ for (const [width, height] of [
   [568, 320],
   [2560, 1080],
 ]) {
+  test('Released homepage links to Discover and the game repository at ' + width, async (t) => {
+    const { page } = await open(t, width, height, launchedOrigin)
+    await page.goto(launchedOrigin)
+    await page.waitForSelector('main.ready .nav')
+    assert.equal(await page.locator('.coming-soon').count(), 0)
+    assert.equal(await page.locator('.install').count(), 3)
+    assert.equal(await page.locator('a[href="https://github.com/HermRetro/hermretro"]').count(), 2)
+    await page.locator('.nav [data-link=games] + a[href="/discover/"]').click()
+    await page.locator('#grid a').first().click()
+    await page.waitForSelector('#github[href]')
+    assert.equal(
+      await page.locator('#github').getAttribute('href'),
+      'https://github.com/' + games[0].repository + '/tree/' + games[0].commit,
+    )
+  })
+
   test('Unlisted Discover page, gallery and real cartridge at ' + width, async (t) => {
     const { page, api } = await open(t, width, height)
     await page.goto(origin)
     await page.waitForSelector('main.ready .nav')
     assert.deepEqual(api.requests, [])
+    assert.deepEqual(await page.locator('span.coming-soon').allTextContents(), [
+      'Coming Soon',
+      'Coming Soon',
+    ])
+    assert.equal(await page.locator('.install, #install, .needs, a[href*="github.com"]').count(), 0)
     assert.equal(await page.locator('a[href^="/discover"]').count(), 0)
     assert.equal(await page.locator('meta[name=robots][content*=noindex]').count(), 0)
+    await page.locator('.copy .watch').press('Enter')
+    await page.locator('.bar.shown [data-link=games]').press('Enter')
+    await page.waitForSelector('.shelf h2:focus')
+    await page.locator('.top').click()
+    await page.waitForSelector('.bar.shown', { state: 'hidden' })
     await page.goto(origin + '/discover/')
     assert.equal(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex')
     await page.waitForSelector('#grid img[src]')
@@ -199,10 +257,7 @@ for (const [width, height] of [
       await page.locator('#license').getAttribute('href'),
       'https://discover.hermretro.com/licenses/1/' + games[0].commit,
     )
-    assert.equal(
-      await page.locator('#github').getAttribute('href'),
-      'https://github.com/' + games[0].repository + '/tree/' + games[0].commit,
-    )
+    assert.equal(await page.locator('#github, a[href*="github.com"]').count(), 0)
     await page.locator('#gallery button').first().click()
     await page.waitForSelector('#zoom[open] img')
     await page.keyboard.press('Escape')

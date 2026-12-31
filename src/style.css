@@ -258,6 +258,22 @@ a:focus-visible,
   margin-top: 40px;
   gap: 32px;
 }
+.coming-soon {
+  font:
+    normal 30px/1 HR,
+    monospace;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--gold);
+  text-shadow:
+    0 -2px var(--night),
+    2px 0 var(--night),
+    -2px 0 var(--night),
+    0 3px var(--night);
+}
+.phone .coming-soon {
+  font-size: 19px;
+}
 #F .action {
   color: #241d36;
   border-radius: 2px;
@@ -927,7 +943,7 @@ dialog h3 {
 }
 .compact #F .action,
 .compact #F .watch,
-.compact .end .row > * {
+.compact .end .row > :is(.action, .watch) {
   font-size: 22px;
   height: 64px;
 }
@@ -1005,6 +1021,8 @@ main:not(.ready) #F {
 }
 main:not(.ready) #F .nav {
   margin: 0 6vw;
+  flex-wrap: wrap;
+  column-gap: 20px;
 }
 main:not(.ready) #F .copy {
   position: static;

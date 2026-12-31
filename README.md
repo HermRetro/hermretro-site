@@ -11,6 +11,14 @@ npm ci
 npm run dev
 ```
 
+## Coming Soon
+
+Set `COMING_SOON` in `vite.config.js` and rebuild. With `true`, the homepage shows **Coming Soon**
+in place of Install and uses the matching social card. The build omits the installation guide,
+system requirements, GitHub links and Discover navigation. Direct catalogue and game URLs still
+work in Discover builds. Set it to `false` to restore the install flow, links and original social
+card. The live site changes with the next website release.
+
 ## Cartridges
 
 The shelf contains the original Apex Sprint GP, Starling Patrol and Clover Cup builds. Pick a cartridge to enter its world and pick it again to put it back. The cartridges beside the handheld do the same. **Play game** and the handheld start the picked game. An empty handheld offers each game in turn. The three Apex looks are also its cover designs and share one ROM.
@@ -77,7 +85,7 @@ Website builds work with this repository alone. Engine and game updates never de
 
 ## Site artwork and metadata
 
-Run `npm run branding` with Playwright Chromium installed to regenerate the favicon from `assets/hermretro-icon.svg` and the touch icon, social card and wide sunset illustration from the homepage pixel art. Commit the PNGs in `public/` with any artwork changes. The build copies the PNGs unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
+Run `npm run branding` with Playwright Chromium installed to regenerate the favicon from `assets/hermretro-icon.svg` and the touch icon, both social cards and wide sunset illustration from the homepage pixel art. Commit the PNGs in `public/` with any artwork changes. The build copies the PNGs unchanged. Keep the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml` on `https://hermretro.com/`.
 
 ## Verification
 
@@ -126,16 +134,17 @@ Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch 
 
 ## Discover
 
-Discover is unlisted on the website. Anyone with the catalogue or game URL can open it.
-The homepage and sitemap omit Discover, and the page requests `noindex`. The Studio Labs setting
+The homepage links to Discover between Games and GitHub when Coming Soon is off and the
+build includes Discover. Anyone with a catalogue or game URL can open it in either setting.
+The sitemap omits Discover, and the page requests `noindex`. The Studio Labs setting
 is independent. Standard local builds ship no Discover page or client code, restrict connections
 to the site and return the World 4-04 missing page for direct game links. A query parameter cannot turn it on.
 
 Use `npm run dev -- --mode discover` for local development or `npm run build -- --mode discover`
 followed by `npm run preview` to preview the complete static site with Discover. Preview serves
 the last build. Run `npm run build` again to restore the standard output.
-`npm test` and `npm run test:browser` check the default build and exercise Discover in a separate
-temporary build. Cloudflare Pages and **Verify live website** both run
+`npm test` and `npm run test:browser` check the default build and exercise Discover with both
+settings in temporary builds. Cloudflare Pages and **Verify live website** both run
 `npm run build -- --mode discover`. Run that build before `npm run check:live`.
 
 To test Discover in native macOS Safari without publishing, select **Actions → Website checks →
