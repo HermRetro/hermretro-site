@@ -1,0 +1,150 @@
+@font-face {
+  font-family: HR;
+  src: url(/assets/hermretro-pixel.ttf) format('truetype');
+  font-display: swap;
+}
+body {
+  margin: 0;
+  color: #fff6d9;
+  background: #101939;
+  font:
+    normal 1rem/1 HR,
+    monospace;
+}
+main {
+  isolation: isolate;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  text-align: center;
+  display: grid;
+  place-items: start center;
+  --unit: min(0.35vh, 0.29vw);
+  --unit: min(0.35dvh, 0.29vw);
+  --ink: #181632;
+}
+img,
+canvas {
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+  image-rendering: pixelated;
+}
+canvas {
+  object-fit: fill;
+}
+#girl {
+  inset: auto;
+}
+div {
+  margin-top: max(env(safe-area-inset-top), 8dvh);
+  padding-bottom: 1rem;
+}
+h1 {
+  font:
+    normal max(17px, 10 * var(--unit)) / 1.2 HR,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  text-shadow:
+    0 0.1em var(--ink),
+    0 0.16em var(--ink);
+  margin: 0;
+}
+span {
+  display: block;
+  width: 17em;
+  max-width: 90vw;
+  aspect-ratio: 91 / 27;
+  margin: 0 auto 0.58em;
+  color: transparent;
+  text-shadow: none;
+  background: url(/assets/postcard-404.svg) center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  span {
+    width: auto;
+    aspect-ratio: auto;
+    font-size: 3em;
+    background: none;
+    color: CanvasText;
+  }
+}
+a {
+  display: inline-flex;
+  position: relative;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  margin-top: max(17px, 8 * var(--unit));
+  min-height: 44px;
+  padding: 0.63em 1em;
+  gap: 0.65em;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: max(15px, 7.2 * var(--unit));
+  background: #ffcd82;
+  color: var(--ink);
+  --edge: max(2px, var(--unit));
+  box-shadow:
+    inset 0 var(--edge) #fff1b8,
+    inset 0 calc(-1 * var(--edge)) #e38856,
+    0 0 0 var(--edge) var(--ink),
+    0 var(--edge) 0 var(--edge) var(--ink);
+}
+a::before,
+a::after {
+  content: '';
+  position: absolute;
+  inset: var(--edge) 100% var(--edge) auto;
+  background: inherit;
+  width: var(--edge);
+  box-shadow:
+    0 var(--edge) var(--ink),
+    0 calc(-1 * var(--edge)) var(--ink),
+    calc(-1 * var(--edge)) 0 var(--ink);
+}
+a::after {
+  left: 100%;
+  transform: scaleX(-1);
+}
+a:hover,
+a:focus-visible {
+  background: #ffe4a3;
+}
+a:focus-visible {
+  outline: 3px solid white;
+  outline-offset: max(9px, 3 * var(--edge));
+}
+a:active {
+  transform: translateY(var(--edge));
+}
+svg {
+  width: 0.9em;
+  fill: currentColor;
+}
+@media (max-aspect-ratio: 1) {
+  main {
+    --unit: min(0.29dvh, 0.54vw);
+  }
+  div {
+    margin-top: max(env(safe-area-inset-top), 11dvh);
+  }
+}
+@media (max-height: 540px) {
+  div {
+    margin-top: max(env(safe-area-inset-top), 4dvh);
+  }
+  span {
+    width: min(13em, 54dvh);
+  }
+  a {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+}

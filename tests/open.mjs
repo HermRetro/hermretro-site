@@ -16,7 +16,6 @@ after(async () => {
   await browser?.close()
 })
 
-const { common } = releaseHeaders('dist')
 export async function openSite(t, width, height, options = {}) {
   const {
     directory = 'dist',
@@ -30,6 +29,7 @@ export async function openSite(t, width, height, options = {}) {
     scripts,
     broken,
   } = options
+  const { common } = releaseHeaders(directory)
   const page = await browser.newPage({
     viewport: { width, height },
     userAgent,

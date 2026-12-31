@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 91 27" shape-rendering="crispEdges">
+  <defs>
+    <path id="four" fill-rule="evenodd" d="M10 0h6v12h3v5h-3v5h-6v-5H0v-7h2V8h2V6h2V4h2V2h2zM11 5H10v2H8v2H6v2H4v2h7z"/>
+    <g id="number">
+      <use href="#four" x="12"/>
+      <path fill-rule="evenodd" d="M40 0h11v2h2v2h2v14h-2v2h-2v2H40v-2h-2v-2h-2V4h2V2h2zM43 5v1h-1v10h1v1h5v-1h1V6h-1V5z"/>
+      <use href="#four" x="60"/>
+    </g>
+    <path id="spark" d="M3 0h1v2h1v1h2v1H5v1H4v2H3V5H2V4H0V3h2V2h1z"/>
+  </defs>
+  <use href="#number" y="4" stroke="#181632" stroke-width="2" fill="#181632"/>
+  <use href="#number" y="3" fill="#b95351"/>
+  <use href="#number" y="2" fill="#fb9360"/>
+  <use href="#number" y="1" fill="#ffcc86"/>
+  <use href="#number" fill="#fff0c5"/>
+  <path fill="#fffce0" d="M22 0h6v1h-6zm18 0h11v1H40zm30 0h6v1h-6zM12 10h2v2h-2zm24-6h2v3h-2zm24 6h2v2h-2z"/>
+  <g fill="#ffcf83">
+    <use href="#spark" x="1" y="9"/>
+    <use href="#spark" x="83" y="5"/>
+    <path d="M8 3h1v3H8zM7 4h3v1H7zM83 16h1v3h-1zM82 17h3v1h-3z"/>
+  </g>
+</svg>

@@ -59,9 +59,18 @@ The backdrop of a world is a few large sheets. `src/worlds/worker.js` paints the
 
 Art taken from the games is in `assets/worlds`, with the place of each piece in `src/worlds/sheets.json` and `src/worlds/drive/park.json`.
 
+## Missing pages
+
+Set `ENABLE_404_GAME` in `vite.config.js` and rebuild. It works independently of `COMING_SOON`.
+
+- `false` shows the animated Sunset Lake scene from `404.html` and `src/postcard/`. The build omits the game and all its assets. Reduced motion holds a still frame.
+- `true` restores the verified World 4-04 export. The game and its saves stay intact while the switch is off.
+
+Open `/404.html` or any missing URL to see the selected page. Missing URLs return HTTP 404. Both versions include a home link that works without JavaScript. The live site changes with the next website release.
+
 ## World 4-04
 
-Open `/404.html` or a missing path to play. Travel left into the pines or right toward the Observatory. Follow the rope bridge into the woods or visit the cabin behind you. Eight side routes connect the central trail to the canopy, caves, submerged wharf and sky gardens. Waterfall passages link distant areas.
+With the game enabled, open `/404.html` or a missing path to play. Travel left into the pines or right toward the Observatory. Follow the rope bridge into the woods or visit the cabin behind you. Eight side routes connect the central trail to the canopy, caves, submerged wharf and sky gardens. Waterfall passages link distant areas.
 
 Walk with A and D or the on-screen arrows. Hold Space for higher jumps, use S to descend and W to climb. E activates the current action, including entering the cabin, ringing bells and restoring the Observatory. On touchscreens, nearby actions appear in place of the down arrow. In Lantern Hollow, hold S to dive and Space to swim up. M opens the map, Esc pauses and R returns to the last camp. The on-screen buttons support simultaneous touches.
 
@@ -69,11 +78,11 @@ Collect any three cartridges and interact at the summit to finish. Keep explorin
 
 Reaching any campfire, including a previously lit one, saves discoveries in this browser. What she finds in the lands around the road is saved at once. Every visit starts at Sunset Lake with the coins, cartridges, map, lit fires, bells and Observatory progress from the last save. Leaving before reaching another fire loses what she found on the road since that save. During a visit, R returns to the last checkpoint without saving. Confirming **Start over** clears the save. If browser storage is unavailable, checkpoints still work for the current visit.
 
-The site serves a finished [World 4-04](https://github.com/HermRetro/hermatic-world-404) web export. A missing URL returns the game with HTTP 404. Without JavaScript, or when the game does not arrive, it shows a plain missing page with a home link. Keep the game off the homepage and sitemap.
+When enabled, the site serves a finished [World 4-04](https://github.com/HermRetro/hermatic-world-404) web export. If the game fails to load, it shows a plain missing page with a home link. Keep the game off the homepage and sitemap.
 
 ### Updating the game
 
-The Hermatic T3 project contains the engine and game. Edit the game in `hermatic-world-404` and run its local editor at `http://localhost:5174/editor/`. The site has no engine dependency. Vite copies the game unchanged from `public/` into the deployed site.
+The Hermatic T3 project contains the engine and game. Edit the game in `hermatic-world-404` and run its local editor at `http://localhost:5174/editor/`. The site has no engine dependency. Vite copies the game unchanged from `public/` when enabled.
 
 The release command uses the signed-in GitHub CLI to resolve the latest stable release of `HermRetro/hermatic-world-404`. It verifies the release tag, commit, GitHub asset digests, archive checksum and every browser file before installing. The first website release under this workflow needs a published game. Until then the existing pin continues to build.
 
@@ -129,7 +138,7 @@ Cloudflare Pages builds `HermRetro/hermretro-site` from the `production` branch 
 1. Start in a clean checkout of the latest `origin/main` with an authenticated GitHub CLI. Run `npm run release` for a read-only preview. Release tags are the version source. The first is `0.0.1`, then the next unused patch above the highest `0.0.x` tag. The notes list changes since `production`. Record the commit, both revisions in `vendor/world-404.json` and the current Pages deployment ID and SHA.
 2. Only when asked to release, run `npm run release -- --prepare`, then `npm run release -- --publish`. The publish command also checks for a newer game. If it pushes a new candidate, rerun publication after checks pass. To specify a version, append `--version 1.0.0` after the `--` separator for both preview and publication. The command checks that HEAD matches GitHub's `main` and that Chrome, Firefox, WebKit and native Safari all passed on that commit. It publishes the release through the signed-in CLI so GitHub triggers **Publish website**.
 3. **Publish website** checks the tag, the pinned game manifest digest in the release notes, the exact browser results and the latest stable release again before fast-forwarding `production` to the release SHA. Pages builds that commit even if `main` has moved ahead. If the checks were still running at publication, rerun the failed promotion after they pass. If the Pages build failed, retry that deployment in Pages.
-4. Confirm the Pages deployment ID, SHA and build result. A successful Cloudflare Pages check triggers **Verify live website**, which builds `production` and runs `npm run check:live` against hermretro.com. It compares the assets and exercises redirects, indexing headers, accessibility, playback and the hidden game. Run that workflow manually if the check event was missed. Check the production aliases against the `hermretro_production_hosts` redirect list, including a nested path and query.
+4. Confirm the Pages deployment ID, SHA and build result. A successful Cloudflare Pages check triggers **Verify live website**, which builds `production` and runs `npm run check:live` against hermretro.com. It compares the assets and exercises redirects, indexing headers, accessibility, playback and the selected missing page. Run that workflow manually if the check event was missed. Check the production aliases against the `hermretro_production_hosts` redirect list, including a nested path and query.
 5. For recovery, obtain explicit rollback approval and use [Pages rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/) for the previous good deployment. Verify its ID and SHA, then fix forward on `main` and publish a new release when requested. Never move a published tag or force-push a branch.
 
 ## Discover
@@ -138,7 +147,7 @@ The homepage links to Discover between Games and GitHub when Coming Soon is off 
 build includes Discover. Anyone with a catalogue or game URL can open it in either setting.
 The sitemap omits Discover, and the page requests `noindex`. The Studio Labs setting
 is independent. Standard local builds ship no Discover page or client code, restrict connections
-to the site and return the World 4-04 missing page for direct game links. A query parameter cannot turn it on.
+to the site and return the selected missing page for direct game links. A query parameter cannot turn it on.
 
 Use `npm run dev -- --mode discover` for local development or `npm run build -- --mode discover`
 followed by `npm run preview` to preview the complete static site with Discover. Preview serves

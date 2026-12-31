@@ -17,7 +17,8 @@ import { preview } from 'vite'
 import { releaseHeaders } from '../tools/headers.mjs'
 import { controlClock, checkArrival, checkTouchPlay, checkCampfires } from './journeys.mjs'
 import { canonical, checkRedirects } from '../tools/redirects.mjs'
-import { COMING_SOON } from '../vite.config.js'
+import { COMING_SOON, ENABLE_404_GAME } from '../vite.config.js'
+import { variant } from './variant.mjs'
 
 const live = process.argv[2] === '--live'
 let browser, server, origin, client
@@ -38,7 +39,7 @@ after(async () => {
   await server?.close()
 })
 
-async function open(t, width, height) {
+async function open(t, width, height, base = origin) {
   const page = await browser.newPage({
     viewport: { width, height },
     hasTouch: width < 900,
@@ -50,14 +51,14 @@ async function open(t, width, height) {
   page.on('console', (message) => {
     if (message.type() !== 'error') return
     if (
-      message.location().url === origin + '/missing/deep/trail' &&
+      message.location().url === base + '/missing/deep/trail' &&
       message.text().includes('status of 404')
     )
       return
     errors.push(message.text())
   })
   page.on('response', (response) => {
-    if (response.status() >= 400 && response.url() !== origin + '/missing/deep/trail')
+    if (response.status() >= 400 && response.url() !== base + '/missing/deep/trail')
       errors.push(response.url())
   })
   t.after(async () => {
@@ -142,10 +143,12 @@ test('The site and World 4-04 each fit their release size budget', () => {
   const sizes = { site: 0, game: 0 }
   for (const path of readdirSync('dist', { recursive: true })) {
     const file = statSync('dist/' + path)
-    if (file.isFile()) sizes[/^404\.html$|world-404/.test(path) ? 'game' : 'site'] += file.size
+    const game = (ENABLE_404_GAME && path === '404.html') || path.startsWith('assets/world-404/')
+    if (file.isFile()) sizes[game ? 'game' : 'site'] += file.size
   }
   assert.ok(sizes.site < 2 * 1024 * 1024, 'Website size ' + sizes.site)
-  assert.ok(sizes.game > 0 && sizes.game < 12 * 1024 * 1024, 'World 4-04 size ' + sizes.game)
+  assert.equal(sizes.game > 0, ENABLE_404_GAME)
+  assert.ok(sizes.game < 12 * 1024 * 1024, 'World 4-04 size ' + sizes.game)
 })
 
 async function audit(page, state) {
@@ -204,11 +207,21 @@ for (const [width, height] of [
     }
     const response = await page.goto(origin + '/missing/deep/trail')
     assert.equal(response.status(), 404)
-    await page.waitForSelector('#scene[data-region="Sunset Lake"]')
+    await page.waitForSelector(
+      ENABLE_404_GAME ? '#scene[data-region="Sunset Lake"]' : '#fallback canvas',
+    )
     await audit(page, '404')
-    await page.keyboard.down('d')
-    await page.waitForSelector('#scene.playing')
-    await page.keyboard.up('d')
+    if (ENABLE_404_GAME) {
+      await page.keyboard.down('d')
+      await page.waitForSelector('#scene.playing')
+      await page.keyboard.up('d')
+    } else {
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      const home = page.getByRole('link', { name: 'Back to HermRetro' })
+      if (width < 900) await home.tap()
+      else await home.press('Enter')
+      await page.waitForURL(origin + '/')
+    }
   })
 }
 
@@ -278,8 +291,18 @@ test('Phone controls, rotation and sound work on the served cartridge', async (t
   await checkTouchPlay(page)
 })
 
-test('The nested missing page restores only discoveries saved at a campfire', async (t) => {
-  const page = await open(t, 390, 844)
-  await controlClock(page)
-  await checkCampfires(page, origin, '/missing/deep/trail')
-})
+// Locally the nested game journey can use a second build. Live checks only visit the released site.
+if (!live || ENABLE_404_GAME) {
+  test('The nested missing page restores only discoveries saved at a campfire', async (t) => {
+    let base = origin
+    if (!ENABLE_404_GAME) {
+      const outDir = await variant({ game: true })
+      const game = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
+      t.after(() => game.close())
+      base = 'http://127.0.0.1:' + game.httpServer.address().port
+    }
+    const page = await open(t, 390, 844, base)
+    await controlClock(page)
+    await checkCampfires(page, base, '/missing/deep/trail')
+  })
+}

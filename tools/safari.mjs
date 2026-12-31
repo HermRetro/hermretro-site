@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { By, until } from 'selenium-webdriver'
 import { Driver } from 'selenium-webdriver/safari.js'
 import { preview } from 'vite'
-import { COMING_SOON } from '../vite.config.js'
+import { COMING_SOON, ENABLE_404_GAME } from '../vite.config.js'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
@@ -63,10 +63,16 @@ try {
     await driver.wait(until.elementIsNotVisible(await driver.findElement(By.css('#player'))), 5000)
   }
   await driver.get(origin + '/missing/deep/trail')
-  await find('#scene[data-region="Sunset Lake"]')
-  await click('#map')
-  await find('#journal[open]')
-  console.log('Passed homepage, picking and playing two games and 404 map')
+  if (ENABLE_404_GAME) {
+    await find('#scene[data-region="Sunset Lake"]')
+    await click('#map')
+    await find('#journal[open]')
+  } else {
+    await find('#fallback canvas')
+    await click('#home')
+    await find('main.ready h1')
+  }
+  console.log('Passed homepage, picking and playing two games and the missing page')
   if (process.env.DISCOVER_SMOKE === 'true') {
     const { checkDiscover } = await import('./safari-discover.mjs')
     await checkDiscover(driver, find, click)

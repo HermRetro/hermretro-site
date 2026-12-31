@@ -3,14 +3,16 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
 import { browser, hold, openSite } from './open.mjs'
-import { variant } from './variant.mjs'
+import { missingPages, variant } from './variant.mjs'
 import { COMING_SOON } from '../vite.config.js'
 import { checkArrival, checkScreen, checkTouchPlay, checkCampfires, enterWorld } from './journeys.mjs'
 import { measure } from '../src/layout.ts'
 import { makeRoute } from '../src/route.js'
 import { plan } from '../src/plan.js'
 import { stops } from '../src/worlds/walk/map.js'
+import portrait from '../src/character/portrait.json' with { type: 'json' }
 
+const { game, postcard } = await missingPages()
 const released = COMING_SOON ? await variant({ comingSoon: false }) : 'dist'
 function openReleased(t, width, height, options) {
   return openSite(t, width, height, { ...options, directory: released })
@@ -636,7 +638,7 @@ async function checkPlainPage(page) {
   }
   assert.ok(await page.locator('#scene').isHidden())
   for (const part of [
-    page.getByRole('heading', { name: /404\s*Page not found/ }),
+    page.getByRole('heading', { name: /404\s*Page not found/i }),
     page.getByRole('link', { name: 'Back to HermRetro' }),
   ]) {
     assert.ok(await part.isVisible())
@@ -646,21 +648,78 @@ async function checkPlainPage(page) {
   }
 }
 
-test('Without scripts the 404 shows its landscape at once and leads home', async (t) => {
-  const page = await openSite(t, 320, 568, { scripts: false })
-  await page.goto('https://site.test/404.html')
-  assert.equal(
-    await page.locator('#fallback').evaluate((el) => getComputedStyle(el).animationName),
-    'none',
-  )
+for (const [name, directory] of Object.entries({ game, postcard })) {
+  test('Without scripts the ' + name + ' shows its landscape at once and leads home', async (t) => {
+    const page = await openSite(t, 320, 568, { directory, scripts: false, path: '404.html' })
+    assert.equal(
+      await page.locator('#fallback').evaluate((el) => getComputedStyle(el).animationName),
+      'none',
+    )
+    await checkPlainPage(page)
+    assert.ok(await page.locator('#fallback img').evaluate((img) => img.naturalWidth > 0))
+    await page.getByRole('link', { name: 'Back to HermRetro' }).click()
+    await page.waitForURL('https://site.test/')
+  })
+}
+
+test('The postcard animates until reduced motion is requested and leads home by keyboard', async (t) => {
+  const page = await openSite(t, 1280, 800, { directory: postcard, path: '404.html', controlTime: true })
   await checkPlainPage(page)
-  assert.ok(await page.locator('#fallback img').evaluate((img) => img.naturalWidth > 0))
-  await page.getByRole('link', { name: 'Back to HermRetro' }).click()
+  assert.equal(await page.locator('#scene, #map, [data-key]').count(), 0)
+  const artwork = page.locator('#fallback canvas').first()
+  assert.ok(await artwork.isVisible())
+  const frame = () => artwork.evaluate((canvas) => canvas.toDataURL())
+  const start = await frame()
+  await page.evaluate(() => window.advance(750))
+  assert.notEqual(await frame(), start)
+  await hold(page)
+  const still = await frame()
+  await page.evaluate(() => window.advance(1250))
+  assert.equal(await frame(), still)
+  await page.getByRole('link', { name: 'Back to HermRetro' }).press('Enter')
   await page.waitForURL('https://site.test/')
 })
 
+for (const [width, height, dpr] of [
+  [1280, 800, 1],
+  [390, 844, 3],
+]) {
+  test('The seated portrait keeps every original pixel at ' + width, async (t) => {
+    const page = await openSite(t, width, height, {
+      directory: postcard,
+      path: '404.html',
+      dpr,
+      controlTime: true,
+    })
+    const girl = page.locator('#girl')
+    assert.ok(await girl.isVisible())
+    const box = await girl.boundingBox()
+    const { scale, mismatch } = await girl.evaluate((layer, rows) => {
+      const scale = layer.width / 54
+      const { data } = layer.getContext('2d').getImageData(0, 2 * scale, 48 * scale, 44 * scale)
+      const ink = { K: '0,0,0,255', W: '255,255,255,255', '.': '0,0,0,0' }
+      // She faces the fire. Only the idle mouth is drawn over the portrait.
+      for (let y = 0; y < 44 * scale; y++) {
+        for (let x = 0; x < 48 * scale; x++) {
+          const i = 47 - Math.floor(x / scale),
+            j = Math.floor(y / scale)
+          const pixel = (y * 48 * scale + x) * 4
+          const mouth = (i === 16 || i === 17) && (j === 32 || j === 33)
+          if (data.subarray(pixel, pixel + 4).join() !== ink[mouth ? 'K' : rows[j][i]])
+            return { scale, mismatch: [i, j] }
+        }
+      }
+      return { scale, mismatch: null }
+    }, portrait)
+    assert.equal(mismatch, null)
+    assert.ok(Number.isInteger(scale) && scale > 0)
+    assert.equal(Math.round(box.width * dpr), 54 * scale)
+    assert.equal(Math.round(box.height * dpr), 74 * scale)
+  })
+}
+
 test('The 404 gives way to the plain page when the game itself cannot be loaded', async (t) => {
-  const page = await openSite(t, 390, 844, { broken: true })
+  const page = await openSite(t, 390, 844, { directory: game, broken: true })
   // The opening arrives, but none of the game behind it.
   await page.route(/\/world-404\/chunk-.*\.js$/, (r) => r.abort())
   await page.goto('https://site.test/404.html')
@@ -785,7 +844,7 @@ test('Missing device and cartridge art leave the game and other finishes usable'
 })
 
 test('World 4-04 keeps progress through map, focus and viewport changes until Start over', async (t) => {
-  const page = await openSite(t, 1280, 800, { controlTime: true })
+  const page = await openSite(t, 1280, 800, { directory: game, controlTime: true })
   await page.goto('https://site.test/404.html')
   await enterWorld(page)
   const scene = page.locator('#scene')
@@ -832,13 +891,13 @@ test('World 4-04 keeps progress through map, focus and viewport changes until St
 })
 
 test('World 4-04 returns to Sunset Lake with only campfire discoveries on reload and Back', async (t) => {
-  const page = await openSite(t, 390, 844, { controlTime: true })
+  const page = await openSite(t, 390, 844, { directory: game, controlTime: true })
   await checkCampfires(page, 'https://site.test', '/404.html')
 })
 
 test('World 4-04 can run and jump with two independent touches', async (t) => {
   if (browser.browserType() !== chromium) return t.skip('Multi-touch injection uses Chromium CDP')
-  const page = await openSite(t, 390, 844, { dpr: 2, controlTime: true, touch: true })
+  const page = await openSite(t, 390, 844, { directory: game, dpr: 2, controlTime: true, touch: true })
   await page.goto('https://site.test/404.html')
   await enterWorld(page)
   const client = await page.context().newCDPSession(page)

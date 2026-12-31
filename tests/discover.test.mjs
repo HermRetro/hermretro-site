@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, firefox, webkit } from 'playwright-core'
 import { preview } from 'vite'
+import { ENABLE_404_GAME } from '../vite.config.js'
 import { variant } from './variant.mjs'
 
 const files = new Map()
@@ -144,7 +145,9 @@ test('Ordinary builds omit Discover from navigation, routes, assets, sitemap and
   for (const path of ['/discover', '/discover/', '/discover/?game=1', '/discover/index.html']) {
     const response = await page.goto(site + path)
     assert.equal(response.status(), 404, path)
-    await page.waitForSelector('#scene[data-region="Sunset Lake"]')
+    await page.waitForSelector(
+      ENABLE_404_GAME ? '#scene[data-region="Sunset Lake"]' : '#fallback canvas',
+    )
     assert.equal(await page.locator('#discover').count(), 0)
   }
   assert.deepEqual(api.requests, [])
