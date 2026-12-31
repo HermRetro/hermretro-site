@@ -1,6 +1,6 @@
 import where from '../sheets.json'
 import pieces from '../../../assets/worlds/cup.png?no-inline'
-import { dusk, edge as border, graph, line, sheet } from '../easel.js'
+import { gameSheet, graph, line } from '../easel.js'
 import { overlay, rgb } from '../road.js'
 import { chance, mod, picture, stamper } from '../tools.js'
 import { of } from './map.js'
@@ -125,7 +125,6 @@ function drawing(ctx, area, { course, marked, bales, top }) {
     const spot = course.at(s, lane)
     ctx.strokeRect(Math.round(spot.x) - 7.5, Math.round(spot.y - top) - 3.5, 15, 7)
   }
-  border(ctx, area)
 }
 /** The race as it turned out in the end. */
 function dressed(ctx, area, { course, marked, bales, top, free }, look) {
@@ -180,23 +179,14 @@ export function paint(shape, kind, name) {
       ([l, t, r, b]) => x + w / 2 > l && x - w / 2 < r && y + top + h / 2 > t && y + top - h / 2 < b,
     ) && course.clear(x, y + top) > Math.max(w, h) / 2 + 3
   const race = { course, bales, top, free, marked: { line: from, finish, half: course.half } }
-  if (kind === 'top')
-    return sheet(
-      { ...shape, from: 0, rows: shape.drawn },
-      (ctx, area) => {
-        lawn(ctx, area, race, look)
-        stands(ctx, area, look)
-      },
-      scale,
-    )
-  const draw = { sketch: drawing, first: lawn, second: dressed }[kind]
-  const paint = (ctx, area) => {
-    draw(ctx, area, race, look)
-    if (kind === 'second') {
+  const draw = { top: lawn, sketch: drawing, first: lawn, second: dressed }
+  const paint = (ctx, area, part) => {
+    draw[part](ctx, area, race, look)
+    if (part === 'top') stands(ctx, area, look)
+    if (part === 'second') {
       const [x, y] = shape.phone ? [44, 4205] : [139, 4790]
       stamp(ctx, 'trophy', x, y / by - top)
     }
-    dusk(ctx, area, 84 / scale)
   }
-  return sheet({ ...shape, from: shape.drawn }, paint, scale)
+  return gameSheet(shape, kind, paint, scale)
 }

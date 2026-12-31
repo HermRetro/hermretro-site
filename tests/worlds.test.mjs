@@ -45,12 +45,14 @@ const expected = (slug) => ({
   shelf: slugs.indexOf(slug),
   handheld: slugs.indexOf(slug),
 })
-/** A small picture of what is behind the page, once it has finished fading. */
+/** A small picture of what is behind the page, once the transition has finished. */
 const backdrop = async (page) => {
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('.backdrop > div')].every(
-      ({ children }) => children.length === 1 && getComputedStyle(children[0]).opacity === '1',
-    ),
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('.backdrop > canvas') &&
+      [...document.querySelectorAll('.backdrop > div')].every(
+        ({ children }) => children.length === 1 && getComputedStyle(children[0]).opacity === '1',
+      ),
   )
   return page.evaluate(() =>
     [...document.querySelectorAll('.backdrop canvas')].map((sheet) => {
@@ -112,6 +114,7 @@ for (const [width, height] of sizes) {
       const sketch = await backdrop(page)
       await center(page, '.card.questions')
       const built = await repainted(page, sketch, 1)
+      if (slug) assert.notEqual(sketch[0], built[0], 'The shelf should start as a drawing')
       await center(page, '.card.change')
       const changed = await repainted(page, built, 1)
       assert.equal(new Set([sketch, built, changed].map((sheets) => sheets[1])).size, 3, slug)
@@ -162,6 +165,89 @@ for (const [width, height] of sizes) {
     assert.deepEqual(await backdrop(page), before)
   })
 }
+
+// Keep the animation clock moving while the worker finishes its sheets.
+const startBurst = (page) =>
+  page.waitForFunction(
+    () => {
+      window.advance()
+      return !!document.querySelector('.backdrop > canvas')
+    },
+    null,
+    { polling: 20 },
+  )
+const frames = (page, count) =>
+  page.evaluate((count) => {
+    for (let i = 0; i < count; i++) window.advance()
+  }, count)
+
+test('The drawing crosses the shelf and bursts into colour after the idea is written', async (t) => {
+  const page = await open(t, 1280, 800, { path: '#apex-sprint-gp', controlTime: true })
+  await page.waitForSelector('.backdrop > div canvas')
+  const drawing = await page.evaluate(() => {
+    scrollTo(0, 1140)
+    window.advance()
+    const [upper, lower] = document.querySelectorAll('.backdrop > div canvas')
+    const pixel = (sheet, y) => [...sheet.getContext('2d').getImageData(3, y, 1, 1).data]
+    return [
+      pixel(upper, upper.height - 2),
+      pixel(upper, upper.height - 1),
+      pixel(lower, 0),
+      pixel(lower, 1),
+    ]
+  })
+  assert.deepEqual(drawing, [
+    [18, 26, 54, 255],
+    [28, 40, 79, 255],
+    [28, 40, 79, 255],
+    [18, 26, 54, 255],
+  ])
+  const wave = page.locator('.backdrop > canvas')
+  assert.equal(await wave.count(), 0)
+  await page.evaluate(() => scrollTo(0, 1175))
+  await startBurst(page)
+  assert.equal(await page.locator('.card.idea .on').textContent(), games[slugs[0]][1])
+  const middle = await page.evaluate(() => {
+    for (let i = 0; i < 15; i++) window.advance()
+    const ctx = document.querySelector('.backdrop > canvas').getContext('2d')
+    const pixels = ctx.getImageData(0, 100, 512, 300).data
+    let gold = 0
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i] === 255 && pixels[i + 1] === 212 && pixels[i + 2] === 132) gold++
+    return [pixels[3], pixels.at(-1), gold > 0]
+  })
+  assert.deepEqual(middle, [0, 255, true], 'Open near the cartridge, gold at the rim, drawing beyond')
+  await frames(page, 18)
+  assert.equal(await wave.count(), 0)
+})
+
+test('Look and handheld picks share one burst, even when interrupted', async (t) => {
+  const page = await open(t, 390, 844, { path: '#clover-cup', controlTime: true })
+  await page.waitForSelector('.backdrop > div canvas')
+  const visit = (selector) =>
+    page.evaluate((selector) => {
+      document.querySelector(selector).scrollIntoView({ block: 'center' })
+      window.advance()
+    }, selector)
+  const wave = page.locator('.backdrop > canvas')
+  await visit('.card.look')
+  await startBurst(page)
+  await frames(page, 32)
+  assert.equal(await wave.count(), 0)
+  await page.evaluate(() => document.querySelectorAll('.card.look button')[1].click())
+  await wave.waitFor({ state: 'attached' })
+  await frames(page, 9)
+  await visit('.device')
+  await page.evaluate(() => document.querySelector('.again button').click())
+  await entered(page, 'apex-sprint-gp')
+  assert.equal(await wave.count(), 1)
+  await frames(page, 15)
+  assert.equal(await wave.count(), 1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => window.advance())
+  assert.equal(await wave.count(), 0)
+  assert.deepEqual(await state(page), expected('apex-sprint-gp'))
+})
 
 test('Only the last of several quick picks counts', async (t) => {
   const page = await open(t, 1280, 800)
@@ -215,8 +301,9 @@ test('Every look repaints its game, and Apex wears it on the cartridge', async (
     await center(page, '.picks')
     await pick(page, slug)
     await entered(page, slug)
+    const sketch = await backdrop(page)
     await center(page, '.card.look')
-    let sheets = await backdrop(page)
+    let sheets = await repainted(page, sketch, 0)
     const seen = new Set([sheets[0]])
     const usual = slug === 'apex-sprint-gp' ? 1 : 0
     for (const i of [1, 2, 3].map((n) => (usual + n) % 3)) {
@@ -244,6 +331,7 @@ test('With reduced motion a picked game is simply there, with its words written 
   await pick(page, 'apex-sprint-gp')
   await entered(page, 'apex-sprint-gp')
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0)
+  assert.equal(await page.locator('.backdrop > canvas').count(), 0)
   const sketch = await backdrop(page)
   await center(page, '.card.idea')
   await page.waitForFunction(

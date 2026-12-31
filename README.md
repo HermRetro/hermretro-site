@@ -55,7 +55,7 @@ Each folder in `src/worlds` is one world:
 - `paint.js` paints one sheet.
 - `main.js` holds its words and looks, and draws what moves.
 
-The backdrop of a world is a few large sheets. `src/worlds/worker.js` paints them away from the page, so scrolling and picking stay smooth. In a browser whose workers cannot paint, the page paints them itself. The games load when the shelf comes into view, with the sheets a pick shows first. `src/worlds/backdrop.js` keeps those sheets ready and forgets the rest. A pick only fades finished sheets, so keep painting out of the click. Do not draw the sheets through a `bitmaprenderer` canvas, which crashes Firefox when the sky fades.
+The backdrop of a world is a few large sheets. `src/worlds/worker.js` paints them away from the page, so scrolling and picking stay smooth. In a browser whose workers cannot paint, the page paints them itself. The games load when the shelf comes into view, with the sheets a pick shows first. `src/worlds/backdrop.js` keeps those sheets ready and forgets the rest. The shelf and the story share a continuous blueprint for each game. `src/worlds/tiles.js` reveals finished sheets in a wave of 8×8 tiles when the idea is written, the world changes or a cartridge or look is picked. Reduced motion skips the wave. Keep painting out of the click. Do not draw the sheets through a `bitmaprenderer` canvas, which crashes Firefox when the sky fades.
 
 Art taken from the games is in `assets/worlds`, with the place of each piece in `src/worlds/sheets.json` and `src/worlds/drive/park.json`.
 

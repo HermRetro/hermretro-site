@@ -2,7 +2,7 @@
 const desktop = {
   height: 5810,
   ...{ lakeTop: 578, skyTop: 800, bank: 960, sea: 199 },
-  // The game's world. Below `drawn` it is a sketch until it is built.
+  // The game's world. `drawn` is where the shelf meets the story.
   ...{ top: 950, drawn: 1430, bottom: 5100 },
   links: { home: 0, games: 816, studio: 1265 },
   // Middle, height and side of each card, and how far down the screen it comes alive

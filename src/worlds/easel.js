@@ -13,6 +13,18 @@ export function sheet({ width, pad, from, rows }, paint, scale = 1) {
   paint(ctx, area)
   return { image, x: left * scale, y: from, scale }
 }
+/** The shelf and the story share one drawing, split at the same row as the finished game. */
+export function gameSheet(shape, kind, draw, scale = 1) {
+  const upper = kind === 'top' || kind === 'outline'
+  // Bleed one pixel under the lower sheet so fractional zoom never shows a hairline.
+  const part = upper ? { from: 0, rows: shape.drawn + scale } : { from: shape.drawn }
+  const paint = (ctx, area) => {
+    draw(ctx, area, kind === 'outline' ? 'sketch' : kind)
+    if (!upper) dusk(ctx, area, 84 / scale)
+    else if (kind === 'outline') edge(ctx, area)
+  }
+  return sheet({ ...shape, ...part }, paint, scale)
+}
 export function graph(ctx, { left, right, from, rows }) {
   ctx.fillStyle = '#121a36'
   ctx.fillRect(left, from, right - left, rows - from)
@@ -20,7 +32,7 @@ export function graph(ctx, { left, right, from, rows }) {
   for (let y = Math.ceil(from / 8) * 8; y < rows; y += 8) ctx.fillRect(left, y, right - left, 1)
   for (let x = Math.ceil(left / 8) * 8; x < right; x += 8) ctx.fillRect(x, from, 1, rows - from)
 }
-/** The line where the finished world turns into the drawing of the rest. */
+/** Rule the top of the drawing. */
 export function edge(ctx, { left, right, from }) {
   ctx.fillStyle = line
   ctx.fillRect(left, from, right - left, 1)

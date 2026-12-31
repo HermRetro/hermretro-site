@@ -157,6 +157,7 @@ const names = ['day', 'dusk', 'storm']
 /** The sheets this world is made of, with one of its looks. */
 export const sheets = (look) => ({
   top: 'top ' + names[look],
+  outline: 'outline',
   sketch: 'sketch',
   first: 'world ' + names[look],
   second: 'world storm',

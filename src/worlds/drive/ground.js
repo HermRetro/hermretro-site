@@ -183,13 +183,9 @@ function along({ x, y, heading, length, bend }, share) {
 }
 
 /** The same course as a drawing, before anything is built. */
-export function paintPlan(course, { left, width, line, finish, slots, from = 0 }) {
-  const rows = Math.ceil((course.bottom - course.top) / 8) * 8
-  const plan = canvas(width, rows - from),
-    ctx = plan.getContext('2d')
-  ctx.translate(-left, -from)
-  graph(ctx, { left, right: left + width, from, rows })
-  overlay(ctx, course, { left, width, from, rows }, (x, y, s, across) => {
+export function paintPlan(ctx, area, { course, line, finish, slots }) {
+  graph(ctx, area)
+  overlay(ctx, course, area, (x, y, s, across) => {
     const n = Math.abs(across)
     return (
       markings(s, across, { line, finish, slots }) ??
@@ -202,5 +198,4 @@ export function paintPlan(course, { left, width, line, finish, slots, from = 0 }
             : null)
     )
   })
-  return plan
 }

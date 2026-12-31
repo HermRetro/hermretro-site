@@ -1,9 +1,12 @@
-import { all } from '../shared.js'
+import { $, all, motion } from '../shared.js'
 import { canvas } from '../pixels.js'
+import * as tiles from './tiles.js'
 import { swap } from './fades.js'
 
 // Every world is a few sheets, painted by a worker before they are needed.
-const wanted = new Map(all('.backdrop > div').map((slot) => [slot, null]))
+const host = $('.backdrop')
+const slots = all('.backdrop > div')
+let wanted, current
 /** @type {Map<string, any>} */
 const sheets = new Map()
 let shape,
@@ -43,7 +46,7 @@ function done({ image, x, y, scale, notes }) {
     ...{ left: x * unit + 'px', top: top + y * unit + 'px' },
     ...{ width: sheet.width * scale * unit + 'px', height: sheet.height * scale * unit + 'px' },
   })
-  busy.done(Object.assign(busy, { canvas: sheet, notes }))
+  busy.done(Object.assign(busy, { canvas: sheet, notes, x, y, scale }))
   next()
 }
 // Not a bitmap canvas: Firefox crashes when the sky's own fade meets one.
@@ -67,14 +70,16 @@ export function ask(world, sheet, urgent = false) {
   if (!busy) next()
   return job
 }
-/** Fade to these two sheets, as soon as they are painted. */
-export function show(world, pair, duration) {
-  ;[...wanted.keys()].forEach(async (slot, i) => {
-    const job = ask(world, pair[i], true)
-    wanted.set(slot, job)
-    if (!job.canvas) await job.ready
-    if (job.canvas && wanted.get(slot) === job) swap(slot, job.canvas, duration)
-  })
+/** Change both halves together, even if the worker finishes them in different frames. */
+export async function show(jobs, duration, burst) {
+  wanted = jobs
+  if (jobs.some((job) => !job.canvas)) await Promise.all(jobs.map((job) => job.ready))
+  if (wanted !== jobs || jobs.some((job) => !job.canvas)) return
+  if (current && jobs.every((job, i) => current[i] === job)) return
+  if (burst && current && !motion.matches) tiles.start(host, current, duration, burst)
+  else tiles.finish()
+  slots.forEach((slot, i) => swap(slot, jobs[i].canvas, burst ? 0 : duration))
+  current = jobs
 }
 export const notesOf = (world, sheet) => sheets.get(world + ' ' + sheet)?.notes
 /** Forget every sheet but these, without leaving anyone waiting for one. */
@@ -87,7 +92,9 @@ export function keep(jobs) {
   queue = queue.filter((job) => jobs.includes(job))
 }
 export function fit(next) {
-  if (shape?.phone !== next.phone) for (const slot of wanted.keys()) slot.replaceChildren()
+  tiles.finish()
+  wanted = current = null
+  if (shape?.phone !== next.phone) for (const slot of slots) slot.replaceChildren()
   shape = next
   keep([])
 }

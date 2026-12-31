@@ -1,6 +1,6 @@
 import where from '../sheets.json'
 import pieces from '../../../assets/worlds/sky.png?no-inline'
-import { dusk, edge, graph, line, sheet } from '../easel.js'
+import { gameSheet, graph, line } from '../easel.js'
 import { chance, picture, stamper } from '../tools.js'
 import { of } from './map.js'
 
@@ -49,16 +49,14 @@ function plan(ctx, area, { top, unit, clearings }, { scale, path, foes, boss }) 
   }
   for (const foe of foes) stamp(ctx, foe.kind + 'Plan', ...at(foe.x, foe.at), { wide: 16 })
   stamp(ctx, 'bossPlan', ...at(boss.x, boss.y), { wide: 32, scale: 2 })
-  edge(ctx, area)
 }
 export function paint(shape, kind, name) {
   const sky = of(shape.phone),
     { scale } = sky
-  const part = kind === 'top' ? { from: 0, rows: shape.drawn } : { from: shape.drawn, rows: shape.rows }
-  const draw = (ctx, area) => {
-    if (kind === 'sketch') plan(ctx, area, shape, sky)
-    else air(ctx, name, area)
-    if (kind !== 'top') return dusk(ctx, area, 84 / scale)
+  const draw = (ctx, area, part) => {
+    if (part === 'sketch') return plan(ctx, area, shape, sky)
+    air(ctx, name, area)
+    if (part !== 'top') return
     ctx.clearRect(area.left, 0, area.width, 14)
     // Every other bank is mirrored, so their edges meet.
     for (let x = Math.floor(area.left / 320) * 320; x < area.right; x += 320) {
@@ -70,5 +68,5 @@ export function paint(shape, kind, name) {
       ctx.restore()
     }
   }
-  return sheet({ ...shape, ...part }, draw, scale)
+  return gameSheet(shape, kind, draw, scale)
 }

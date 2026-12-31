@@ -53,6 +53,7 @@ const other = (name) => (name === 'canyon' ? 'azure' : 'canyon')
 /** The sheets this world is made of, with one of its looks. */
 export const sheets = (look) => ({
   top: 'top ' + lands[look],
+  outline: 'outline',
   sketch: 'sketch',
   first: 'world ' + lands[look],
   second: 'world ' + other(lands[look]),

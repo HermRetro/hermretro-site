@@ -2,7 +2,8 @@ import { $, all, motion } from '../shared.js'
 import { clamp, ease, lerp } from '../math.js'
 import { plan } from '../plan.js'
 import { showGame } from '../games/shelf.js'
-import { pose, sign, tell } from './steps.js'
+import { advance, bursting } from './tiles.js'
+import { ideaWritten, pose, sign, tell } from './steps.js'
 import { ask, fit, keep, notesOf, show } from './backdrop.js'
 import { appear, linger } from './fades.js'
 import { place, seen, settle } from './riders.js'
@@ -64,16 +65,20 @@ const name = () => kinds[chosen] ?? 'walk'
 
 // First the sketch, then the game, then the game with the change she asked for.
 const stages = ['sketch', 'first', 'second']
-const due = (now) => {
+const burstTime = { idea: 1450, change: 910, cartridge: 1180 }
+const due = (now, picked = chosen >= 0) => {
   if (reach[5] > (now === 2 ? 0.1 : 0.4)) return 2
-  return now || reach[0] > 0.66 ? 1 : 0
+  return now || reach[0] >= (picked ? ideaWritten : 0.66) ? 1 : 0
 }
-const pair = (sheets, stage) => [sheets.top, sheets[stages[stage]]]
+const pair = (sheets, stage) => [
+  !stage && sheets.outline ? sheets.outline : sheets.top,
+  sheets[stages[stage]],
+]
 /** Have a game ready to show before it is picked. */
 async function warm(i) {
   try {
     const game = await ready(i)
-    for (const sheet of pair(game.sheets(game.usual), due(0))) ask(kinds[i], sheet)
+    for (const sheet of pair(game.sheets(game.usual), due(0, true))) ask(kinds[i], sheet)
   } catch {
     // Picking it tries again.
   }
@@ -90,10 +95,12 @@ new IntersectionObserver(
 /** At rest, the page is drawn once more when a sheet is there. */
 const redraw = (job) => motion.matches && void job.ready.then(() => job.canvas && wake())
 /** Bring the page to where the world and the scroll have it. */
-function reveal(duration) {
+function reveal(duration, from = null) {
   const sheets = world.sheets(lookOf())
-  show(name(), pair(sheets, stage), duration)
-  for (const sheet of pair(sheets, stage)) redraw(ask(name(), sheet))
+  const jobs = pair(sheets, stage).map((sheet) => ask(name(), sheet, true))
+  const sketch = pair(sheets, 0).map((sheet) => ask(name(), sheet))
+  show(jobs, duration, from && { from, layout, sketch })
+  jobs.forEach(redraw)
   const own = Object.values(sheets).map((sheet) => ask(name(), sheet))
   const others = shelf.flatMap((_, i) => {
     const game = i !== chosen && loaded[i]
@@ -101,13 +108,15 @@ function reveal(duration) {
   })
   keep([...own, ...others])
 }
-/** Fade into the next stage, all of it at once. */
+/** Reveal the game when the idea is written, then show the requested change. */
 function turn(next) {
   was = stage
   stage = next
   turned = clock
   faded = 0
-  reveal(700)
+  if (world === walk) reveal(700)
+  else if (!was) reveal(burstTime.idea, carts[chosen])
+  else reveal(burstTime.change, $('.card.change'))
 }
 /** Have the platformer painted under another sky, if it can be seen. */
 export async function foresee(sky) {
@@ -179,12 +188,12 @@ async function pick(i, from) {
   } catch {
     return reveal(0)
   }
-  const sheets = pair(game.sheets(i < 0 ? theme() : game.usual), due(0))
+  const sheets = pair(game.sheets(i < 0 ? theme() : game.usual), due(0, i >= 0))
   await Promise.all(sheets.map((sheet) => ask(kinds[i] ?? 'walk', sheet, true).ready))
-  if (turn === asked) enter(game, i)
+  if (turn === asked) enter(game, i, from)
 }
 const words = '.typing, .ask, .task, .look button, .device > img + img, .live'
-function enter(game, i) {
+function enter(game, i, from) {
   linger(drawn(), fade)
   if (look !== null) cover(world.usual)
   // The cartridges beside the handheld only move when it is filled or emptied.
@@ -202,7 +211,7 @@ function enter(game, i) {
   if (i >= 0) showGame(i)
   stage = due(0)
   faded = 1
-  reveal(fade)
+  reveal(burstTime.cartridge, from ?? carts[i] ?? $('.shelf'))
   reroute()
 }
 const drawn = () => [$('#level'), $('#avatar'), ...seen()].filter((canvas) => !canvas.hidden)
@@ -219,19 +228,19 @@ function cover(i) {
   if (world.covers)
     for (const row of [carts, again]) row[chosen].querySelector('.cart img + img').src = world.covers[i]
 }
-function choose(i) {
+function choose(i, button) {
   if (world === walk) return all('.pixels button')[i].click()
   look = i
   cover(i)
   tell(world.copy(i), world.looks)
-  reveal(fade)
+  reveal(burstTime.change, button)
 }
 for (const row of [carts, again])
   row.forEach((button, i) => {
     button.onpointerenter = button.onfocus = () => void warm(i)
     button.onclick = () => pick(chosen === i ? -1 : i, button)
   })
-all('.card.look button').forEach((button, i) => (button.onclick = () => choose(i)))
+all('.card.look button').forEach((button, i) => (button.onclick = () => choose(i, button)))
 
 // With no cartridge in, the handheld offers each game in turn.
 function paintHandheld(time) {
@@ -258,11 +267,12 @@ export function paintStory(viewTop, time) {
   playing = view.bottom > play - 360 && viewTop < play + 360
   if (playing) paintHandheld(time)
   if (faded < 1) faded = motion.matches ? 1 : ease(clamp((clock - turned) / 0.7, 0, 1))
+  advance(time, view)
   const next = due(stage)
   if (next === stage) return
-  const sheet = ask(name(), world.sheets(lookOf())[stages[next]])
-  if (sheet.canvas) turn(next)
-  else redraw(sheet)
+  const jobs = pair(world.sheets(lookOf()), next).map((sheet) => ask(name(), sheet))
+  if (jobs.every((job) => job.canvas)) turn(next)
+  else jobs.filter((job) => !job.canvas).forEach(redraw)
 }
 /** Whether a step is on the screen, or soon will be. */
 const near = (i) => {
@@ -271,12 +281,12 @@ const near = (i) => {
 }
 /** How much of a stage has faded in. */
 const there = (n) => lerp(Number(was >= n), Number(stage >= n), faded)
-const built = (y) => (y < plan(layout.phone).drawn ? 1 : there(1))
+const built = (y) => (world === walk && y < plan(layout.phone).drawn ? 1 : there(1))
 const changed = () => there(2)
 /** Ledges and coins stay pencil lines until the game is there. */
 export const sketched = (y) => (world === walk && y < plan(layout.phone).bottom ? 1 - built(y) : 0)
 /** Whether something moves while the page is still. */
-export const lively = () => (playing && chosen >= 0) || faded < 1
+export const lively = () => bursting() || (playing && chosen >= 0) || faded < 1
 /** How far above its middle she stands on what she rides, or 0 when only the ride is drawn. */
 export const aboard = () => (layout.phone ? 0 : (world.aboard ?? 0))
 
