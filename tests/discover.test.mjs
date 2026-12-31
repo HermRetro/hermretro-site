@@ -186,10 +186,9 @@ test('Link previews and narrow navigation work without JavaScript in both builds
       assert.equal(await meta(tag), 'https://hermretro.com/' + name + '.png')
       assert.equal((await meta(tag + ':alt')).includes('Coming Soon'), url === origin)
     }
-    const links = await page.locator('.nav a').all()
-    assert.equal(links.length, url === origin ? 0 : 2)
-    for (const link of links) {
-      const box = await link.boundingBox()
+    assert.equal(await page.locator('.nav a').count(), url === origin ? 0 : 2)
+    for (const element of await page.locator('.nav a, .copy .row > *').all()) {
+      const box = await element.boundingBox()
       assert.ok(box.x >= 0 && box.x + box.width <= 320)
     }
   }
@@ -207,6 +206,7 @@ for (const [width, height] of [
     await page.goto(launchedOrigin)
     await page.waitForSelector('main.ready .nav')
     assert.equal(await page.locator('.coming-soon').count(), 0)
+    assert.equal(await page.locator('.copy [data-link=studio]').count(), 0)
     assert.equal(await page.locator('.install').count(), 3)
     assert.equal(await page.locator('a[href="https://github.com/HermRetro/hermretro"]').count(), 2)
     await page.locator('.nav [data-link=games] + a[href="/discover/"]').click()
@@ -230,9 +230,11 @@ for (const [width, height] of [
     assert.equal(await page.locator('.install, #install, .needs, a[href*="github.com"]').count(), 0)
     assert.equal(await page.locator('a[href^="/discover"]').count(), 0)
     assert.equal(await page.locator('meta[name=robots][content*=noindex]').count(), 0)
-    await page.locator('.copy .watch').press('Enter')
-    await page.locator('.bar.shown [data-link=games]').press('Enter')
+    assert.equal(await page.locator('.copy [data-link=studio]').count(), 0)
+    await page.locator('.nav [data-link=games]').press('Enter')
     await page.waitForSelector('.shelf h2:focus')
+    await page.locator('.bar.shown [data-link=studio]').press('Enter')
+    await page.waitForSelector('.step h2:focus')
     await page.locator('.top').click()
     await page.waitForSelector('.bar.shown', { state: 'hidden' })
     await page.goto(origin + '/discover/')

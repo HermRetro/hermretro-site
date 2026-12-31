@@ -256,11 +256,10 @@ a:focus-visible,
 }
 #F .row {
   margin-top: 40px;
-  gap: 32px;
 }
 .coming-soon {
   font:
-    normal 30px/1 HR,
+    normal 54px/1 HR,
     monospace;
   text-transform: uppercase;
   white-space: nowrap;
@@ -269,10 +268,10 @@ a:focus-visible,
     0 -2px var(--night),
     2px 0 var(--night),
     -2px 0 var(--night),
-    0 3px var(--night);
+    0 4px var(--night);
 }
 .phone .coming-soon {
-  font-size: 19px;
+  font-size: 32px;
 }
 #F .action {
   color: #241d36;
@@ -280,16 +279,6 @@ a:focus-visible,
   box-shadow:
     0 4px #82564e,
     0 7px var(--night);
-}
-#F .watch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-  text-shadow: 0 2px 4px var(--night);
-  background: var(--veil);
-  padding: 17px 21px;
-  border-radius: 3px;
 }
 #F .pixels {
   --square: 14px;
@@ -332,14 +321,6 @@ a:focus-visible,
   font-size: 46px;
   line-height: 1.04;
 }
-.phone #F .row {
-  margin-top: 29px;
-  gap: 14px;
-}
-.phone #F .watch {
-  font-size: 15px;
-  padding: 15px 13px;
-}
 .phone #F .pixels {
   --square: 11px;
   left: calc(25px - var(--offset));
@@ -360,9 +341,6 @@ a:focus-visible,
   font-size: 45px;
   line-height: 1.16;
   letter-spacing: -0.018em;
-}
-.phone #F .row {
-  margin-top: 35px;
 }
 #spacer {
   position: relative;
@@ -687,11 +665,6 @@ main:not(.phone) .needs span + span::before {
 }
 .phone #F .row {
   margin-top: 25px;
-  gap: 15px;
-}
-.phone #F .watch {
-  font-size: 15px;
-  padding: 14px;
 }
 .phone #F .links a {
   padding: 10px 0;
@@ -927,9 +900,6 @@ dialog h3 {
 }
 .phone #F .action {
   min-width: 116px;
-}
-.phone #F .action,
-.phone #F .watch {
   height: 50px;
 }
 #F .action {
@@ -942,7 +912,6 @@ dialog h3 {
   font-size: 22px;
 }
 .compact #F .action,
-.compact #F .watch,
 .compact .end .row > :is(.action, .watch) {
   font-size: 22px;
   height: 64px;
@@ -1030,4 +999,7 @@ main:not(.ready) #F .copy {
 }
 main:not(.ready) #F h1 {
   font-size: clamp(30px, 10vw, 82px);
+}
+main:not(.ready) #F .coming-soon {
+  font-size: min(54px, 8vw);
 }

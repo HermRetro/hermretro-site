@@ -58,7 +58,7 @@ for (const [width, height, dpr] of [
     await page.locator('.copy .install').click()
     assert.ok(await page.locator('#install').isVisible())
     await page.keyboard.press('Escape')
-    await page.locator('.copy .watch').click()
+    await page.locator('.nav [data-link=games]').click()
     await page.waitForFunction(() => scrollY > 0)
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
     await page.waitForFunction(() => {
@@ -296,8 +296,9 @@ test('Cartridge loading can be retried after a failed response', async (t) => {
 
 test('Phone browser bar resize preserves the page and the character landing', async (t) => {
   const page = await openSite(t, 390, 844, { dpr: 3, touch: true, reduce: true })
-  await page.locator('.copy .watch').tap()
-  await page.waitForFunction(() => scrollY > 0)
+  await page.locator('.nav [data-link=games]').tap()
+  await page.locator('.bar.shown [data-link=studio]').tap()
+  await page.waitForSelector('.step h2:focus')
   const card = page.locator('.card.idea')
   const before = await card.boundingBox()
   await page.setViewportSize({ width: 390, height: 770 })
@@ -709,7 +710,8 @@ test('Keyboard navigation follows the destination and phone cartridges keep thei
   await page.keyboard.press('Escape')
   await page.waitForSelector('#install', { state: 'hidden' })
   await focused('.copy .install')
-  await page.locator('.copy .watch').press('Enter')
+  await page.locator('.nav [data-link=games]').press('Enter')
+  await page.locator('.bar.shown [data-link=studio]').press('Enter')
   await focused('.step h2')
   const link = page.locator('.bar [data-link=games]')
   await link.waitFor()
